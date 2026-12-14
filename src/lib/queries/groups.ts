@@ -87,3 +87,23 @@ export async function leaveGroup(groupId: string, userId: string): Promise<void>
   const { error } = await supabase.from('group_members').delete().eq('group_id', groupId).eq('user_id', userId)
   if (error) throw error
 }
+
+/** Alle Personen aus allen meinen Gruppen (inkl. mir), mit frühestem Beitrittsdatum. */
+export function useAllMembers() {
+  return useQuery({
+    queryKey: ['allMembers'],
+    queryFn: async (): Promise<(Member & { groupId: string })[]> => {
+      const { data, error } = await supabase
+        .from('group_members')
+        .select('group_id, user_id, joined_on, profiles(display_name, avatar_path)')
+      if (error) throw error
+      return data.map((m) => ({
+        groupId: m.group_id,
+        userId: m.user_id,
+        joinedOn: m.joined_on,
+        displayName: m.profiles?.display_name ?? '?',
+        avatarPath: m.profiles?.avatar_path ?? null,
+      }))
+    },
+  })
+}
