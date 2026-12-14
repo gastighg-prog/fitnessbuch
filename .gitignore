@@ -1,0 +1,9 @@
+.superpowers/
+node_modules
+dist
+.env*
+!.env.example
+supabase/functions/.env
+supabase/functions/.local-ca.pem
+test-results
+playwright-report
