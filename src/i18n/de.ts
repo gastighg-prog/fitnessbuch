@@ -12,4 +12,20 @@ export const de = {
     otherEmail: 'Andere E-Mail',
   },
   profile: { title: 'Wie heißt du?', name: 'Name', avatar: 'Profilbild (optional)' },
+  invite: {
+    joining: 'Du trittst der Gruppe bei …',
+    expired: 'Diese Einladung ist ungültig oder abgelaufen. Frag nach einem neuen Link.',
+    full: 'Diese Gruppe ist schon voll (maximal 10 Personen).',
+    shareText: 'Trainier mit mir im Fitnessbuch!',
+    copied: 'Link kopiert',
+  },
+  groups: {
+    title: 'Gruppen',
+    none: 'Du bist noch in keiner Gruppe. Leg eine an und lade deinen Trainingspartner ein.',
+    newName: 'Name der neuen Gruppe',
+    create: 'Gruppe anlegen',
+    invite: 'Einladen',
+    members: 'Mitglieder',
+    leave: 'Gruppe verlassen',
+  },
 } as const
