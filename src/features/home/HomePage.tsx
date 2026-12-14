@@ -12,6 +12,8 @@ import type { Post, SessionSlot } from '../../../shared/domain/types.ts'
 import { de } from '../../i18n/de'
 import { TodayActions } from './TodayActions'
 import { InstallHint } from '../push/InstallHint'
+import { PendingBanner } from './PendingBanner'
+import { useOutboxStatus } from '../../lib/sync'
 
 const ICON: Record<SessionSlot['state'], string> = { offen: '○', verpasst: '◌', luecke: '▢', joker: '🃏', erledigt: '✓', ausgewichen: '✓' }
 
@@ -65,6 +67,7 @@ function GroupHome({ groupId, groupName }: { groupId: string; groupName: string 
 
 export function HomePage() {
   const groups = useMyGroups()
+  const outbox = useOutboxStatus()
   const [selected, setSelected] = useState<string | null>(null)
   if (!groups.data) return <p className="page muted">{de.common.loading}</p>
   if (groups.data.length === 0) {
@@ -74,6 +77,7 @@ export function HomePage() {
   return (
     <main className="page">
       <InstallHint />
+      <PendingBanner count={outbox.count} dropped={outbox.dropped} onDismiss={outbox.dismiss} />
       {groups.data.length > 1 && (
         <select aria-label={de.groups.title} value={gid} onChange={(e) => setSelected(e.target.value)} style={{ marginBottom: 12 }}>
           {groups.data.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}

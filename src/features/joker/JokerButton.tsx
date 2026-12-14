@@ -10,9 +10,10 @@ interface Props {
   limit: number
   today: LocalDate
   onSet: (j: { planSessionId: string; forDate: LocalDate; reason: Joker['reason'] }) => void
+  error?: string | null
 }
 
-export function JokerButton({ slots, myJokers, limit, today, onSet }: Props) {
+export function JokerButton({ slots, myJokers, limit, today, onSet, error }: Props) {
   const [open, setOpen] = useState(false)
   const candidates = slots.filter((s) => s.state === 'offen' && jokerDateAllowed(s.date, today))
   const [pick, setPick] = useState(0)
@@ -24,6 +25,7 @@ export function JokerButton({ slots, myJokers, limit, today, onSet }: Props) {
     <span>
       <button className="secondary" disabled={!allowed} onClick={() => setOpen(!open)}>{de.joker.button}</button>
       {!allowed && <small className="muted"> {de.joker.limitReached}</small>}
+      {error && <small className="error" role="alert"> {error}</small>}
       {open && allowed && (
         <span style={{ display: 'block', marginTop: 6 }}>
           {candidates.length > 1 && (

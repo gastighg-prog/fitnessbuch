@@ -35,7 +35,7 @@ function Mark({ slot }: { slot: SessionSlot }) {
 export function WeekGrid({ weekStart, members, memberWeeks, posts, onOpen }: Props) {
   const days = weekDays(weekStart)
   const sessionName = (p: Post) => {
-    for (const mw of memberWeeks) for (const s of mw.slots) if (s.session.id === p.planSessionId) return s.session.name
+    for (const mw of memberWeeks) for (const s of mw.slots) if (s.post?.id === p.id || s.session.id === p.planSessionId) return s.session.name
     return de.book.extra
   }
   return (

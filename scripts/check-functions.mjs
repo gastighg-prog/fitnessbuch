@@ -26,6 +26,6 @@ const call = (c, fn, body) => c.functions.invoke(fn, { body }).then((r) => r.err
 console.log('nudge 1 ->', await call(a.c, 'nudge', { toUserId: b.id }))
 console.log('nudge 2 ->', await call(a.c, 'nudge', { toUserId: b.id }))
 console.log('nudge self ->', await call(a.c, 'nudge', { toUserId: a.id }))
-const { data: post } = await a.c.from('posts').insert({ id: crypto.randomUUID(), client_id: crypto.randomUUID(), user_id: a.id, taken_on: '2026-12-14', back_path: 'x' }).select().single()
+const { data: post } = await a.c.from('posts').insert({ id: crypto.randomUUID(), client_id: crypto.randomUUID(), user_id: a.id, taken_on: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date()), back_path: 'x' }).select().single()
 console.log('notify own ->', await call(a.c, 'notify-post', { postId: post.id }))
 console.log('notify foreign ->', await call(b.c, 'notify-post', { postId: post.id }))

@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, Route, Routes } from 'react-router-dom'
-import { flush } from './lib/outbox'
-import { sendPost } from './lib/queries/posts'
+import { sendPending } from './lib/sync'
 import { de } from './i18n/de'
 import { LoginPage } from './features/auth/LoginPage'
 import { RequireAuth } from './features/auth/RequireAuth'
@@ -18,7 +17,7 @@ import { RequireAdmin } from './features/admin/RequireAdmin'
 function Layout() {
   const { profile } = useSession()
   // nach dem Login liegengebliebene Posts senden
-  useEffect(() => { void flush(sendPost) }, [])
+  useEffect(() => { void sendPending() }, [])
   const link = ({ isActive }: { isActive: boolean }) => ({ color: isActive ? 'var(--accent)' : 'var(--fg)', textDecoration: 'none', padding: '.6rem' })
   return (
     <>

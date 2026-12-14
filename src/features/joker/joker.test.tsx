@@ -31,3 +31,8 @@ test('choose krank sets joker for slot', async () => {
   await userEvent.click(screen.getByRole('button', { name: de.joker.krank }))
   expect(onSet).toHaveBeenCalledWith({ planSessionId: 'mo', forDate: '2026-12-14', reason: 'krank' })
 })
+
+test('shows error when saving failed', () => {
+  render(<JokerButton slots={[slot('2026-12-14')]} myJokers={[]} limit={2} today="2026-12-14" onSet={vi.fn()} error="Joker-Limit erreicht" />)
+  expect(screen.getByRole('alert')).toHaveTextContent('Joker-Limit erreicht')
+})

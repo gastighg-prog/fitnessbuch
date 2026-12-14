@@ -45,3 +45,11 @@ export function isSameWeek(a: LocalDate, b: LocalDate): boolean {
 export function monthOf(d: LocalDate): string {
   return d.slice(0, 7)
 }
+
+/** Erster und letzter Tag des Kalendermonats */
+export function monthRange(d: LocalDate): [LocalDate, LocalDate] {
+  const first = `${monthOf(d)}-01`
+  const next = new Date(`${first}T00:00:00Z`)
+  next.setUTCMonth(next.getUTCMonth() + 1)
+  return [first, addDays(next.toISOString().slice(0, 10), -1)]
+}

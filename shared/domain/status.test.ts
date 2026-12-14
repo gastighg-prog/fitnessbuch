@@ -70,3 +70,19 @@ test('openSlotsForPosting lists verpasst and offen, today first', () => {
   const thu = weekSlots(plan, [post({ takenOn: '2026-12-16', planSessionId: 'mi', forDate: '2026-12-16' })], [], U, W, '2026-12-17', '2020-01-01')
   expect(openSlotsForPosting(thu, '2026-12-17').map((x) => x.session.id)).toEqual(['mo'])
 })
+
+test('post for a session that was edited later the same day still counts', () => {
+  const old = { ...push, validTo: '2026-12-13' } // am 14.12. geändert: alte Version endet gestern
+  const edited: PlanSession = { ...push, id: 'mo2', name: 'Push schwer', validFrom: '2026-12-14' }
+  const p = post({ takenOn: '2026-12-14', planSessionId: 'mo', forDate: '2026-12-14' })
+  const s = weekSlots([old, edited, pull], [p], [], U, W, '2026-12-14', '2020-01-01')
+  expect(state(s, 'mo2')).toBe('erledigt')
+})
+
+test('joker set before a plan edit still counts for the replacement session', () => {
+  const old = { ...pull, validTo: '2026-12-13' }
+  const edited: PlanSession = { ...pull, id: 'mi2', name: 'Pull leicht', validFrom: '2026-12-14' }
+  const j: Joker = { id: 'j', userId: U, planSessionId: 'mi', forDate: '2026-12-16', reason: 'pause' }
+  const s = weekSlots([push, old, edited], [], [j], U, W, '2026-12-14', '2020-01-01')
+  expect(state(s, 'mi2')).toBe('joker')
+})

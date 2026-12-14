@@ -36,3 +36,9 @@ describe('weeks', () => {
     expect(addDays('2026-03-28', 2)).toBe('2026-03-30')
   })
 })
+
+test('monthRange', async () => {
+  const { monthRange } = await import('./week.ts')
+  expect(monthRange('2026-12-14')).toEqual(['2026-12-01', '2026-12-31'])
+  expect(monthRange('2028-02-10')).toEqual(['2028-02-01', '2028-02-29'])
+})

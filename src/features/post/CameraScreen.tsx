@@ -43,11 +43,22 @@ export function CameraScreen({ withSelfieDefault, onCaptured }: Props) {
     if (!stream.current || !video.current) return
     const s = stream.current
     stream.current = null
-    const result = await captureDual(s, browserCameraDeps(video.current), {
-      withSelfie,
-      onSwitch: () => setPhase('selfie'),
-    })
-    onCaptured(result)
+    const v = video.current
+    try {
+      const result = await captureDual(s, browserCameraDeps(v), {
+        withSelfie,
+        // Frontkamera sofort zeigen, damit sie während der Sekunde scharf stellt und belichtet
+        onSwitch: (front) => {
+          v.srcObject = front
+          void v.play().catch(() => {})
+          setPhase('selfie')
+        },
+      })
+      onCaptured(result)
+    } catch {
+      setError(de.camera.unavailable)
+      setPhase('error')
+    }
   }
 
   if (phase === 'error') return <p className="page error" role="alert">{error}</p>

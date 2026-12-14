@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../supabase'
 import { toJoker, toPost } from './mappers'
-import type { PendingPost, SendResult } from '../outbox'
+import { PermanentError, type PendingPost, type SendResult } from '../outbox'
 import type { Joker, LocalDate, Post } from '../../../shared/domain/types.ts'
 
 export async function sendPost(p: PendingPost): Promise<SendResult> {
@@ -19,7 +19,10 @@ export async function sendPost(p: PendingPost): Promise<SendResult> {
     plan_session_id: p.planSessionId, for_date: p.forDate, back_path: backPath, front_path: frontPath, caption: p.caption,
   })
   if (error) {
-    if ((error as { code?: string }).code === '23505') return 'duplicate'
+    const code = (error as { code?: string }).code ?? ''
+    if (code === '23505') return 'duplicate'
+    // Regel- oder Rechteverstoß: Wiederholen hilft nicht
+    if (code === 'P0001' || code === '42501' || code.startsWith('23')) throw new PermanentError(error.message)
     throw error
   }
   // Mitteilung an die Gruppe; ein Fehler hier darf den Post nicht aufhalten

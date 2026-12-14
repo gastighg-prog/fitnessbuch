@@ -8,21 +8,21 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000b', 'b@test.de'),
   ('00000000-0000-0000-0000-00000000000c', 'c@test.de');
 
-select is((select count(*)::int from public.profiles), 3, 'profiles created by trigger');
+select is((select count(*)::int from public.profiles where id in ('00000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000c')), 3, 'profiles created by trigger');
 
 -- A legt Gruppe an und lädt B ein
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 select lives_ok($$ select public.create_group('Gabriel & Freund') $$, 'A creates group');
 select lives_ok($$ insert into public.group_invites(token, group_id, created_by, expires_at)
-  select 'tok1', id, auth.uid(), now() + interval '14 days' from public.groups limit 1 $$, 'A creates invite');
+  select 'tok1', id, auth.uid(), now() + interval '14 days' from public.groups where created_by = auth.uid() $$, 'A creates invite');
 insert into public.posts (id, user_id, taken_on, back_path, client_id)
-  values ('10000000-0000-0000-0000-000000000001', auth.uid(), '2026-12-14', 'x', '20000000-0000-0000-0000-000000000001');
+  values ('10000000-0000-0000-0000-000000000001', auth.uid(), public.berlin_today(), 'x', '20000000-0000-0000-0000-000000000001');
 select throws_ok($$ insert into public.posts (user_id, taken_on, back_path, client_id)
-  values ('00000000-0000-0000-0000-00000000000b', '2026-12-14', 'x', gen_random_uuid()) $$,
+  values ('00000000-0000-0000-0000-00000000000b', public.berlin_today(), 'x', gen_random_uuid()) $$,
   '42501', null, 'A cannot post as B');
 select throws_ok($$ insert into public.posts (user_id, taken_on, back_path, client_id)
-  values (auth.uid(), '2026-12-14', 'y', '20000000-0000-0000-0000-000000000001') $$,
+  values (auth.uid(), public.berlin_today(), 'y', '20000000-0000-0000-0000-000000000001') $$,
   '23505', null, 'duplicate client_id rejected');
 select lives_ok($$ update public.app_settings set value = 'false' where key = 'dual_photo_default' $$,
   'non-admin update affects nothing');
@@ -40,13 +40,14 @@ select throws_ok($$ update public.profiles set is_admin = true where id = auth.u
 
 -- Gruppengröße
 reset role;
+set local request.jwt.claims = '{}';
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'x' || i || '@t.de' from generate_series(1, 9) i;
 insert into public.group_members (group_id, user_id, joined_on)
-  select (select id from public.groups limit 1), ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, current_date
+  select (select id from public.groups where created_by = '00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, current_date
   from generate_series(1, 8) i;
 select throws_ok($$ insert into public.group_members (group_id, user_id, joined_on)
-  values ((select id from public.groups limit 1), '00000000-0000-0000-0000-000000000109', current_date) $$,
+  values ((select id from public.groups where created_by = '00000000-0000-0000-0000-00000000000a'), '00000000-0000-0000-0000-000000000109', current_date) $$,
   'P0001', 'Gruppe ist voll (max. 10)', '11th member rejected');
 
 -- Joker-Limit

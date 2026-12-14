@@ -17,3 +17,10 @@ export function useSettings() {
     },
   })
 }
+
+export const DEFAULT_SETTINGS: AppSettings = { dualPhotoDefault: true, jokerLimitPerMonth: 2 }
+
+/** Ohne Netz und ohne gespeicherte Daten gelten die Standardwerte. */
+export function settingsOrDefault(s: AppSettings | undefined): AppSettings {
+  return s ?? DEFAULT_SETTINGS
+}

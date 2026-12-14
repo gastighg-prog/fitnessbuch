@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSession } from '../auth/useSession'
 import { usePlansOf } from '../../lib/queries/plan'
-import { sendPost, useActivity } from '../../lib/queries/posts'
-import { useSettings } from '../../lib/queries/settings'
-import { enqueue, flush } from '../../lib/outbox'
+import { useActivity } from '../../lib/queries/posts'
+import { settingsOrDefault, useSettings } from '../../lib/queries/settings'
+import { enqueue } from '../../lib/outbox'
+import { sendPending } from '../../lib/sync'
 import { today as getToday } from '../../lib/today'
 import { addDays, weekStart } from '../../../shared/domain/week.ts'
 import { openSlotsForPosting, weekSlots } from '../../../shared/domain/status.ts'
@@ -38,26 +39,32 @@ export function PostPage() {
   async function submit(c: PostChoice) {
     if (!photos) return
     setBusy(true)
-    await enqueue({ clientId: crypto.randomUUID(), userId: uid, back: photos.back, front: photos.front, takenOn: today, ...c })
-    await flush(sendPost)
+    try {
+      await enqueue({ clientId: crypto.randomUUID(), userId: uid, back: photos.back, front: photos.front, takenOn: today, ...c })
+    } catch {
+      setBusy(false)
+      setNote(de.common.error)
+      return
+    }
+    await sendPending()
     await qc.invalidateQueries({ queryKey: ['activity'] })
-    setBusy(false)
-    if (navigator.onLine) navigate('/')
-    else setNote(de.post.queued)
+    navigate('/') // Startseite zeigt an, falls der Post noch wartet
   }
 
-  if (!settings.data) return <p className="page muted">{de.common.loading}</p>
+  const dataReady = !!plans.data && !!activity.data
 
   return (
     <main className="page">
       <h1>{de.post.title}</h1>
       {!photos ? (
-        <CameraScreen withSelfieDefault={settings.data.dualPhotoDefault} onCaptured={setPhotos} />
+        <CameraScreen withSelfieDefault={settingsOrDefault(settings.data).dualPhotoDefault} onCaptured={setPhotos} />
       ) : (
         <>
           {preview && <img src={preview} alt="" style={{ width: '100%', borderRadius: 16 }} />}
           <p><button className="secondary" onClick={() => setPhotos(null)}>{de.post.retake}</button></p>
-          <PostForm slots={slots} today={today} busy={busy} onSubmit={submit} />
+          {dataReady
+            ? <PostForm slots={slots} today={today} busy={busy} onSubmit={submit} />
+            : <p className="muted">{de.post.waitingForPlan}</p>}
           {note && <p className="muted">{note}</p>}
         </>
       )}

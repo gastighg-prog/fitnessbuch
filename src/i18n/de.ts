@@ -51,6 +51,7 @@ export const de = {
     caption: 'Bildunterschrift (optional)',
     send: 'Posten',
     queued: 'Gespeichert. Wird hochgeladen, sobald du Netz hast.',
+    waitingForPlan: 'Dein Foto ist sicher. Warte kurz auf Netz, damit du die Einheit auswählen kannst …',
     retake: 'Nochmal',
     withSelfie: 'Mit Selfie',
   },

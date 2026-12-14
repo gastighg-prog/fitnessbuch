@@ -21,6 +21,10 @@ export function sessionsForWeek(
   return out
 }
 
+function validOn(s: PlanSession, date: LocalDate): boolean {
+  return s.validFrom <= date && (s.validTo === null || s.validTo >= date)
+}
+
 export function weekSlots(
   plan: PlanSession[],
   posts: Post[],
@@ -30,17 +34,51 @@ export function weekSlots(
   today: LocalDate,
   memberSince: LocalDate,
 ): SessionSlot[] {
-  return sessionsForWeek(plan, userId, start, memberSince).map(({ session, date }) => {
-    const post = posts.find(
-      (p) => p.userId === userId && p.planSessionId === session.id && p.forDate === date,
+  const byId = new Map(plan.map((p) => [p.id, p]))
+  const planned = sessionsForWeek(plan, userId, start, memberSince)
+  const usedPosts = new Set<string>()
+  const usedJokers = new Set<string>()
+
+  // Ein Post/Joker für eine Einheit, die später geändert wurde (alte Version gilt an dem Tag nicht mehr),
+  // zählt für die neue Einheit am selben Wochentag.
+  const superseded = (sessionId: string | null, date: LocalDate) => {
+    const old = sessionId ? byId.get(sessionId) : undefined
+    return !!old && old.userId === userId && !validOn(old, date)
+  }
+
+  const findPost = (session: PlanSession, date: LocalDate, exact: boolean) =>
+    posts.find(
+      (p) =>
+        !usedPosts.has(p.id) && p.userId === userId && p.forDate === date &&
+        (exact ? p.planSessionId === session.id : superseded(p.planSessionId, date) && byId.get(p.planSessionId!)!.weekday === session.weekday),
     )
-    if (post) {
-      return { session, date, post, state: post.takenOn === date ? 'erledigt' : 'ausgewichen' }
-    }
-    const joker = jokers.find(
-      (j) => j.userId === userId && j.planSessionId === session.id && j.forDate === date,
+  const findJoker = (session: PlanSession, date: LocalDate, exact: boolean) =>
+    jokers.find(
+      (j) =>
+        !usedJokers.has(j.id) && j.userId === userId && j.forDate === date &&
+        (exact ? j.planSessionId === session.id : superseded(j.planSessionId, date) && byId.get(j.planSessionId)!.weekday === session.weekday),
     )
-    if (joker) return { session, date, joker, state: 'joker' }
+
+  const result: (SessionSlot | null)[] = planned.map(() => null)
+  for (const exact of [true, false]) {
+    planned.forEach(({ session, date }, i) => {
+      if (result[i]) return
+      const post = findPost(session, date, exact)
+      if (post) {
+        usedPosts.add(post.id)
+        result[i] = { session, date, post, state: post.takenOn === date ? 'erledigt' : 'ausgewichen' }
+        return
+      }
+      const joker = findJoker(session, date, exact)
+      if (joker) {
+        usedJokers.add(joker.id)
+        result[i] = { session, date, joker, state: 'joker' }
+      }
+    })
+  }
+  return planned.map(({ session, date }, i) => {
+    const done = result[i]
+    if (done) return done
     let state: SessionState
     if (date >= today) state = 'offen'
     else if (isSameWeek(date, today)) state = 'verpasst'

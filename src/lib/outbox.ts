@@ -42,21 +42,41 @@ export function pending(): Promise<PendingPost[]> {
   return tx('readonly', (s) => s.getAll() as IDBRequest<PendingPost[]>)
 }
 
-let running: Promise<void> | null = null
+/** Fehler, bei dem ein erneuter Versuch nichts bringt (Regelverstoß, fehlende Rechte). */
+export class PermanentError extends Error {}
 
-/** Sendet alle wartenden Posts. Fehler lassen den Eintrag liegen; parallele Aufrufe teilen sich einen Lauf. */
-export function flush(send: (p: PendingPost) => Promise<SendResult>): Promise<void> {
-  if (running) return running
+let running: Promise<void> | null = null
+let again = false
+
+/**
+ * Sendet alle wartenden Posts. Vorübergehende Fehler lassen den Eintrag liegen,
+ * dauerhafte Fehler entfernen ihn und melden ihn über onDrop.
+ * Kommt während eines Laufs ein neuer Aufruf, läuft die Schleife danach noch einmal.
+ */
+export function flush(
+  send: (p: PendingPost) => Promise<SendResult>,
+  onDrop?: (p: PendingPost, e: Error) => void,
+): Promise<void> {
+  if (running) {
+    again = true
+    return running
+  }
   running = (async () => {
     try {
-      for (const p of await pending()) {
-        try {
-          await send(p)
-          await tx('readwrite', (s) => s.delete(p.clientId))
-        } catch {
-          // bleibt in der Warteschlange
+      do {
+        again = false
+        for (const p of await pending()) {
+          try {
+            await send(p)
+            await tx('readwrite', (s) => s.delete(p.clientId))
+          } catch (e) {
+            if (e instanceof PermanentError) {
+              await tx('readwrite', (s) => s.delete(p.clientId))
+              onDrop?.(p, e)
+            }
+          }
         }
-      }
+      } while (again)
     } finally {
       running = null
     }

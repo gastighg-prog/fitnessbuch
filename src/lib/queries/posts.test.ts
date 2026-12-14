@@ -7,6 +7,7 @@ vi.mock('../supabase', () => ({
   },
 }))
 import { sendPost } from './posts'
+import { PermanentError } from '../outbox'
 
 const p = { clientId: 'c1', userId: 'u1', back: new Blob(['b']), front: new Blob(['f']), planSessionId: 's', forDate: '2026-12-14', caption: null, takenOn: '2026-12-15' }
 
@@ -35,4 +36,9 @@ test('successful post notifies group mates, failures there are ignored', async (
   invoke.mockRejectedValueOnce(new Error('push down'))
   expect(await sendPost(p)).toBe('ok')
   expect(invoke).toHaveBeenCalledWith('notify-post', { body: { postId: 'c1' } })
+})
+
+test('rule violations from the server are permanent', async () => {
+  insert.mockResolvedValue({ error: { code: 'P0001', message: 'Foto ist zu alt' } })
+  await expect(sendPost(p)).rejects.toBeInstanceOf(PermanentError)
 })
