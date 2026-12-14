@@ -1,0 +1,31 @@
+import type { Joker, LocalDate, PlanSession, Post } from './types.ts'
+import { weekSlots } from './status.ts'
+import { currentStreak, weekResult, type MemberWeek, type WeekResult } from './streak.ts'
+import { addDays, weekStart } from './week.ts'
+
+export interface GroupMember { userId: string; joinedOn: LocalDate }
+
+export function groupWeek(
+  members: GroupMember[], plans: PlanSession[], posts: Post[], jokers: Joker[], start: LocalDate, today: LocalDate,
+): MemberWeek[] {
+  return members.map((m) => ({
+    userId: m.userId,
+    slots: weekSlots(plans, posts, jokers, m.userId, start, today, m.joinedOn),
+  }))
+}
+
+export const MAX_STREAK_WEEKS = 104
+
+/** Serie aus allen abgeschlossenen Wochen seit dem frühesten Beitritt (max. 104 Wochen). */
+export function groupStreak(
+  members: GroupMember[], plans: PlanSession[], posts: Post[], jokers: Joker[], today: LocalDate,
+): number {
+  if (members.length === 0) return 0
+  const first = weekStart(members.map((m) => m.joinedOn).sort()[0])
+  const results: WeekResult[] = []
+  let ws = addDays(weekStart(today), -7)
+  for (let i = 0; i < MAX_STREAK_WEEKS && ws >= first; i++, ws = addDays(ws, -7)) {
+    results.push(weekResult(groupWeek(members, plans, posts, jokers, ws, today)))
+  }
+  return currentStreak(results)
+}

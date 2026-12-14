@@ -61,4 +61,23 @@ export const de = {
     denied: 'Die App darf die Kamera nicht benutzen. Erlaube den Kamerazugriff in den Einstellungen deines Handys (bei Safari: aA → Website-Einstellungen → Kamera) und lade die Seite neu.',
     unavailable: 'Keine Kamera gefunden.',
   },
+  book: {
+    title: 'Fitnessbuch',
+    week: 'Woche ab',
+    movedTo: 'nachgeholt am',
+    states: { offen: 'offen', verpasst: 'verpasst', luecke: 'Lücke', joker: 'Joker', erledigt: 'erledigt', ausgewichen: 'nachgeholt' },
+    photoOf: 'Foto von',
+    extra: 'Extra-Training',
+    older: 'Ältere Wochen laden',
+    close: 'Schließen',
+  },
+  home: {
+    today: 'Heute',
+    postButton: '📷 Training posten',
+    thisWeek: 'Diese Woche',
+    noGroup: 'Leg zuerst eine Gruppe an und lade jemanden ein.',
+    noPlan: 'Du hast noch keinen Trainingsplan.',
+    nothingToday: 'Heute kein Training geplant',
+    nav: { home: 'Start', plan: 'Plan', groups: 'Gruppen', admin: 'Admin' },
+  },
 } as const
