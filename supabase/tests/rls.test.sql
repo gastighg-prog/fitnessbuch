@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 -- Nutzer anlegen (Trigger legt Profile an)
 insert into auth.users (id, email) values
@@ -48,6 +48,16 @@ insert into public.group_members (group_id, user_id, joined_on)
 select throws_ok($$ insert into public.group_members (group_id, user_id, joined_on)
   values ((select id from public.groups limit 1), '00000000-0000-0000-0000-000000000109', current_date) $$,
   'P0001', 'Gruppe ist voll (max. 10)', '11th member rejected');
+
+-- Joker-Limit
+insert into public.plan_sessions (id, user_id, weekday, sport, name, valid_from)
+  values ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 1, 'kraft', 'Push', '2026-01-01');
+insert into public.jokers (user_id, plan_session_id, for_date, reason) values
+  ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001', '2026-12-07', 'krank'),
+  ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001', '2026-12-14', 'krank');
+select throws_ok($$ insert into public.jokers (user_id, plan_session_id, for_date, reason) values
+  ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001', '2026-12-21', 'pause') $$,
+  'P0001', 'Joker-Limit erreicht', 'third joker in month rejected');
 
 select * from finish();
 rollback;

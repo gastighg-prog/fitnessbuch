@@ -80,4 +80,11 @@ export const de = {
     nothingToday: 'Heute kein Training geplant',
     nav: { home: 'Start', plan: 'Plan', groups: 'Gruppen', admin: 'Admin' },
   },
+  joker: {
+    button: '🃏 Joker',
+    krank: 'Krank',
+    pause: 'Pause',
+    limitReached: 'Diesen Monat keine Joker mehr',
+    which: 'Für welche Einheit?',
+  },
 } as const

@@ -32,7 +32,8 @@ function GroupHome({ groupId, groupName }: { groupId: string; groupName: string 
         </div>
         <p className="muted" style={{ margin: '4px 0 8px' }}>{groupName}</p>
         {data.members.map((m) => {
-          const slots = week.memberWeeks.find((w) => w.userId === m.userId)?.slots.filter((s) => s.date === today) ?? []
+          const allSlots = week.memberWeeks.find((w) => w.userId === m.userId)?.slots ?? []
+          const slots = allSlots.filter((s) => s.date === today)
           return (
             <div key={m.userId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}>
               <span>
@@ -43,7 +44,7 @@ function GroupHome({ groupId, groupName }: { groupId: string; groupName: string 
                   <span key={p.id}>{postTitle(p, data.plans)} ✓ </span>
                 ))}
               </span>
-              <TodayActions memberId={m.userId} isMe={m.userId === user?.id} todaySlots={slots} jokers={data.jokers} />
+              <TodayActions memberId={m.userId} isMe={m.userId === user?.id} weekSlots={allSlots} jokers={data.jokers} today={today} />
             </div>
           )
         })}
