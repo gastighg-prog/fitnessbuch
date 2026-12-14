@@ -1,0 +1,19 @@
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '../supabase'
+
+export interface AppSettings { dualPhotoDefault: boolean; jokerLimitPerMonth: number }
+
+export function useSettings() {
+  return useQuery({
+    queryKey: ['settings'],
+    queryFn: async (): Promise<AppSettings> => {
+      const { data, error } = await supabase.from('app_settings').select('key, value')
+      if (error) throw error
+      const m = new Map(data.map((r) => [r.key, r.value]))
+      return {
+        dualPhotoDefault: (m.get('dual_photo_default') ?? true) as boolean,
+        jokerLimitPerMonth: Number(m.get('joker_limit_per_month') ?? 2),
+      }
+    },
+  })
+}

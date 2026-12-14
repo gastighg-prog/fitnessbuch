@@ -43,4 +43,22 @@ export const de = {
     empty: 'Noch keine Einheiten. Füg welche hinzu oder nimm eine Vorlage.',
     sports: { kraft: 'Krafttraining', laufen: 'Laufen', schwimmen: 'Schwimmen', rad: 'Radfahren', sonstiges: 'Sonstiges' },
   },
+  post: {
+    title: 'Training posten',
+    which: 'Welche Einheit war das?',
+    extra: 'Extra-Training (nicht im Plan)',
+    alternate: 'Ausweichtermin für',
+    caption: 'Bildunterschrift (optional)',
+    send: 'Posten',
+    queued: 'Gespeichert. Wird hochgeladen, sobald du Netz hast.',
+    retake: 'Nochmal',
+    withSelfie: 'Mit Selfie',
+  },
+  camera: {
+    shutter: 'Foto aufnehmen',
+    starting: 'Kamera startet …',
+    smile: 'Jetzt lächeln! 📸',
+    denied: 'Die App darf die Kamera nicht benutzen. Erlaube den Kamerazugriff in den Einstellungen deines Handys (bei Safari: aA → Website-Einstellungen → Kamera) und lade die Seite neu.',
+    unavailable: 'Keine Kamera gefunden.',
+  },
 } as const
