@@ -4,6 +4,6 @@ import { AppRoutes } from './App'
 import { de } from './i18n/de'
 
 test('renders app name', () => {
-  render(<MemoryRouter><AppRoutes /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/login']}><AppRoutes /></MemoryRouter>)
   expect(screen.getByText(de.appName)).toBeInTheDocument()
 })
