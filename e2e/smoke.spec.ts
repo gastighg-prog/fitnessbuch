@@ -1,28 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 
-// Voraussetzung: lokales Supabase läuft (npx supabase start) inkl. Mailpit auf :54324
-
-async function codeFor(email: string): Promise<string> {
-  for (let i = 0; i < 30; i++) {
-    const res = await fetch('http://127.0.0.1:54324/api/v1/messages?limit=50')
-    const list = (await res.json()) as { messages: { ID: string; To: { Address: string }[] }[] }
-    const hit = list.messages.find((m) => m.To.some((t) => t.Address === email))
-    if (hit) {
-      const msg = (await (await fetch(`http://127.0.0.1:54324/api/v1/message/${hit.ID}`)).json()) as { Text: string; HTML: string }
-      const m = (msg.Text + msg.HTML).match(/\b(\d{6})\b/)
-      if (m) return m[1]
-    }
-    await new Promise((r) => setTimeout(r, 500))
-  }
-  throw new Error('no code mail')
-}
+// Voraussetzung: lokales Supabase läuft (npx supabase start)
 
 async function login(page: Page, email: string, name: string, path = '/') {
   await page.goto(path)
+  await page.getByRole('button', { name: 'Neu hier? Konto erstellen' }).click()
   await page.getByLabel('E-Mail').fill(email)
-  await page.getByRole('button', { name: 'Code schicken' }).click()
-  await page.getByLabel('Code').fill(await codeFor(email))
-  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await page.getByLabel('Passwort').fill('training123')
+  await page.getByRole('button', { name: 'Konto erstellen' }).click()
   await page.getByLabel('Name').fill(name)
   await page.getByRole('button', { name: 'Speichern' }).click()
 }

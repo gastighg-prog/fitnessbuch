@@ -3,44 +3,54 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { de } from '../../i18n/de'
 
-const { signInWithOtp, verifyOtp } = vi.hoisted(() => ({
-  signInWithOtp: vi.fn().mockResolvedValue({ error: null }),
-  verifyOtp: vi.fn(),
+const { signInWithPassword, signUp } = vi.hoisted(() => ({
+  signInWithPassword: vi.fn(),
+  signUp: vi.fn(),
 }))
-vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signInWithOtp, verifyOtp } } }))
+vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signInWithPassword, signUp } } }))
 
 import { LoginPage } from './LoginPage'
 
-beforeEach(() => { signInWithOtp.mockClear(); verifyOtp.mockReset() })
+beforeEach(() => { signInWithPassword.mockReset(); signUp.mockReset() })
 
-test('sends a code to the email and verifies 6 digits', async () => {
-  verifyOtp.mockResolvedValue({ error: null })
-  render(<MemoryRouter><LoginPage /></MemoryRouter>)
-  await userEvent.type(screen.getByLabelText(de.login.email), 'gabriel@test.de')
-  await userEvent.click(screen.getByRole('button', { name: de.login.sendCode }))
-  expect(signInWithOtp).toHaveBeenCalledWith({ email: 'gabriel@test.de', options: { shouldCreateUser: true } })
+const renderPage = () => render(<MemoryRouter><LoginPage /></MemoryRouter>)
 
-  const code = await screen.findByLabelText(de.login.code)
-  await userEvent.type(code, '12ab3456789')
-  expect(code).toHaveValue('123456')
-  await userEvent.click(screen.getByRole('button', { name: de.login.verify }))
-  expect(verifyOtp).toHaveBeenCalledWith({ email: 'gabriel@test.de', token: '123456', type: 'email' })
+test('signs in with email and password', async () => {
+  signInWithPassword.mockResolvedValue({ error: null })
+  renderPage()
+  await userEvent.type(screen.getByLabelText(de.login.email), ' gabriel@test.de ')
+  await userEvent.type(screen.getByLabelText(de.login.password), 'geheim123')
+  await userEvent.click(screen.getByRole('button', { name: de.login.signIn }))
+  expect(signInWithPassword).toHaveBeenCalledWith({ email: 'gabriel@test.de', password: 'geheim123' })
 })
 
-test('shows error on wrong code', async () => {
-  verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } })
-  render(<MemoryRouter><LoginPage /></MemoryRouter>)
+test('wrong password shows message', async () => {
+  signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials', message: 'Invalid login credentials' } })
+  renderPage()
   await userEvent.type(screen.getByLabelText(de.login.email), 'g@test.de')
-  await userEvent.click(screen.getByRole('button', { name: de.login.sendCode }))
-  await userEvent.type(await screen.findByLabelText(de.login.code), '000000')
-  await userEvent.click(screen.getByRole('button', { name: de.login.verify }))
-  expect(await screen.findByText(de.login.wrongCode)).toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText(de.login.password), 'falsch123')
+  await userEvent.click(screen.getByRole('button', { name: de.login.signIn }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.wrongPassword)
 })
 
-test('verify button disabled until 6 digits', async () => {
-  render(<MemoryRouter><LoginPage /></MemoryRouter>)
+test('register mode signs up and requires 8 characters', async () => {
+  signUp.mockResolvedValue({ error: null, data: { session: {} } })
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: de.login.toRegister }))
+  await userEvent.type(screen.getByLabelText(de.login.email), 'neu@test.de')
+  await userEvent.type(screen.getByLabelText(de.login.password), 'kurz')
+  expect(screen.getByRole('button', { name: de.login.register })).toBeDisabled()
+  await userEvent.type(screen.getByLabelText(de.login.password), 'erweg')
+  await userEvent.click(screen.getByRole('button', { name: de.login.register }))
+  expect(signUp).toHaveBeenCalledWith({ email: 'neu@test.de', password: 'kurzerweg' })
+})
+
+test('existing email on register shows message', async () => {
+  signUp.mockResolvedValue({ error: { code: 'user_already_exists', message: 'User already registered' }, data: {} })
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: de.login.toRegister }))
   await userEvent.type(screen.getByLabelText(de.login.email), 'g@test.de')
-  await userEvent.click(screen.getByRole('button', { name: de.login.sendCode }))
-  await userEvent.type(await screen.findByLabelText(de.login.code), '123')
-  expect(screen.getByRole('button', { name: de.login.verify })).toBeDisabled()
+  await userEvent.type(screen.getByLabelText(de.login.password), 'langgenug')
+  await userEvent.click(screen.getByRole('button', { name: de.login.register }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.exists)
 })
