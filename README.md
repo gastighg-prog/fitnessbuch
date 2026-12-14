@@ -20,7 +20,7 @@ Voraussetzungen: Node 22, Docker.
 
 ```bash
 npm install
-npx supabase start                 # lokale Datenbank, Login, Speicher, Mailpit (http://127.0.0.1:54324)
+npx supabase start                 # lokale Datenbank, Login, Speicher
 cp .env.example .env.local         # ANON_KEY aus `npx supabase status` eintragen
 npx web-push generate-vapid-keys   # Schlüssel für Push
 # VITE_VAPID_PUBLIC_KEY in .env.local, VAPID_* in supabase/functions/.env
@@ -28,7 +28,6 @@ npx supabase functions serve --env-file supabase/functions/.env
 npm run dev                        # http://localhost:5173
 ```
 
-Login-Codes landen lokal in Mailpit.
 
 ## Tests
 
@@ -50,8 +49,11 @@ npm run check:functions  # Edge Functions gegen lokales Supabase (SERVICE_ROLE_K
    npx supabase functions deploy nudge
    npx supabase functions deploy notify-post
    ```
-2. **E-Mail-Vorlage**: Im Supabase-Dashboard unter *Authentication → Emails* die Vorlagen „Magic Link“ und „Confirm signup“ durch den Inhalt von `supabase/templates/code.html` ersetzen (enthält `{{ .Token }}`), Betreff „Dein Fitnessbuch-Code“. Unter *Authentication → URL Configuration* die Vercel-Adresse als Site URL eintragen.
-   Hinweis: Der eingebaute Mailversand von Supabase schickt nur wenige Mails pro Stunde. Für mehr Freunde später einen eigenen SMTP-Dienst eintragen (z. B. Brevo, kostenlos).
+2. **Login einstellen**: Im Supabase-Dashboard unter *Authentication → Sign In / Providers → Email* den Schalter **„Confirm email“ ausschalten** und die minimale Passwortlänge auf 8 setzen. Es werden dann keine Mails verschickt. Unter *Authentication → URL Configuration* die Vercel-Adresse als Site URL eintragen.
+   Passwort vergessen? Im SQL-Editor neu setzen:
+   ```sql
+   update auth.users set encrypted_password = crypt('NeuesPasswort123', gen_salt('bf')) where email = '<mail>';
+   ```
 3. **Vercel**: Repository importieren, Framework „Vite“, Umgebungsvariablen `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` setzen, deployen.
 4. **Admin werden**: Einmal in der App anmelden, dann im Supabase-SQL-Editor:
    ```sql

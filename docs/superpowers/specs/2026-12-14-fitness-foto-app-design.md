@@ -67,7 +67,7 @@ Das ist die erste von drei getrennten Apps (danach Habit-Tracker, dann Kalorienz
 ## 6. Wie die App funktioniert
 
 ### 6.1 Konto und Gruppen
-- Anmeldung mit E-Mail und **6-stelligem Code** (kein Passwort). *Claudes Entscheidung:* kein Login-Link per Mail, weil der auf dem iPhone im Browser statt in der installierten App aufgeht.
+- Anmeldung mit **E-Mail und Passwort** (mind. 8 Zeichen), ohne Mailversand. *Gabriels Entscheidung (14.12.):* Supabase verschickt ohne eigenen Mailserver nur Links und nur an Team-Mitglieder, deshalb kein Code per Mail. Passwort vergessen: Admin setzt es im Supabase-SQL-Editor zurück.
 - Profil: Name, Profilbild (optional).
 - Eine Gruppe hat einen Namen und Mitglieder. Einladen per Link; wer ihn öffnet und sich anmeldet, ist drin.
 - *Claudes Entscheidung:* Eine Person kann in mehreren Gruppen sein (z. B. „Gabriel & Freund“ und später eine größere Runde). Gruppengröße bis 10.
