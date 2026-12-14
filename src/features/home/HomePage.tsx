@@ -11,6 +11,7 @@ import { postTitle } from '../book/BookPage'
 import type { Post, SessionSlot } from '../../../shared/domain/types.ts'
 import { de } from '../../i18n/de'
 import { TodayActions } from './TodayActions'
+import { InstallHint } from '../push/InstallHint'
 
 const ICON: Record<SessionSlot['state'], string> = { offen: '○', verpasst: '◌', luecke: '▢', joker: '🃏', erledigt: '✓', ausgewichen: '✓' }
 
@@ -72,6 +73,7 @@ export function HomePage() {
   const gid = selected ?? groups.data[0].id
   return (
     <main className="page">
+      <InstallHint />
       {groups.data.length > 1 && (
         <select aria-label={de.groups.title} value={gid} onChange={(e) => setSelected(e.target.value)} style={{ marginBottom: 12 }}>
           {groups.data.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}

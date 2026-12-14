@@ -22,6 +22,8 @@ export async function sendPost(p: PendingPost): Promise<SendResult> {
     if ((error as { code?: string }).code === '23505') return 'duplicate'
     throw error
   }
+  // Mitteilung an die Gruppe; ein Fehler hier darf den Post nicht aufhalten
+  await supabase.functions.invoke('notify-post', { body: { postId: p.clientId } }).catch(() => {})
   return 'ok'
 }
 

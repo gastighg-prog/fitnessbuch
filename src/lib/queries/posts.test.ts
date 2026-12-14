@@ -1,8 +1,9 @@
-const { upload, insert } = vi.hoisted(() => ({ upload: vi.fn(), insert: vi.fn() }))
+const { upload, insert, invoke } = vi.hoisted(() => ({ upload: vi.fn(), insert: vi.fn(), invoke: vi.fn().mockResolvedValue({ error: null }) }))
 vi.mock('../supabase', () => ({
   supabase: {
     storage: { from: () => ({ upload }) },
     from: () => ({ insert }),
+    functions: { invoke },
   },
 }))
 import { sendPost } from './posts'
@@ -27,4 +28,11 @@ test('unique violation means already posted', async () => {
 test('upload error throws so outbox keeps it', async () => {
   upload.mockResolvedValue({ error: new Error('net') })
   await expect(sendPost(p)).rejects.toThrow()
+})
+
+test('successful post notifies group mates, failures there are ignored', async () => {
+  insert.mockResolvedValue({ error: null })
+  invoke.mockRejectedValueOnce(new Error('push down'))
+  expect(await sendPost(p)).toBe('ok')
+  expect(invoke).toHaveBeenCalledWith('notify-post', { body: { postId: 'c1' } })
 })

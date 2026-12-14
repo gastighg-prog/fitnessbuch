@@ -87,4 +87,15 @@ export const de = {
     limitReached: 'Diesen Monat keine Joker mehr',
     which: 'Für welche Einheit?',
   },
+  push: {
+    installTitle: 'App auf den Home-Bildschirm legen',
+    installSteps: 'Tippe unten in Safari auf „Teilen“ (□↑) und dann auf „Zum Home-Bildschirm“. Öffne die App danach über das neue Symbol. Nur so bekommst du Erinnerungen und kannst angestupst werden.',
+    enable: '🔔 Mitteilungen einschalten',
+    enabled: 'Mitteilungen sind an',
+    denied: 'Mitteilungen sind in den Handy-Einstellungen blockiert.',
+    unsupported: 'Dieses Gerät oder dieser Browser unterstützt keine Mitteilungen.',
+    notifyPosts: 'Mitteilung, wenn jemand trainiert hat',
+    nudge: '👉 Anstupsen',
+    nudged: 'Angestupst',
+  },
 } as const
