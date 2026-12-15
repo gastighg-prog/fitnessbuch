@@ -21,6 +21,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [emailOpen, setEmailOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { user } = useSession()
@@ -65,58 +66,65 @@ export function LoginPage() {
         <p>{de.login.tagline}</p>
       </div>
 
-      <div className="auth-card">
-        <div role="tablist" className="auth-tabs">
-          <button type="button" role="tab" aria-selected={!register} onClick={() => switchTo('signIn')}>{de.login.signInTab}</button>
-          <button type="button" role="tab" aria-selected={register} onClick={() => switchTo('register')}>{de.login.registerTab}</button>
-        </div>
-
-        <form onSubmit={submit}>
-          <label htmlFor="email">{de.login.email}</label>
-          <div className="auth-field">
-            <MailIcon />
-            <input id="email" type="email" autoComplete="email" required placeholder={de.login.emailPlaceholder}
-              value={email} onChange={(e) => setEmail(e.target.value)} />
+      {emailOpen ? (
+        <div className="auth-card">
+          <button type="button" className="auth-back" onClick={() => { setEmailOpen(false); setError(null) }}><span aria-hidden="true">‹ </span>{de.login.back}</button>
+          <div role="tablist" className="auth-tabs">
+            <button type="button" role="tab" aria-selected={!register} onClick={() => switchTo('signIn')}>{de.login.signInTab}</button>
+            <button type="button" role="tab" aria-selected={register} onClick={() => switchTo('register')}>{de.login.registerTab}</button>
           </div>
 
-          <label htmlFor="password">{de.login.password}</label>
-          <div className="auth-field">
-            <LockIcon />
-            <input id="password" type={showPassword ? 'text' : 'password'} required
-              autoComplete={register ? 'new-password' : 'current-password'}
-              value={password} onChange={(e) => setPassword(e.target.value)} />
-            <button type="button" className="auth-eye" aria-label={showPassword ? de.login.hidePassword : de.login.showPassword}
-              onClick={() => setShowPassword((v) => !v)}>
-              <EyeIcon off={showPassword} />
+          <form onSubmit={submit}>
+            <label htmlFor="email">{de.login.email}</label>
+            <div className="auth-field">
+              <MailIcon />
+              <input id="email" type="email" autoComplete="email" required placeholder={de.login.emailPlaceholder}
+                value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
+
+            <label htmlFor="password">{de.login.password}</label>
+            <div className="auth-field">
+              <LockIcon />
+              <input id="password" type={showPassword ? 'text' : 'password'} required
+                autoComplete={register ? 'new-password' : 'current-password'}
+                value={password} onChange={(e) => setPassword(e.target.value)} />
+              <button type="button" className="auth-eye" aria-label={showPassword ? de.login.hidePassword : de.login.showPassword}
+                onClick={() => setShowPassword((v) => !v)}>
+                <EyeIcon off={showPassword} />
+              </button>
+            </div>
+            {register
+              ? <small className="auth-hint">{de.login.passwordHint}</small>
+              : <small className="auth-hint auth-hint-right">{de.login.forgot}</small>}
+
+            <button type="submit" className="auth-primary" disabled={busy || (register && password.length < MIN_PASSWORD)}>
+              {register ? de.login.register : de.login.signIn}
             </button>
-          </div>
-          {register
-            ? <small className="auth-hint">{de.login.passwordHint}</small>
-            : <small className="auth-hint auth-hint-right">{de.login.forgot}</small>}
+          </form>
 
-          <button type="submit" className="auth-primary" disabled={busy || (register && password.length < MIN_PASSWORD)}>
-            {register ? de.login.register : de.login.signIn}
+          {error && <p className="auth-error" role="alert">{error}</p>}
+
+          <p className="auth-switch">
+            {register ? de.login.haveAccount : de.login.noAccount}{' '}
+            <button type="button" className="auth-link" onClick={() => switchTo(register ? 'signIn' : 'register')}>
+              {register ? de.login.signInTab : de.login.registerTab}
+            </button>
+          </p>
+        </div>
+      ) : (
+        <div className="auth-sheet">
+          <button type="button" className="auth-provider auth-provider-light" onClick={() => withProvider('apple')}>
+            <AppleIcon /> {de.login.continueWith('Apple')}
           </button>
-        </form>
-
-        {error && <p className="auth-error" role="alert">{error}</p>}
-
-        <div className="auth-divider"><span>{de.login.orContinue}</span></div>
-
-        <button type="button" className="auth-provider" onClick={() => withProvider('google')}>
-          <GoogleIcon /> {de.login.continueWith('Google')}
-        </button>
-        <button type="button" className="auth-provider" onClick={() => withProvider('apple')}>
-          <AppleIcon /> {de.login.continueWith('Apple')}
-        </button>
-
-        <p className="auth-switch">
-          {register ? de.login.haveAccount : de.login.noAccount}{' '}
-          <button type="button" className="auth-link" onClick={() => switchTo(register ? 'signIn' : 'register')}>
-            {register ? de.login.signInTab : de.login.registerTab}
+          <button type="button" className="auth-provider" onClick={() => withProvider('google')}>
+            <GoogleIcon /> {de.login.continueWith('Google')}
           </button>
-        </p>
-      </div>
+          <button type="button" className="auth-provider" onClick={() => { setEmailOpen(true); setError(null) }}>
+            <MailIcon /> {de.login.withEmail}
+          </button>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+        </div>
+      )}
     </main>
   )
 }

@@ -4,6 +4,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 async function login(page: Page, email: string, name: string, path = '/') {
   await page.goto(path)
+  await page.getByRole('button', { name: 'Weiter mit E-Mail' }).click()
   await page.getByRole('tab', { name: 'Registrieren' }).click()
   await page.getByLabel('E-Mail').fill(email)
   await page.getByLabel('Passwort', { exact: true }).fill('training123')
