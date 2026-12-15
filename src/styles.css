@@ -13,9 +13,9 @@ input, select, textarea { font: inherit; padding:.6rem; border-radius:10px; bord
 /* Anmeldeseite */
 .auth { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1rem;
   padding: calc(env(safe-area-inset-top) + 1.25rem) 1rem calc(env(safe-area-inset-bottom) + 1rem);
-  background: linear-gradient(180deg, rgba(10,10,10,.35) 0%, rgba(10,10,10,0) 18%, rgba(10,10,10,0) 38%, #0b0b0b 60%),
-    url('/login-bg.jpg') 50% top / auto 62vh no-repeat, #0b0b0b; }
-@media (min-aspect-ratio: 3/4) { .auth { background-size: auto, cover; } }
+  background: linear-gradient(180deg, rgba(10,10,10,.55) 0%, rgba(10,10,10,0) 16%, rgba(10,10,10,0) 40%, #0b0b0b 58%),
+    url('/login-bg.jpg') 50% top / 100% auto no-repeat, #0b0b0b; }
+@media (min-aspect-ratio: 3/4) { .auth { background-size: auto, auto 70vh; } }
 .auth-card { width: 100%; max-width: 420px; padding: .5rem 1.5rem 1.25rem; border-radius: 28px;
   background: rgba(20,18,16,.72); border: 1px solid rgba(255,255,255,.08);
   backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
