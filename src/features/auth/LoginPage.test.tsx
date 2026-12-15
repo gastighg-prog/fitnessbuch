@@ -3,15 +3,16 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { de } from '../../i18n/de'
 
-const { signInWithPassword, signUp } = vi.hoisted(() => ({
+const { signInWithPassword, signUp, signInWithOAuth } = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
+  signInWithOAuth: vi.fn(),
 }))
-vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signInWithPassword, signUp } } }))
+vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signInWithPassword, signUp, signInWithOAuth } } }))
 
 import { LoginPage } from './LoginPage'
 
-beforeEach(() => { signInWithPassword.mockReset(); signUp.mockReset() })
+beforeEach(() => { signInWithPassword.mockReset(); signUp.mockReset(); signInWithOAuth.mockReset() })
 
 const renderPage = () => render(<MemoryRouter><LoginPage /></MemoryRouter>)
 
@@ -36,7 +37,7 @@ test('wrong password shows message', async () => {
 test('register mode signs up and requires 8 characters', async () => {
   signUp.mockResolvedValue({ error: null, data: { session: {} } })
   renderPage()
-  await userEvent.click(screen.getByRole('button', { name: de.login.toRegister }))
+  await userEvent.click(screen.getByRole('tab', { name: de.login.registerTab }))
   await userEvent.type(screen.getByLabelText(de.login.email), 'neu@test.de')
   await userEvent.type(screen.getByLabelText(de.login.password), 'kurz')
   expect(screen.getByRole('button', { name: de.login.register })).toBeDisabled()
@@ -48,9 +49,46 @@ test('register mode signs up and requires 8 characters', async () => {
 test('existing email on register shows message', async () => {
   signUp.mockResolvedValue({ error: { code: 'user_already_exists', message: 'User already registered' }, data: {} })
   renderPage()
-  await userEvent.click(screen.getByRole('button', { name: de.login.toRegister }))
+  await userEvent.click(screen.getByRole('tab', { name: de.login.registerTab }))
   await userEvent.type(screen.getByLabelText(de.login.email), 'g@test.de')
   await userEvent.type(screen.getByLabelText(de.login.password), 'langgenug')
   await userEvent.click(screen.getByRole('button', { name: de.login.register }))
   expect(await screen.findByRole('alert')).toHaveTextContent(de.login.exists)
+})
+
+test.each([
+  ['google', 'Google'],
+  ['apple', 'Apple'],
+] as const)('%s button starts the provider sign-in', async (provider, label) => {
+  signInWithOAuth.mockResolvedValue({ error: null })
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: de.login.continueWith(label) }))
+  expect(signInWithOAuth).toHaveBeenCalledWith({ provider, options: { redirectTo: window.location.origin + '/' } })
+})
+
+test('provider not set up shows a clear message', async () => {
+  signInWithOAuth.mockResolvedValue({ error: { code: 'validation_failed', message: 'Unsupported provider: provider is not enabled' } })
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: de.login.continueWith('Google') }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('provider is not enabled')
+})
+
+test('unknown error shows the reason from the server', async () => {
+  signUp.mockResolvedValue({ error: { code: 'unexpected_failure', message: 'Error sending confirmation email' }, data: {} })
+  renderPage()
+  await userEvent.click(screen.getByRole('tab', { name: de.login.registerTab }))
+  await userEvent.type(screen.getByLabelText(de.login.email), 'g@test.de')
+  await userEvent.type(screen.getByLabelText(de.login.password), 'langgenug')
+  await userEvent.click(screen.getByRole('button', { name: de.login.register }))
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent(de.common.error)
+  expect(alert).toHaveTextContent('Error sending confirmation email')
+})
+
+test('eye button shows the password', async () => {
+  renderPage()
+  const input = screen.getByLabelText(de.login.password)
+  expect(input).toHaveAttribute('type', 'password')
+  await userEvent.click(screen.getByRole('button', { name: de.login.showPassword }))
+  expect(input).toHaveAttribute('type', 'text')
 })

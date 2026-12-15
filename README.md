@@ -54,6 +54,15 @@ npm run check:functions  # Edge Functions gegen lokales Supabase (SERVICE_ROLE_K
    ```sql
    update auth.users set encrypted_password = crypt('NeuesPasswort123', gen_salt('bf')) where email = '<mail>';
    ```
+   Unter *Authentication → URL Configuration → Redirect URLs* zusätzlich `https://<deine-vercel-adresse>/**` eintragen (nötig für Google/Apple und Einladungslinks).
+   **Google-Anmeldung** (kostenlos):
+   1. console.cloud.google.com → neues Projekt → *Google Auth Platform* → App-Name und Support-Mail eintragen, Zielgruppe „Extern“, veröffentlichen.
+   2. *Clients → Client erstellen → Webanwendung*. Autorisierte JavaScript-Quellen: `https://<deine-vercel-adresse>`. Autorisierte Weiterleitungs-URI: `https://<projekt-ref>.supabase.co/auth/v1/callback`.
+   3. Client-ID und Clientschlüssel in Supabase unter *Authentication → Sign In / Providers → Google* eintragen, aktivieren, speichern.
+   **Apple-Anmeldung** (braucht das Apple Developer Program, 99 €/Jahr):
+   1. developer.apple.com → *Certificates, IDs & Profiles → Identifiers*: eine App ID mit „Sign in with Apple“ anlegen, dann eine *Services ID* (z. B. `app.fitnessbuch.web`) mit „Sign in with Apple“. Bei *Configure*: Domain `<projekt-ref>.supabase.co`, Return URL `https://<projekt-ref>.supabase.co/auth/v1/callback`.
+   2. *Keys*: neuen Schlüssel mit „Sign in with Apple“ anlegen, die `.p8`-Datei herunterladen, Key ID und Team ID notieren.
+   3. In Supabase unter *Authentication → Sign In / Providers → Apple*: Services ID als Client ID eintragen, das Secret mit dem Generator auf der Supabase-Doku-Seite „Login with Apple“ aus Team ID, Key ID und `.p8` erzeugen, aktivieren, speichern. Das Secret läuft nach 6 Monaten ab und muss dann neu erzeugt werden.
 3. **Vercel**: Repository importieren, Framework „Vite“, Umgebungsvariablen `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` setzen, deployen.
 4. **Admin werden**: Einmal in der App anmelden, dann im Supabase-SQL-Editor:
    ```sql

@@ -5,7 +5,8 @@ import { useSession } from './useSession'
 
 export function ProfileSetup() {
   const { user, refreshProfile } = useSession()
-  const [name, setName] = useState('')
+  const meta = (user?.user_metadata ?? {}) as { full_name?: string; name?: string }
+  const [name, setName] = useState(meta.full_name ?? meta.name ?? '')
   const [error, setError] = useState(false)
 
   async function save(e: FormEvent) {
