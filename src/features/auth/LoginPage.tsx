@@ -59,13 +59,13 @@ export function LoginPage() {
   const register = mode === 'register'
   return (
     <main className="auth">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <LogoIcon />
-          <h1>{de.appName}</h1>
-          <p>{de.login.tagline}</p>
-        </div>
+      <div className="auth-brand">
+        <LogoIcon />
+        <h1>{de.appName}</h1>
+        <p>{de.login.tagline}</p>
+      </div>
 
+      <div className="auth-card">
         <div role="tablist" className="auth-tabs">
           <button type="button" role="tab" aria-selected={!register} onClick={() => switchTo('signIn')}>{de.login.signInTab}</button>
           <button type="button" role="tab" aria-selected={register} onClick={() => switchTo('register')}>{de.login.registerTab}</button>
@@ -117,7 +117,6 @@ export function LoginPage() {
           </button>
         </p>
       </div>
-      <small className="auth-credit">{de.login.photoCredit}</small>
     </main>
   )
 }

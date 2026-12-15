@@ -22,7 +22,6 @@ export const de = {
     exists: 'Mit dieser E-Mail gibt es schon ein Konto. Melde dich an.',
     confirmNeeded: 'Konto erstellt, aber Supabase verlangt noch eine E-Mail-Bestätigung. Bitte im Supabase-Dashboard „Confirm email“ ausschalten.',
     forgot: 'Passwort vergessen? Frag den Admin.',
-    photoCredit: 'Foto: Lucas Favre / Unsplash',
   },
   profile: { title: 'Wie heißt du?', name: 'Name', avatar: 'Profilbild (optional)' },
   invite: {
