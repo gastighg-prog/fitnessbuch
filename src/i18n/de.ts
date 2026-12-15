@@ -1,5 +1,5 @@
 export const de = {
-  appName: 'Fitnessbuch',
+  appName: 'Proof',
   common: { save: 'Speichern', cancel: 'Abbrechen', loading: 'Lädt …', error: 'Da ist etwas schiefgelaufen.' },
   login: {
     title: 'Anmelden',
@@ -28,7 +28,7 @@ export const de = {
     joining: 'Du trittst der Gruppe bei …',
     expired: 'Diese Einladung ist ungültig oder abgelaufen. Frag nach einem neuen Link.',
     full: 'Diese Gruppe ist schon voll (maximal 10 Personen).',
-    shareText: 'Trainier mit mir im Fitnessbuch!',
+    shareText: 'Trainier mit mir auf Proof!',
     copied: 'Link kopiert',
   },
   groups: {
