@@ -1,9 +1,11 @@
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
-export function LogoIcon() {
+export function LogoIcon({ size = 56 }: { size?: number }) {
   return (
-    <svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true" {...line} strokeWidth={2.2}>
-      <path d="M6 20v8M11 15v18M37 15v18M42 20v8M11 24h26" />
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeWidth="4" />
+      <circle cx="32" cy="32" r="20" fill="currentColor" />
+      <path d="M23 32.5l6.5 6.5L42 26" fill="none" stroke="#0b0b0b" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

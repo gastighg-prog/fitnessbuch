@@ -15,10 +15,23 @@ import { LoginPage } from './LoginPage'
 beforeEach(() => { signInWithPassword.mockReset(); signUp.mockReset(); signInWithOAuth.mockReset() })
 
 const renderPage = () => render(<MemoryRouter><LoginPage /></MemoryRouter>)
+const openEmail = () => userEvent.click(screen.getByRole('button', { name: de.login.withEmail }))
+
+test('start screen shows only the sign-in choices', async () => {
+  renderPage()
+  expect(screen.getByRole('button', { name: de.login.continueWith('Google') })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: de.login.continueWith('Apple') })).toBeInTheDocument()
+  expect(screen.queryByLabelText(de.login.email)).not.toBeInTheDocument()
+  await openEmail()
+  expect(screen.getByLabelText(de.login.email)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: de.login.back }))
+  expect(screen.queryByLabelText(de.login.email)).not.toBeInTheDocument()
+})
 
 test('signs in with email and password', async () => {
   signInWithPassword.mockResolvedValue({ error: null })
   renderPage()
+  await openEmail()
   await userEvent.type(screen.getByLabelText(de.login.email), ' gabriel@test.de ')
   await userEvent.type(screen.getByLabelText(de.login.password), 'geheim123')
   await userEvent.click(screen.getByRole('button', { name: de.login.signIn }))
@@ -28,6 +41,7 @@ test('signs in with email and password', async () => {
 test('wrong password shows message', async () => {
   signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials', message: 'Invalid login credentials' } })
   renderPage()
+  await openEmail()
   await userEvent.type(screen.getByLabelText(de.login.email), 'g@test.de')
   await userEvent.type(screen.getByLabelText(de.login.password), 'falsch123')
   await userEvent.click(screen.getByRole('button', { name: de.login.signIn }))
@@ -37,6 +51,7 @@ test('wrong password shows message', async () => {
 test('register mode signs up and requires 8 characters', async () => {
   signUp.mockResolvedValue({ error: null, data: { session: {} } })
   renderPage()
+  await openEmail()
   await userEvent.click(screen.getByRole('tab', { name: de.login.registerTab }))
   await userEvent.type(screen.getByLabelText(de.login.email), 'neu@test.de')
   await userEvent.type(screen.getByLabelText(de.login.password), 'kurz')
@@ -49,6 +64,7 @@ test('register mode signs up and requires 8 characters', async () => {
 test('existing email on register shows message', async () => {
   signUp.mockResolvedValue({ error: { code: 'user_already_exists', message: 'User already registered' }, data: {} })
   renderPage()
+  await openEmail()
   await userEvent.click(screen.getByRole('tab', { name: de.login.registerTab }))
   await userEvent.type(screen.getByLabelText(de.login.email), 'g@test.de')
   await userEvent.type(screen.getByLabelText(de.login.password), 'langgenug')
@@ -76,6 +92,7 @@ test('provider not set up shows a clear message', async () => {
 test('unknown error shows the reason from the server', async () => {
   signUp.mockResolvedValue({ error: { code: 'unexpected_failure', message: 'Error sending confirmation email' }, data: {} })
   renderPage()
+  await openEmail()
   await userEvent.click(screen.getByRole('tab', { name: de.login.registerTab }))
   await userEvent.type(screen.getByLabelText(de.login.email), 'g@test.de')
   await userEvent.type(screen.getByLabelText(de.login.password), 'langgenug')
@@ -87,6 +104,7 @@ test('unknown error shows the reason from the server', async () => {
 
 test('eye button shows the password', async () => {
   renderPage()
+  await openEmail()
   const input = screen.getByLabelText(de.login.password)
   expect(input).toHaveAttribute('type', 'password')
   await userEvent.click(screen.getByRole('button', { name: de.login.showPassword }))

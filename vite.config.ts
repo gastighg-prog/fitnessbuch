@@ -13,8 +13,8 @@ export default defineConfig({
       filename: 'sw.ts',
       injectRegister: 'auto',
       manifest: {
-        name: 'Fitnessbuch',
-        short_name: 'Fitnessbuch',
+        name: 'Proof',
+        short_name: 'Proof',
         lang: 'de',
         display: 'standalone',
         start_url: '/',
