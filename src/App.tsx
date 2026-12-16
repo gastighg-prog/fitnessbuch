@@ -3,6 +3,7 @@ import { NavLink, Outlet, Route, Routes } from 'react-router-dom'
 import { sendPending } from './lib/sync'
 import { de } from './i18n/de'
 import { LoginPage } from './features/auth/LoginPage'
+import { AuthDonePage } from './features/auth/AuthDonePage'
 import { RequireAuth } from './features/auth/RequireAuth'
 import { useSession } from './features/auth/useSession'
 import { HomePage } from './features/home/HomePage'
@@ -36,6 +37,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/auth/fertig" element={<AuthDonePage />} />
       <Route path="/einladung/:token" element={<RequireAuth><InvitePage /></RequireAuth>} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<HomePage />} />
