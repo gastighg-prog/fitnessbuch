@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useSession } from './useSession'
 import { de } from '../../i18n/de'
+import { isStandalone } from '../../lib/platform'
 import { AppleIcon, EyeIcon, GoogleIcon, LockIcon, LogoIcon, MailIcon } from './icons'
 
 const MIN_PASSWORD = 8
@@ -53,6 +54,23 @@ export function LoginPage() {
 
   async function withProvider(provider: Provider) {
     setError(null)
+    if (isStandalone()) {
+      // Auf dem iPhone würde eine normale Weiterleitung die Home-Bildschirm-App verlassen.
+      // Deshalb öffnen wir sofort (noch im Tipp) ein Fenster innerhalb der App und laden die Anmeldung dort.
+      const popup = window.open('', '_blank')
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.origin + '/auth/fertig', skipBrowserRedirect: true },
+      })
+      if (error || !data?.url) {
+        popup?.close()
+        setError(errorText(error ?? {}))
+        return
+      }
+      if (popup) popup.location.href = data.url
+      else window.location.href = data.url
+      return
+    }
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + from } })
     if (error) setError(errorText(error))
   }

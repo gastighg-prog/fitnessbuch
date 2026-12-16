@@ -110,3 +110,20 @@ test('eye button shows the password', async () => {
   await userEvent.click(screen.getByRole('button', { name: de.login.showPassword }))
   expect(input).toHaveAttribute('type', 'text')
 })
+
+test('in the home-screen app the provider sign-in opens in a window inside the app', async () => {
+  const popup = { location: { href: '' } }
+  const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window)
+  Object.defineProperty(window.navigator, 'standalone', { value: true, configurable: true })
+  signInWithOAuth.mockResolvedValue({ data: { url: 'https://auth.example/authorize' }, error: null })
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: de.login.continueWith('Google') }))
+  expect(open).toHaveBeenCalled()
+  expect(signInWithOAuth).toHaveBeenCalledWith({
+    provider: 'google',
+    options: { redirectTo: window.location.origin + '/auth/fertig', skipBrowserRedirect: true },
+  })
+  expect(popup.location.href).toBe('https://auth.example/authorize')
+  Object.defineProperty(window.navigator, 'standalone', { value: undefined, configurable: true })
+  open.mockRestore()
+})
