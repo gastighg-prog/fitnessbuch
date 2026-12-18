@@ -3,7 +3,7 @@ export const de = {
   common: { save: 'Speichern', cancel: 'Abbrechen', loading: 'Lädt …', error: 'Da ist etwas schiefgelaufen.' },
   login: {
     title: 'Anmelden',
-    tagline: 'Trainier zusammen. Zeig, dass du da warst.',
+    tagline: 'Kein Foto, kein Training.',
     signInTab: 'Anmelden',
     registerTab: 'Registrieren',
     email: 'E-Mail',

@@ -80,7 +80,7 @@ export function LoginPage() {
     <main className="auth">
       <div className="auth-brand">
         <LogoIcon />
-        <h1>{de.appName}</h1>
+        <h1 translate="no">{de.appName}</h1>
         <p>{de.login.tagline}</p>
       </div>
 
@@ -96,7 +96,7 @@ export function LoginPage() {
             <label htmlFor="email">{de.login.email}</label>
             <div className="auth-field">
               <MailIcon />
-              <input id="email" type="email" autoComplete="email" required placeholder={de.login.emailPlaceholder}
+              <input id="email" type="email" autoComplete="email" spellCheck={false} autoCapitalize="none" required placeholder={de.login.emailPlaceholder}
                 value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
 

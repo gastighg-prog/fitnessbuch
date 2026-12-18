@@ -18,9 +18,9 @@ input, select, textarea { font: inherit; padding:.6rem; border-radius:10px; bord
 .auth-card { width: 100%; max-width: 420px; padding: .5rem 1.5rem 1.25rem; border-radius: 28px;
   background: rgba(16,16,16,.55); border: 1px solid rgba(255,255,255,.12);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
-.auth-brand { text-align: center; color: var(--accent); text-shadow: 0 2px 12px rgba(0,0,0,.6); }
-.auth-brand h1 { color: #fff; margin: .1rem 0 .15rem; font-size: 1.7rem; letter-spacing: .02em; }
-.auth-brand p { color: #e6e1db; margin: 0; font-size: .95rem; }
+.auth-brand { text-align: center; text-shadow: 0 2px 16px rgba(0,0,0,.55); }
+.auth-brand h1 { color: #fff; margin: .4rem 0 .3rem; font-size: 2.5rem; font-weight: 700; line-height: 1.05; letter-spacing: -.025em; }
+.auth-brand p { color: rgba(255,255,255,.8); margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; text-wrap: balance; }
 .auth-logo { display: block; margin: 0 auto; filter: drop-shadow(0 2px 10px rgba(0,0,0,.55)); }
 .auth-tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,.12); margin-bottom: 1.25rem; }
 .auth-tabs button { flex: 1; background: none; border-radius: 0; color: #9a948d; font-size: 1.1rem; padding: .7rem 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
@@ -47,3 +47,27 @@ input, select, textarea { font: inherit; padding:.6rem; border-radius:10px; bord
 .auth-sheet .auth-provider-light { background: #fff; color: #000; border-color: #fff; font-weight: 600; }
 .auth-sheet .auth-provider > svg { flex: none; }
 .auth-back { background: none; color: #cfc8c0; padding: .25rem 0; margin: .5rem 0 .25rem; font-size: .95rem; }
+
+/* Anmeldeseite: Tipp-Feedback und Einstieg */
+.auth { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+.auth button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.auth button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.auth-provider, .auth-primary { transition: transform 120ms var(--ease-out), background-color 150ms ease; }
+.auth-provider:active, .auth-primary:active:not(:disabled) { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .auth-sheet .auth-provider:hover { background: rgba(40,40,40,.6); }
+  .auth-sheet .auth-provider-light:hover { background: #e8e8e8; }
+}
+@keyframes auth-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes auth-fade { from { opacity: 0; } }
+/* fill backwards statt both: nach dem Einstieg gehört transform wieder dem :active-Feedback */
+.auth-brand > *, .auth-sheet > *, .auth-card { animation: auth-rise 500ms var(--ease-out) backwards; }
+.auth-brand > :nth-child(2) { animation-delay: 60ms; }
+.auth-brand > :nth-child(3) { animation-delay: 120ms; }
+.auth-sheet > :nth-child(1) { animation-delay: 180ms; }
+.auth-sheet > :nth-child(2) { animation-delay: 230ms; }
+.auth-sheet > :nth-child(3) { animation-delay: 280ms; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-brand > *, .auth-sheet > *, .auth-card { animation-name: auth-fade; }
+  .auth-provider:active, .auth-primary:active { transform: none; }
+}
