@@ -1,13 +1,7 @@
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
-export function LogoIcon({ size = 56 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeWidth="4" />
-      <circle cx="32" cy="32" r="20" fill="currentColor" />
-      <path d="M23 32.5l6.5 6.5L42 26" fill="none" stroke="#0b0b0b" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
+export function LogoIcon({ size = 104 }: { size?: number }) {
+  return <img className="auth-logo" src="/icons/logo.png" width={size} height={size} alt="" fetchPriority="high" />
 }
 
 export function MailIcon() {
