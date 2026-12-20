@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { createInvite, shareLink, useCreateGroup, useGroupMembers, useMyGroups, type Group } from '../../lib/queries/groups'
 import { useSession } from '../auth/useSession'
 import { de } from '../../i18n/de'
-import { PushSettings } from '../push/PushSettings'
+import { PageHeader } from '../../ui/PageHeader'
 
 function GroupCard({ group }: { group: Group }) {
   const { user } = useSession()
@@ -44,8 +44,7 @@ export function GroupsPage() {
 
   return (
     <main className="page">
-      <h1>{de.groups.title}</h1>
-      <PushSettings />
+      <PageHeader title={de.nav.groups} plus />
       {groups.data?.length === 0 && <p className="muted">{de.groups.none}</p>}
       {groups.data?.map((g) => <GroupCard key={g.id} group={g} />)}
       <form className="card" onSubmit={submit}>

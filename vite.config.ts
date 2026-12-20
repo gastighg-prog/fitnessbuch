@@ -18,14 +18,16 @@ export default defineConfig(({ mode }) => {
         srcDir: 'src',
         filename: 'sw.ts',
         injectRegister: 'auto',
+        // Schrift mit in den Offline-Cache, sonst fällt die App ohne Netz auf die Systemschrift zurück
+        injectManifest: { globPatterns: ['**/*.{js,css,html,woff2}'] },
         manifest: {
           name: 'Proof',
           short_name: 'Proof',
           lang: 'de',
           display: 'standalone',
           start_url: '/',
-          background_color: '#000000',
-          theme_color: '#000000',
+          background_color: '#161616',
+          theme_color: '#161616',
           icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

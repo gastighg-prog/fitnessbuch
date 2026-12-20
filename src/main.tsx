@@ -8,6 +8,7 @@ import { AppRoutes } from './App'
 import { SessionProvider } from './features/auth/useSession'
 import { installErrorLogging } from './lib/errorLog'
 import { startSync } from './lib/sync'
+import '@fontsource-variable/plus-jakarta-sans'
 import './styles.css'
 
 installErrorLogging()
