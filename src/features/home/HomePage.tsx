@@ -60,7 +60,7 @@ function GroupHome({ groupId }: { groupId: string }) {
       </section>
       <section className="card">
         <div className="card-head">
-          <h2 className="card-title">{de.home.thisWeek}</h2>
+          <h2 className="card-title">{de.home.groupWeek}</h2>
           <Link to={`/buch/${groupId}`}>{de.book.title} →</Link>
         </div>
         <WeekGrid weekStart={week.weekStart} members={data.members} memberWeeks={week.memberWeeks} posts={week.posts} onOpen={setOpen} />
@@ -82,7 +82,7 @@ export function HomePage() {
   const gid = selected ?? groups.data[0].id
   return (
     <main className="page">
-      <PageHeader title={de.home.thisWeek} subtitle={profile?.display_name ? de.home.greeting(profile.display_name) : undefined} plus />
+      <PageHeader title={de.home.thisWeek} subtitle={profile?.display_name ? de.home.greeting(profile.display_name.split(' ')[0]) : undefined} plus />
       <InstallHint />
       <PendingBanner count={outbox.count} dropped={outbox.dropped} onDismiss={outbox.dismiss} />
       {groups.data.length > 1 && (

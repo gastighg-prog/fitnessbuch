@@ -98,6 +98,7 @@ export const de = {
     noPlanShort: 'Kein Plan',
     monthTrained: (n: number) => `${n} Trainingstage in diesem Monat`,
     thisWeek: 'Diese Woche',
+    groupWeek: 'Woche der Gruppe',
     noGroup: 'Leg zuerst eine Gruppe an und lade jemanden ein.',
     noPlan: 'Du hast noch keinen Trainingsplan.',
     nothingToday: 'Heute kein Training geplant',
