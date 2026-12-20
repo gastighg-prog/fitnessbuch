@@ -1,6 +1,7 @@
 /* Farbschema „Nacht und Sand“ */
 :root { color-scheme: dark; --bg:#161616; --card:#10232A; --line:#2A3A42; --fg:#E9DFD8; --muted:#A79E9C; --accent:#B58863; --on-accent:#161616;
-  --radius-card: 24px; --ease-out: cubic-bezier(0.23, 1, 0.32, 1); font-family: system-ui, -apple-system, sans-serif; }
+  --radius-card: 24px; --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--fg); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); -webkit-font-smoothing: antialiased; }
 a { color: var(--accent); }
