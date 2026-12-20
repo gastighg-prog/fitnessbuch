@@ -97,6 +97,7 @@ export const de = {
     nothingToday: 'Heute kein Training geplant',
   },
   nav: { home: 'Home', plan: 'Plan', post: 'Training posten', groups: 'Gruppe', account: 'Account' },
+  header: { planTraining: 'Training planen' },
   account: { title: 'Account', notifications: 'Benachrichtigungen', admin: 'Admin-Bereich', signOut: 'Abmelden' },
   joker: {
     button: '🃏 Joker',

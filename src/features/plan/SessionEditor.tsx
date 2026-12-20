@@ -9,9 +9,10 @@ interface Props {
   partners: { userId: string; displayName: string }[]
   onChange: (d: SessionDraft) => void
   onRemove: () => void
+  autoFocus?: boolean
 }
 
-export function SessionEditor({ draft, partners, onChange, onRemove }: Props) {
+export function SessionEditor({ draft, partners, onChange, onRemove, autoFocus }: Props) {
   const idBase = `s-${draft.id ?? Math.random().toString(36).slice(2)}`
   return (
     <div className="card">
@@ -20,7 +21,7 @@ export function SessionEditor({ draft, partners, onChange, onRemove }: Props) {
         {SPORTS.map((s) => <option key={s} value={s}>{de.plan.sports[s]}</option>)}
       </select>
       <label htmlFor={`${idBase}-name`}>{de.plan.name}</label>
-      <input id={`${idBase}-name`} maxLength={60} value={draft.name} placeholder="z. B. Push, 5 km locker"
+      <input id={`${idBase}-name`} autoFocus={autoFocus} maxLength={60} value={draft.name} placeholder="z. B. Push, 5 km locker"
         onChange={(e) => onChange({ ...draft, name: e.target.value })} />
       {partners.length > 0 && (
         <fieldset style={{ border: 0, padding: 0 }}>
