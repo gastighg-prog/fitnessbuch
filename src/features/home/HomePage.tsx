@@ -45,8 +45,8 @@ function GroupHome({ groupId }: { groupId: string }) {
           const slots = allSlots.filter((s) => s.date === today)
           return (
             <div key={m.userId} className="today-row">
-              <span className="truncate">
-                <strong>{m.userId === user?.id ? 'Du' : m.displayName}</strong>{' '}
+              <span className="today-text">
+                <strong className="truncate today-name">{m.userId === user?.id ? 'Du' : m.displayName}</strong>{' '}
                 {slots.length === 0 && todayPosts(m.userId).length === 0 && <span className="muted">{de.home.nothingToday}</span>}
                 {slots.map((s) => <span key={s.session.id}>{s.session.name} {ICON[s.state]} </span>)}
                 {todayPosts(m.userId).filter((p) => !p.planSessionId || p.forDate !== today).map((p) => (

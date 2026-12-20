@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SessionContext } from '../auth/useSession'
 import { de } from '../../i18n/de'
 
@@ -13,11 +14,13 @@ import { AccountPage } from './AccountPage'
 
 const profile = (is_admin: boolean) => ({ id: 'u', display_name: 'G', avatar_path: null, is_admin })
 
-function renderAccount(is_admin: boolean) {
+function renderAccount(is_admin: boolean, client = new QueryClient()) {
   render(
-    <SessionContext.Provider value={{ user: { id: 'u' } as never, profile: profile(is_admin), loading: false, refreshProfile: async () => {} }}>
-      <MemoryRouter><AccountPage /></MemoryRouter>
-    </SessionContext.Provider>,
+    <QueryClientProvider client={client}>
+      <SessionContext.Provider value={{ user: { id: 'u' } as never, profile: profile(is_admin), loading: false, refreshProfile: async () => {} }}>
+        <MemoryRouter><AccountPage /></MemoryRouter>
+      </SessionContext.Provider>
+    </QueryClientProvider>,
   )
 }
 
@@ -43,4 +46,15 @@ test('sign out calls supabase', async () => {
   renderAccount(false)
   await userEvent.click(screen.getByRole('button', { name: de.account.signOut }))
   expect(signOut).toHaveBeenCalled()
+})
+
+test('sign out removes the previous account data from this device', async () => {
+  const client = new QueryClient()
+  client.setQueryData(['groups'], [{ id: 'g' }])
+  localStorage.setItem('fitnessbuch.cache', '{"old":true}')
+  renderAccount(false, client)
+  await userEvent.click(screen.getByRole('button', { name: de.account.signOut }))
+  expect(signOut).toHaveBeenCalledWith({ scope: 'local' })
+  expect(client.getQueryData(['groups'])).toBeUndefined()
+  expect(localStorage.getItem('fitnessbuch.cache')).toBeNull()
 })

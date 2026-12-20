@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useSession } from '../auth/useSession'
 import { PushSettings } from '../push/PushSettings'
@@ -7,9 +8,13 @@ import { de } from '../../i18n/de'
 export function AccountPage() {
   const { profile } = useSession()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
+  // Lokal abmelden (klappt auch offline) und die gespeicherten Daten des Kontos vom Gerät löschen
   async function signOut() {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
+    queryClient.clear()
+    localStorage.removeItem('fitnessbuch.cache')
     navigate('/login')
   }
 

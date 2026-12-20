@@ -35,7 +35,7 @@ export function StreakTile({ weeks }: { weeks: number }) {
   return (
     <section className="card tile">
       <p className="tile-number">{weeks}</p>
-      <p className="tile-value">{de.home.streakUnit}</p>
+      <p className="tile-value">{de.home.streakUnit(weeks)}</p>
       <p className="muted tile-label">{de.home.streakLabel}</p>
     </section>
   )

@@ -93,7 +93,7 @@ export const de = {
     greeting: (name: string) => `Hey ${name}`,
     trainings: 'Trainings',
     ofPlanned: (done: number, planned: number) => `${done} von ${planned}`,
-    streakUnit: 'Wochen',
+    streakUnit: (weeks: number) => (weeks === 1 ? 'Woche' : 'Wochen'),
     streakLabel: 'Serie',
     noPlanShort: 'Kein Plan',
     monthTrained: (n: number) => `${n} Trainingstage in diesem Monat`,

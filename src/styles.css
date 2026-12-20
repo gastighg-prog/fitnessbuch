@@ -55,6 +55,8 @@ button:active:not(:disabled), .icon-btn:active { transform: scale(.97); }
 .dots i.today { background: var(--accent); box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--accent); }
 .today-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: .45rem 0; border-top: 1px solid var(--line); }
 .today-row:first-of-type { border-top: 0; }
+.today-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.today-name { display: inline-block; max-width: 45%; vertical-align: bottom; }
 
 /* Leiste unten */
 .layout-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -111,6 +113,8 @@ button:active:not(:disabled), .icon-btn:active { transform: scale(.97); }
 
 /* Anmeldeseite: Tipp-Feedback und Einstieg */
 .auth { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+/* Login-Buttons behalten ihr normales Gewicht (der globale Button ist fett) */
+.auth-tabs button, .auth-provider, .auth-back, .auth-eye { font-weight: 400; }
 .auth button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .auth button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .auth-provider, .auth-primary { transition: transform 120ms var(--ease-out), background-color 150ms ease; }
