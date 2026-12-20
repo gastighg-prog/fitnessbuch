@@ -95,8 +95,9 @@ export const de = {
     noGroup: 'Leg zuerst eine Gruppe an und lade jemanden ein.',
     noPlan: 'Du hast noch keinen Trainingsplan.',
     nothingToday: 'Heute kein Training geplant',
-    nav: { home: 'Start', plan: 'Plan', groups: 'Gruppen', admin: 'Admin' },
   },
+  nav: { home: 'Home', plan: 'Plan', post: 'Training posten', groups: 'Gruppe', account: 'Account' },
+  account: { title: 'Account', notifications: 'Benachrichtigungen', admin: 'Admin-Bereich', signOut: 'Abmelden' },
   joker: {
     button: '🃏 Joker',
     krank: 'Krank',

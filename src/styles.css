@@ -29,6 +29,24 @@ button:active:not(:disabled), .icon-btn:active { transform: scale(.97); }
   button, .icon-btn { transition: transform 140ms var(--ease-out), background-color 150ms ease; }
 }
 
+.section-title { font-size: .95rem; font-weight: 600; color: var(--muted); margin: 1.25rem 0 .6rem; }
+.row-link { display: block; color: var(--fg); text-decoration: none; font-weight: 600; }
+
+/* Leiste unten */
+.layout-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-around; align-items: center;
+  height: calc(64px + env(safe-area-inset-bottom)); padding: 0 .5rem env(safe-area-inset-bottom);
+  background: rgba(16,35,42,.92); border-top: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.bottom-nav a { position: relative; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); -webkit-tap-highlight-color: transparent; }
+.bottom-nav a.active { color: var(--fg); }
+.bottom-nav a.active::after { content: ''; position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.bottom-nav a.bottom-nav-cam { width: 58px; height: 58px; margin-top: -22px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+  box-shadow: 0 0 0 5px var(--bg), 0 8px 24px rgba(0,0,0,.45); }
+.bottom-nav a.bottom-nav-cam::after { display: none; }
+.bottom-nav a:active { transform: scale(.94); }
+@media (prefers-reduced-motion: no-preference) { .bottom-nav a { transition: transform 140ms var(--ease-out), color 150ms ease; } }
+
 /* Anmeldeseite */
 .auth { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1rem;
   padding: calc(env(safe-area-inset-top) + 1.25rem) 1rem calc(env(safe-area-inset-bottom) + 1rem);
