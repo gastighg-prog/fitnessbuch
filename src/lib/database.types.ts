@@ -51,6 +51,58 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"event_rsvps": {
+                  Row: {
+                    "event_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"user_id": string
+                  }
+                  Update: {
+                    "event_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_rsvps_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "group_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_rsvps_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"group_events": {
+                  Row: {
+                    "created_at": string,"created_by": string,"group_id": string,"id": string,"kind": string,"location": string | null,"note": string | null,"starts_at": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"group_id": string,"id"?: string,"kind": string,"location"?: string | null,"note"?: string | null,"starts_at": string,"title": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"group_id"?: string,"id"?: string,"kind"?: string,"location"?: string | null,"note"?: string | null,"starts_at"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_events_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"group_invites": {
                   Row: {
                     "created_by": string,"expires_at": string,"group_id": string,"token": string
@@ -105,14 +157,14 @@ isOneToOne: false
                   ]
                 },"groups": {
                   Row: {
-                    "created_at": string,"created_by": string,"id": string,"name": string
+                    "created_at": string,"created_by": string,"crest_color": string,"crest_icon": string,"id": string,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"id"?: string,"name": string
+                    "created_at"?: string,"created_by": string,"crest_color"?: string,"crest_icon"?: string,"id"?: string,"name": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"id"?: string,"name"?: string
+                    "created_at"?: string,"created_by"?: string,"crest_color"?: string,"crest_icon"?: string,"id"?: string,"name"?: string
                   }
                   Relationships: [
                     {

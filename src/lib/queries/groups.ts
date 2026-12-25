@@ -3,7 +3,7 @@ import { supabase } from '../supabase'
 import { de } from '../../i18n/de'
 import type { LocalDate } from '../../../shared/domain/types.ts'
 
-export interface Group { id: string; name: string }
+export interface Group { id: string; name: string; createdBy: string; crestColor: string; crestIcon: string }
 export interface Member { userId: string; displayName: string; avatarPath: string | null; joinedOn: LocalDate }
 
 export function inviteUrl(origin: string, token: string): string {
@@ -28,9 +28,9 @@ export function useMyGroups() {
   return useQuery({
     queryKey: ['groups'],
     queryFn: async (): Promise<Group[]> => {
-      const { data, error } = await supabase.from('groups').select('id, name').order('created_at')
+      const { data, error } = await supabase.from('groups').select('id, name, created_by, crest_color, crest_icon').order('created_at')
       if (error) throw error
-      return data
+      return data.map((g) => ({ id: g.id, name: g.name, createdBy: g.created_by, crestColor: g.crest_color, crestIcon: g.crest_icon }))
     },
   })
 }
@@ -62,6 +62,18 @@ export function useCreateGroup() {
       const { data, error } = await supabase.rpc('create_group', { name })
       if (error) throw error
       return data as string
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['groups'] }),
+  })
+}
+
+/** Name und Wappen; die Datenbank lässt das nur beim Ersteller zu. */
+export function useUpdateGroup() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (g: Omit<Group, 'createdBy'>) => {
+      const { error } = await supabase.from('groups').update({ name: g.name, crest_color: g.crestColor, crest_icon: g.crestIcon }).eq('id', g.id)
+      if (error) throw error
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['groups'] }),
   })

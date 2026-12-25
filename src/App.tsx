@@ -9,6 +9,7 @@ import { PlanPage } from './features/plan/PlanPage'
 import { PostPage } from './features/post/PostPage'
 import { BookPage } from './features/book/BookPage'
 import { GroupsPage } from './features/groups/GroupsPage'
+import { CalendarPage } from './features/groups/CalendarPage'
 import { InvitePage } from './features/groups/InvitePage'
 import { AdminPage } from './features/admin/AdminPage'
 import { RequireAdmin } from './features/admin/RequireAdmin'
@@ -38,6 +39,7 @@ export function AppRoutes() {
         <Route path="/post" element={<PostPage />} />
         <Route path="/buch/:groupId" element={<BookPage />} />
         <Route path="/gruppen" element={<GroupsPage />} />
+        <Route path="/gruppen/:groupId/kalender" element={<CalendarPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
       </Route>
