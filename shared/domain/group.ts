@@ -16,16 +16,23 @@ export function groupWeek(
 
 export const MAX_STREAK_WEEKS = 104
 
-/** Serie aus allen abgeschlossenen Wochen seit dem frühesten Beitritt (max. 104 Wochen). */
-export function groupStreak(
-  members: GroupMember[], plans: PlanSession[], posts: Post[], jokers: Joker[], today: LocalDate,
-): number {
-  if (members.length === 0) return 0
+/** Ergebnisse aller abgeschlossenen Wochen seit dem frühesten Beitritt, neueste zuerst. */
+export function pastWeekResults(
+  members: GroupMember[], plans: PlanSession[], posts: Post[], jokers: Joker[], today: LocalDate, maxWeeks = Infinity,
+): WeekResult[] {
+  if (members.length === 0) return []
   const first = weekStart(members.map((m) => m.joinedOn).sort()[0])
   const results: WeekResult[] = []
   let ws = addDays(weekStart(today), -7)
-  for (let i = 0; i < MAX_STREAK_WEEKS && ws >= first; i++, ws = addDays(ws, -7)) {
+  for (let i = 0; i < maxWeeks && ws >= first; i++, ws = addDays(ws, -7)) {
     results.push(weekResult(groupWeek(members, plans, posts, jokers, ws, today)))
   }
-  return currentStreak(results)
+  return results
+}
+
+/** Aktuelle Serie der Gruppe (max. 104 Wochen). */
+export function groupStreak(
+  members: GroupMember[], plans: PlanSession[], posts: Post[], jokers: Joker[], today: LocalDate,
+): number {
+  return currentStreak(pastWeekResults(members, plans, posts, jokers, today, MAX_STREAK_WEEKS))
 }

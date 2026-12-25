@@ -2,6 +2,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useSession } from '../auth/useSession'
+import { OwnTrainings } from './OwnTrainings'
+import { ProfileCard } from './ProfileCard'
 import { PushSettings } from '../push/PushSettings'
 import { de } from '../../i18n/de'
 
@@ -21,9 +23,8 @@ export function AccountPage() {
   return (
     <main className="page">
       <header className="page-header"><h1>{de.account.title}</h1></header>
-      <section className="card">
-        <strong className="truncate" style={{ display: 'block', fontSize: '1.15rem' }}>{profile?.display_name}</strong>
-      </section>
+      <ProfileCard />
+      {profile && <OwnTrainings userId={profile.id} name={profile.display_name ?? ''} />}
       <h2 className="section-title">{de.account.notifications}</h2>
       <PushSettings />
       {profile?.is_admin && <Link to="/admin" className="card row-link">{de.account.admin}</Link>}
