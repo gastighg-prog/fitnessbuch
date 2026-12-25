@@ -34,8 +34,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const loadProfile = useCallback(async (u: User | null) => {
     if (!u) { setProfile(null); return }
-    const { data } = await supabase.from('profiles').select('id, display_name, avatar_path, is_admin').eq('id', u.id).single()
-    setProfile(data ?? null)
+    const { data, error } = await supabase.from('profiles').select('id, display_name, avatar_path, is_admin').eq('id', u.id).single()
+    // Neuladen ohne Netz darf das schon geladene Profil nicht löschen
+    setProfile((old) => (error ? (old?.id === u.id ? old : null) : data))
   }, [])
 
   useEffect(() => {
