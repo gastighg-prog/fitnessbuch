@@ -49,7 +49,7 @@ function Neu({ m, handlung, d }: { m: Meine; handlung: PlanHandlung; d?: number 
 
   function nimm(name: string | null) {
     const t: Einheit = { ...neuesTraining(name, tag!, m.vorlieben), mit: [] }
-    void handlung.tage([{ am: amTag(m, handlung.ab, tag!), neu: t }])
+    void handlung.dazu(t)
     zeigBlatt({ art: 'aendern', t })
   }
   function hinzu(e: React.FormEvent) {
@@ -122,7 +122,7 @@ function Aendern({ m, handlung, start }: { m: Meine; handlung: PlanHandlung; sta
     if (ziel === t.d) return
     sichern()
     const da = m.tage[ziel].t, alt = t.d, neu = { ...t, d: ziel }
-    void handlung.tage([{ am: amTag(m, handlung.ab, alt), neu }, ...(da ? [{ am: amTag(m, handlung.ab, ziel), neu: { ...da, d: alt } }] : [])])
+    void handlung.tausche(alt, ziel)
     if (da) toast(de.plan.istJetztAm(da.name, de.plan.weekdays[alt]))
     speichereLauf(null)
     tagJetzt.current = ziel
@@ -134,7 +134,7 @@ function Aendern({ m, handlung, start }: { m: Meine; handlung: PlanHandlung; sta
     void handlung.tage([{ am, neu: null }])
     if (tag.date === m.heute) speichereLauf(null)
     zeigBlatt(null)
-    toast(de.plan.geloescht(t.name), de.common.undo, () => void h.current.tage([{ am, neu: t }], ende))
+    toast(de.plan.geloescht(t.name), de.common.undo, () => void h.current.dazu(t, ende))
   }
 
   // die Liste über dem Zeit-Rad wird länger oder kürzer: das Rad bleibt dabei stehen

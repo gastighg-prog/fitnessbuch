@@ -1,25 +1,5 @@
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
-export function LogoIcon({ size = 104 }: { size?: number }) {
-  return <img className="auth-logo" src="/icons/logo.png" width={size} height={size} alt="" fetchPriority="high" />
-}
-
-export function MailIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" {...line}>
-      <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" />
-    </svg>
-  )
-}
-
-export function LockIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" {...line}>
-      <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </svg>
-  )
-}
-
 export function EyeIcon({ off }: { off: boolean }) {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" {...line}>

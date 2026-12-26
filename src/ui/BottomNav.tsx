@@ -5,7 +5,7 @@ import { tippe, type Bereich } from './wischen'
 import { de } from '../i18n/de'
 
 export interface Kurzbefehl { icon: LinieName; text: string; tun: () => void }
-interface Props { bereich: Bereich; club: ReactNode; kurz: Partial<Record<Bereich, () => Kurzbefehl[]>>; onNochmal: (b: Bereich) => void }
+interface Props { bereich: Bereich; club: ReactNode; kurz: Partial<Record<Bereich, () => Kurzbefehl[]>>; onNochmal: (b: Bereich) => void; verdeckt?: boolean }
 
 const KNOEPFE: { v: Bereich; pfad: string; name: string; icon: ReactNode }[] = [
   { v: 'home', pfad: '/', name: de.nav.home, icon: <HomeIcon /> },
@@ -15,7 +15,7 @@ const KNOEPFE: { v: Bereich; pfad: string; name: string; icon: ReactNode }[] = [
 ]
 
 /** Schwebende Leiste. Gedrückt halten öffnet Abkürzungen. */
-export function BottomNav({ bereich, club, kurz, onNochmal }: Props) {
+export function BottomNav({ bereich, club, kurz, onNochmal, verdeckt }: Props) {
   const nav = useRef<HTMLElement>(null), mark = useRef<HTMLSpanElement>(null), navigate = useNavigate()
   const [liste, setListe] = useState<Kurzbefehl[] | null>(null), [offen, setOffen] = useState(false), uhr = useRef(0)
 
@@ -54,7 +54,7 @@ export function BottomNav({ bereich, club, kurz, onNochmal }: Props) {
   )
   return (
     <>
-      <nav className="nav" id="nav" aria-label={de.nav.menu} ref={nav}>
+      <nav className="nav" id="nav" aria-label={de.nav.menu} ref={nav} inert={verdeckt}>
         <span className="mark" ref={mark} />
         {KNOEPFE.slice(0, 2).map(knopf)}
         <Link to="/post" className="cam" aria-label={de.nav.post} draggable={false} onClick={(e) => { e.preventDefault(); tippe(e.currentTarget); void navigate('/post') }}><CameraIcon /></Link>

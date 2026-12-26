@@ -78,24 +78,60 @@ export function wochenplan(eigene: PlanSession[], start: LocalDate): Einheit[] {
 /** Ab wann eine Änderung gilt: heute, oder morgen, wenn heute schon trainiert ist. */
 export const abWann = (heute: LocalDate, fertig: boolean): LocalDate => (fertig ? addDays(heute, 1) : heute)
 
-/** Ein Training, das am Tag `am` gilt, wird zu `neu` (null = löschen). Ohne Training an dem Tag kommt `neu` dazu. */
+/** Das Training, das am Tag `am` gilt, wird zu `neu` am selben Wochentag (null = löschen). */
 export interface TagWechsel { am: LocalDate; neu: Einheit | null }
 
-/**
- * Ändert einzelne Trainings ab `ab`. Jedes behält sein Ende: im Dauerplan für immer, in einem vorübergehenden Plan bis zu dessen Ende.
- * `ende` gilt für neue Trainings.
- */
-export function ersetzeTage(eigene: PlanSession[], ab: LocalDate, wechsel: TagWechsel[], ende: LocalDate | null = null): PlanAenderung {
+/** Ändert einzelne Trainings ab `ab`. Jedes behält sein Ende: im Dauerplan für immer, in einem vorübergehenden Plan bis zu dessen Ende. */
+export function ersetzeTage(eigene: PlanSession[], ab: LocalDate, wechsel: TagWechsel[]): PlanAenderung {
   const r: PlanAenderung = { close: [], closeOn: addDays(ab, -1), remove: [], rows: [] }
   for (const { am, neu } of wechsel) {
     const s = eigene.find((x) => x.weekday === weekdayOf(am) && x.validFrom <= am && (x.validTo === null || x.validTo >= am))
-    const teil = s
-      ? planFenster([s], s.validFrom > ab ? s.validFrom : ab, s.validTo, neu ? [neu] : [])
-      : planFenster([], ab, ende, neu ? [neu] : [])
+    if (!s) continue
+    const teil = planFenster([s], s.validFrom > ab ? s.validFrom : ab, s.validTo, neu ? [neu] : [])
     r.close.push(...teil.close); r.remove.push(...teil.remove); r.rows.push(...teil.rows)
   }
   return r
 }
+
+/**
+ * Baut jeden Abschnitt zwischen `ab` und `bis` um, in dem durchgehend derselbe Plan gilt (Rest dieser Woche, Urlaub, danach …).
+ * Nötig, wenn ein Training den Wochentag wechselt oder dazukommt: sonst träfe es in einem späteren Abschnitt auf ein anderes.
+ */
+export function aendereWochen(eigene: PlanSession[], ab: LocalDate, bis: LocalDate | null, fn: (plan: Einheit[]) => Einheit[]): PlanAenderung {
+  const lebt = eigene.filter((s) => (s.validTo === null || (s.validTo >= s.validFrom && s.validTo >= ab)) && (bis === null || s.validFrom <= bis))
+  // Zeilen, deren Wochentag bis zu ihrem Ende nicht mehr kommt, zählen nicht mit
+  const kommt = (weekday: number, von: LocalDate, ende: LocalDate | null) => ende === null || addDays(von, (weekday - weekdayOf(von) + 7) % 7) <= ende
+  const grenzen = [...new Set([ab, ...lebt.flatMap((s) => [s.validFrom, s.validTo === null ? ab : addDays(s.validTo, 1)]).filter((d) => d > ab && (bis === null || d <= bis))])].sort()
+  const soll: { t: Einheit; von: LocalDate; bis: LocalDate | null }[] = []
+  grenzen.forEach((von, i) => {
+    const ende = grenzen[i + 1] ? addDays(grenzen[i + 1], -1) : bis
+    for (const t of fn(lebt.filter((s) => s.validFrom <= von && (s.validTo === null || s.validTo >= von) && kommt(s.weekday, von, s.validTo)).map(alsEinheit))) {
+      // gleiches Training im vorigen Abschnitt: verlängern statt neu anlegen
+      const davor = soll.find((x) => x.bis !== null && addDays(x.bis, 1) === von && kennung(x.t) === kennung(t))
+      if (davor) davor.bis = ende
+      else soll.push({ t, von, bis: ende })
+    }
+  })
+  const r: PlanAenderung = { close: [], closeOn: addDays(ab, -1), remove: [], rows: [] }
+  for (const s of lebt) {
+    const e = alsEinheit(s), ragt = bis !== null && (s.validTo === null || s.validTo > bis), von = s.validFrom > ab ? s.validFrom : ab
+    const i = soll.findIndex((x) => x.von === von && x.bis === (ragt ? bis : s.validTo) && kennung(x.t) === kennung(e))
+    if (i >= 0) { soll.splice(i, 1); continue }
+    if (s.validFrom < ab) r.close.push(s.id)
+    else r.remove.push(s.id)
+    if (ragt) r.rows.push(zeile(e, addDays(bis, 1), s.validTo))
+  }
+  r.rows.push(...soll.filter((x) => kommt(x.t.d + 1, x.von, x.bis)).map((x) => zeile(x.t, x.von, x.bis)))
+  return r
+}
+
+/** Neues Training dort, wo der Wochentag frei ist; bis `ende`, sonst für immer. */
+export const nimmDazu = (eigene: PlanSession[], ab: LocalDate, ende: LocalDate | null, neu: Einheit): PlanAenderung =>
+  aendereWochen(eigene, ab, ende, (plan) => (plan.some((t) => t.d === neu.d) ? plan : [...plan, neu]))
+
+/** Training auf einen anderen Wochentag legen; was dort steht, kommt auf den alten. */
+export const tauscheTage = (eigene: PlanSession[], ab: LocalDate, ende: LocalDate | null, von: number, nach: number): PlanAenderung =>
+  aendereWochen(eigene, ab, ende, (plan) => plan.map((t) => (t.d === von ? { ...t, d: nach } : t.d === nach ? { ...t, d: von } : t)))
 
 /** Nur bis Sonntag: `neu` sind die Trainings, die von `ab` bis dahin gelten sollen. */
 export function nurDieseWoche(eigene: PlanSession[], ab: LocalDate, neu: Einheit[]): PlanAenderung {

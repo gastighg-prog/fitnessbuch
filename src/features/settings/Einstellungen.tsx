@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase'
 import { useLicht } from '../../lib/thema'
 import { alsEinheit } from '../../../shared/training/plan.ts'
 import { useSession } from '../auth/useSession'
+import { InstallHint } from '../push/InstallHint'
 import { usePush } from '../push/usePush'
 import { Avatar } from '../../ui/Avatar'
 import { Blatt } from '../../ui/Blatt'
@@ -98,6 +99,7 @@ export function MitteilungenSeite() {
     <Seite titel={de.settings.mitteilungen}>
       {push.status === 'off' && <section className="hinweis" style={{ margin: '0 0 16px' }}><strong>{de.push.aus}</strong><p>{de.push.ausText}</p><button className="leise" onClick={() => void push.subscribe().then((ok) => { if (!ok) toast(de.push.fehler) })}>{de.push.enable}</button></section>}
       {(push.status === 'denied' || push.status === 'unsupported') && <section className="hinweis" style={{ margin: '0 0 16px' }}><p>{push.status === 'denied' ? de.push.denied : de.push.unsupported}</p></section>}
+      {push.status === 'unsupported' && <div className="randlos"><InstallHint /></div>}
       {v && (
         <div className="grup">
           {an && <Schalter titel={de.push.posts} unter={de.push.postsUnter} an={push.posts} onClick={() => void push.setPosts(!push.posts)} />}

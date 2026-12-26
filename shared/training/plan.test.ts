@@ -2,7 +2,7 @@
 import type { PlanSession } from '../domain/types.ts'
 import { addDays, weekStart } from '../domain/week.ts'
 import { buildPlan } from './planer.ts'
-import { abWann, dauerplan, ersetzeTage, nurDieseWoche, planFenster, wendeAn, wochenplan, type Einheit, type NeueZeile } from './plan.ts'
+import { abWann, dauerplan, ersetzeTage, nimmDazu, nurDieseWoche, planFenster, tauscheTage, wendeAn, wochenplan, type Einheit, type NeueZeile } from './plan.ts'
 
 const MO = '2026-12-21', FR = '2026-12-25', SO = '2026-12-27'
 let nr = 0
@@ -95,7 +95,7 @@ test('ein Training auf Dauer ändern lässt die anderen Zeilen in Ruhe', () => {
 
 test('Trainings tauschen und löschen, auch das von nächster Woche', () => {
   const p = start(), fr = am(p, 4)!, sa = am(p, 5)!
-  let q = anwenden(p, ersetzeTage(p, FR, [{ am: FR, neu: { ...fr, d: 5 } }, { am: '2026-12-26', neu: { ...sa, d: 4 } }]))
+  let q = anwenden(p, tauscheTage(p, FR, null, 4, 5))
   expect([am(q, 4)?.name, am(q, 5)?.name]).toEqual([sa.name, fr.name])
   q = anwenden(q, ersetzeTage(q, FR, [{ am: NAECHSTE, neu: null }]))
   expect(wochenplan(q, NAECHSTE).map((t) => t.d)).toEqual([1, 4, 5])
@@ -106,7 +106,8 @@ test('im Urlaubsplan geändert gilt nur bis zum Ende des Urlaubs', () => {
   const bis = addDays(FR, 13)
   let q = start()
   q = anwenden(q, planFenster(q, FR, bis, dauerplan(q).map((t) => ({ ...t, min: 30 }))))
-  q = anwenden(q, ersetzeTage(q, FR, [{ am: FR, neu: { ...am(q, 4)!, min: 20 } }, { am: SO, neu: { ...am(q, 4)!, d: 6 } }], bis))
+  q = anwenden(q, ersetzeTage(q, FR, [{ am: FR, neu: { ...am(q, 4)!, min: 20 } }]))
+  q = anwenden(q, nimmDazu(q, FR, bis, { ...am(q, 4)!, d: 6 }))
   expect([am(q, 4)?.min, am(q, 6)?.d, am(q, 4, addDays(MO, 21))?.min, am(q, 6, addDays(MO, 21))]).toEqual([20, 6, 45, undefined])
 })
 
@@ -121,4 +122,44 @@ test('wendeAn macht dasselbe wie die Datenbank', () => {
   const p = start(), a = ersetzeTage(p, FR, [{ am: FR, neu: null }])
   expect(kurz(wochenplan(wendeAn(p, a, 'u'), NAECHSTE))).toBe(kurz(wochenplan(anwenden(p, a), NAECHSTE)))
   expect([abWann(FR, false), abWann(FR, true)]).toEqual([FR, '2026-12-26'])
+})
+
+test('zufällige Änderungen in jeder Reihenfolge: nie zwei Trainings an einem Tag', () => {
+  let saat = 11
+  const z = (n: number) => { saat = (saat * 1103515245 + 12345) % 2147483648; return Math.floor((saat / 2147483648) * n) }
+  const gilt = (p: PlanSession[], tag: string) => p.filter((s) => s.weekday === ((new Date(`${tag}T12:00:00Z`).getUTCDay() + 6) % 7) + 1 && s.validFrom <= tag && (s.validTo === null || s.validTo >= tag))
+  for (let lauf = 0; lauf < 200; lauf++) {
+    let p = start(), sonder: string | null = null
+    const spur: string[] = []
+    for (let i = 0; i < 8; i++) {
+      const ab = addDays(FR, Math.floor(i / 3)), mo = weekStart(ab), amTag = (d: number) => { const x = addDays(mo, d); return x < ab ? addDays(x, 7) : x }
+      const da = (d: number) => gilt(p, amTag(d))[0], alsE = (s: PlanSession, d: number): Einheit => ({ ...s.details!, art: 'kraft', d, name: s.name, mit: [], namen: [], min: 1, dauer: 1, bloecke: [] })
+      const was = z(6), d = z(7), e = z(7)
+      if (was === 0) { const w = wochenplan(p, mo), v = w[z(Math.max(1, w.length))]; if (v && !w.some((t) => t.d === e)) { spur.push(`diese Woche ${v.d}->${e}`); p = anwenden(p, nurDieseWoche(p, ab, w.map((t) => (t === v ? { ...t, d: e } : t)))) } }
+      else if (was === 1) { if (!da(d)) { spur.push(`neu ${d}`); p = anwenden(p, nimmDazu(p, ab, sonder, alsE(start()[0], d))) } }
+      else if (was === 2) { if (da(d) && d !== e) { spur.push(`tausch ${d}<->${e}`); p = anwenden(p, tauscheTage(p, ab, sonder, d, e)) } }
+      else if (was === 3) { sonder = addDays(ab, 3 + z(12)); spur.push(`bis ${sonder}`); p = anwenden(p, planFenster(p, ab, sonder, z(2) ? [] : dauerplan(p))) }
+      else if (was === 4) { if (sonder) { spur.push('beenden'); p = anwenden(p, planFenster(p, ab, sonder, dauerplan(p))); sonder = null } }
+      else { if (da(d)) { spur.push(`weg ${d}`); p = anwenden(p, ersetzeTage(p, ab, [{ am: amTag(d), neu: null }])) } }
+      for (let k = 0; k < 40; k++) { const tag = addDays(ab, k), l = gilt(p, tag); expect(l.length, `${tag}: ${l.map((s) => `${s.name} ${s.validFrom}..${s.validTo}`).join(' + ')} nach ${spur.join(', ')}`).toBeLessThan(2) }
+    }
+  }
+})
+
+test('verschieben nach einer Woche mit Ausnahme verliert kein Training', () => {
+  const p0 = start(), w = wochenplan(p0, MO)
+  // diese Woche liegt das von Freitag auf Sonntag, danach wandert das von Montag auf Freitag
+  let p = anwenden(p0, nurDieseWoche(p0, FR, w.map((t) => (t.d === 4 ? { ...t, d: 6 } : t))))
+  p = anwenden(p, tauscheTage(p, FR, null, 0, 4))
+  expect(wochenplan(p, NAECHSTE).map((t) => `${t.d}${t.name}`)).toEqual([`0${w[2].name}`, `1${w[1].name}`, `4${w[0].name}`, `5${w[3].name}`])
+  // ein neues Training am freien Freitag verdrängt nächste Woche nichts
+  let q = anwenden(p0, nurDieseWoche(p0, FR, w.map((t) => (t.d === 4 ? { ...t, d: 6 } : t))))
+  q = anwenden(q, nimmDazu(q, FR, null, { ...w[0], d: 4, name: 'Klettern' }))
+  expect([wochenplan(q, MO).filter((t) => t.d === 4).map((t) => t.name), wochenplan(q, NAECHSTE).filter((t) => t.d === 4).map((t) => t.name)]).toEqual([['Klettern'], [w[2].name]])
+})
+
+test('hin und zurück tauschen hinterlässt keine Reste', () => {
+  const p = start(), q = anwenden(p, tauscheTage(p, FR, null, 4, 6))
+  expect(tauscheTage(p, FR, null, 2, 3)).toMatchObject({ close: [], remove: [], rows: [] })
+  expect(kurz(wochenplan(anwenden(q, tauscheTage(q, FR, null, 6, 4)), NAECHSTE))).toBe(kurz(wochenplan(p, NAECHSTE)))
 })

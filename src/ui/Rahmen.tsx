@@ -105,7 +105,7 @@ export function Rahmen() {
           <Fehlerfang>{INHALT[b.id]()}</Fehlerfang>
         </main>
       ))}
-      <BottomNav bereich={bereich} kurz={kurz} club={club ? <Wappen color={club.crestColor} icon={club.crestIcon} /> : <ClubLeerIcon />}
+      <BottomNav bereich={bereich} verdeckt={!frei} kurz={kurz} club={club ? <Wappen color={club.crestColor} icon={club.crestIcon} /> : <ClubLeerIcon />}
         onNochmal={(v) => { if (frei) { phone.current?.querySelector(`#${v}`)?.scrollTo({ top: 0, behavior: 'smooth' }); void qc.invalidateQueries({ queryKey: ['activity'] }) } }} />
       <Fehlerfang key={pfad.split('/')[1]}><Suspense fallback={null}><Outlet /></Suspense></Fehlerfang>
       <TrainingsBlatt />

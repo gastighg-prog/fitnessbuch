@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 
@@ -36,6 +36,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
+  const wer = useRef<string | null>(null) // zu wem das geladene Profil gehört
 
   const loadProfile = useCallback(async (u: User | null) => {
     if (!u) { setProfile(null); return }
@@ -55,8 +56,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const u = session?.user ?? null
       // gleiche Person (neues Token): nichts neu zeichnen, Profil still auffrischen
       setUser((alt) => (alt?.id === u?.id ? alt : u))
-      if (!u) { setProfile(null); return }
-      setProfile((alt) => { if (alt?.id !== u.id) setLoading(true); return alt?.id === u.id ? alt : null })
+      if (!u) { wer.current = null; setProfile(null); return }
+      if (wer.current !== u.id) { wer.current = u.id; setProfile(null); setLoading(true) }
       void loadProfile(u).finally(() => setLoading(false))
     })
     return () => sub.subscription.unsubscribe()
