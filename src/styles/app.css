@@ -599,3 +599,13 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 .zielseite>.breit{margin-top:30px}
 .tm-dauer{font-weight:800;font-size:54px;letter-spacing:-.05em;line-height:1.1;margin-top:18px}
 .liste2 .zeile small{display:block;font-size:14px;font-weight:500;line-height:1.35;color:var(--soft);margin-top:2px}.liste2 .warm small{display:block;font-size:14px;margin-top:2px}
+
+/* Zwinkern wie im Logo: ab und zu geht das rechte Auge als Bogen zu, der Kopf neigt sich dabei. 15,6 s ist dreimal Blinzeln, so treffen sich beide nie */
+.eye:nth-child(2)::after{content:"";position:absolute;left:-5px;top:1px;width:21px;height:15px;opacity:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 15'%3E%3Cpath d='M2.6 11.4q7.9-11.6 15.8 0' fill='none' stroke='%23fff' stroke-width='4.4' stroke-linecap='round'/%3E%3C/svg%3E")}
+:is(.fig,.anm) .eye:nth-child(2){animation:blink 5.2s infinite,auge-zu 15.6s var(--t,0s) infinite}
+:is(.fig,.anm) .eye:nth-child(2)::after{animation:auge-bogen 15.6s var(--t,0s) infinite}
+.fig .face{animation:schau 9s cubic-bezier(.6,0,.3,1) infinite,neigen 15.6s var(--t,0s) var(--ease) infinite}
+@keyframes auge-zu{0%,52%,57.4%,100%{background-color:#fff;box-shadow:0 0 7px #ffffff70}52.7%,56.7%{background-color:#fff0;box-shadow:none}}
+@keyframes auge-bogen{0%,52%,57.4%,100%{opacity:0;scale:1 .4}52.7%,56.7%{opacity:1;scale:1}}
+@keyframes neigen{0%,51.6%,58.4%,100%{rotate:0deg}53%,56.8%{rotate:7deg}}
+:is(.schlaf,.young,.denkt) .eye:nth-child(2),:is(.schlaf,.young,.denkt) .eye:nth-child(2)::after,.schlaf .face,.denkt .face,.redet .face,.jubel .face,.finst .guckt .face{animation:none}
