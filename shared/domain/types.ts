@@ -1,3 +1,5 @@
+import type { Inhalt } from '../training/typen.ts'
+
 /** Berliner Kalendertag im Format YYYY-MM-DD */
 export type LocalDate = string
 /** Mo = 1 … So = 7 */
@@ -16,6 +18,8 @@ export interface PlanSession {
   partnerIds: string[]
   validFrom: LocalDate
   validTo: LocalDate | null
+  /** Übungen und Zeiten; fehlt bei alten Einheiten */
+  details?: Partial<Inhalt>
 }
 
 /** planSessionId null = Extra-Training */

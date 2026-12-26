@@ -1,0 +1,76 @@
+import type { LocalDate, PlanSession, Sport, Weekday } from '../domain/types.ts'
+import { addDays, weekDays, weekdayOf } from '../domain/week.ts'
+import type { Training } from './typen.ts'
+
+/** Ein Training mit seiner Einheit in der Datenbank */
+export interface Einheit extends Training { id?: string; mit: string[] }
+
+const SPORT: Record<string, Sport> = { Laufen: 'laufen', Schwimmen: 'schwimmen', Radfahren: 'rad' }
+const sportVon = (t: Training): Sport => (t.art === 'kraft' ? 'kraft' : SPORT[t.name] ?? 'sonstiges')
+
+/** Einheiten von früher haben keine Übungen; sie bekommen nur eine Zeit. */
+export function alsEinheit(s: PlanSession): Einheit {
+  const { bloecke, ...rest } = s.details ?? {}
+  return {
+    art: s.sport === 'kraft' ? 'kraft' : 'extra', namen: [s.name], min: 45, dauer: 45, zahl: 0, warm: 0, ...rest,
+    bloecke: bloecke ?? [], id: s.id, d: s.weekday - 1, name: s.name, mit: s.partnerIds,
+  }
+}
+
+export interface NeueZeile {
+  weekday: number; sport: Sport; name: string; partner_ids: string[]
+  valid_from: LocalDate; valid_to: LocalDate | null; details: object
+}
+export interface PlanAenderung { close: string[]; closeOn: LocalDate; remove: string[]; rows: NeueZeile[] }
+
+function inhalt(t: Einheit): object {
+  const { id: _i, d: _d, name: _n, mit: _m, ...rest } = t
+  return JSON.parse(JSON.stringify(rest)) as object // ohne undefined, wie es aus der Datenbank zurückkommt
+}
+// Schlüssel sortiert, weil jsonb die Reihenfolge nicht behält
+const fest = (x: unknown): string => JSON.stringify(x, (_k, v: unknown) =>
+  v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v)
+const kennung = (t: Einheit) => fest([t.d, t.name, [...t.mit].sort(), inhalt(t)])
+const zeile = (t: Einheit, von: LocalDate, bis: LocalDate | null): NeueZeile =>
+  ({ weekday: t.d + 1, sport: sportVon(t), name: t.name, partner_ids: t.mit, valid_from: von, valid_to: bis, details: inhalt(t) })
+
+/** Gibt es zwischen den beiden Tagen einen Termin dieser Einheit? */
+function trifft(s: PlanSession, ab: LocalDate, bis: LocalDate | null): boolean {
+  const von = s.validFrom > ab ? s.validFrom : ab
+  const ende = [s.validTo, bis].filter((x): x is LocalDate => x !== null).sort()[0]
+  if (ende === undefined) return true
+  for (let d = von, i = 0; d <= ende && i < 7; d = addDays(d, 1), i++) if (weekdayOf(d) === s.weekday) return true
+  return false
+}
+
+/**
+ * Ersetzt den eigenen Plan zwischen `ab` und `bis` (null = für immer) durch `neu`.
+ * Davor und danach bleibt alles, wie es ist: eine Woche Urlaub mitten im Plan endet von selbst.
+ */
+export function planFenster(eigene: PlanSession[], ab: LocalDate, bis: LocalDate | null, neu: Einheit[]): PlanAenderung {
+  const offen = [...neu]
+  const r: PlanAenderung = { close: [], closeOn: addDays(ab, -1), remove: [], rows: [] }
+  for (const s of eigene.filter((x) => (x.validTo === null || x.validTo >= x.validFrom) && trifft(x, ab, bis))) {
+    const e = alsEinheit(s), deckt = s.validFrom <= ab && (s.validTo === null || (bis !== null && s.validTo >= bis))
+    const i = deckt ? offen.findIndex((t) => kennung(t) === kennung(e)) : -1
+    if (i >= 0) { offen.splice(i, 1); continue }
+    if (s.validFrom < ab) r.close.push(s.id)
+    else r.remove.push(s.id)
+    // was nach dem Fenster galt, gilt danach wieder
+    if (bis !== null && (s.validTo === null || s.validTo > bis)) r.rows.push(zeile(e, s.validFrom > bis ? s.validFrom : addDays(bis, 1), s.validTo))
+  }
+  r.rows.push(...offen.map((t) => zeile(t, ab, bis)))
+  return r
+}
+
+/** Der dauerhafte Plan, auch wenn gerade vorübergehend etwas anderes gilt. */
+export function dauerplan(eigene: PlanSession[]): Einheit[] {
+  return eigene.filter((s) => s.validTo === null).map(alsEinheit).sort((a, b) => a.d - b.d)
+}
+
+/** Was an den Tagen dieser Woche gilt. */
+export function wochenplan(eigene: PlanSession[], start: LocalDate): Einheit[] {
+  return weekDays(start).flatMap((date) => eigene
+    .filter((s) => s.weekday === (weekdayOf(date) as Weekday) && s.validFrom <= date && (s.validTo === null || s.validTo >= date))
+    .map(alsEinheit))
+}
