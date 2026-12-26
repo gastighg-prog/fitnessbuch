@@ -2,7 +2,7 @@
 import type { PlanSession } from '../domain/types.ts'
 import { addDays, weekStart } from '../domain/week.ts'
 import { buildPlan } from './planer.ts'
-import { dauerplan, planFenster, wochenplan, type Einheit, type NeueZeile } from './plan.ts'
+import { abWann, dauerplan, ersetzeTage, nurDieseWoche, planFenster, wendeAn, wochenplan, type Einheit, type NeueZeile } from './plan.ts'
 
 const MO = '2026-12-21', FR = '2026-12-25', SO = '2026-12-27'
 let nr = 0
@@ -81,4 +81,44 @@ test('viele zufällige Änderungen: nie zwei Einheiten an einem Tag, Vergangenes
 test('Einheiten ohne Übungen (von früher) bekommen Ersatzwerte', () => {
   const [e] = dauerplan([{ id: 'x', userId: 'u', weekday: 2, sport: 'laufen', name: '5 km', partnerIds: ['b'], validFrom: MO, validTo: null }])
   expect(e).toMatchObject({ d: 1, name: '5 km', art: 'extra', min: 45, mit: ['b'], bloecke: [] })
+})
+
+const NAECHSTE = addDays(MO, 7)
+const am = (p: PlanSession[], d: number, wo = MO) => wochenplan(p, wo).find((t) => t.d === d)
+
+test('ein Training auf Dauer ändern lässt die anderen Zeilen in Ruhe', () => {
+  const p = start(), a = ersetzeTage(p, FR, [{ am: FR, neu: { ...am(p, 4)!, min: 60 } }])
+  expect([a.close.length, a.remove.length, a.rows.length]).toEqual([1, 0, 1])
+  const q = anwenden(p, a)
+  expect([am(q, 4)?.min, am(q, 4, NAECHSTE)?.min, am(q, 5, NAECHSTE)?.min]).toEqual([60, 60, 45])
+})
+
+test('Trainings tauschen und löschen, auch das von nächster Woche', () => {
+  const p = start(), fr = am(p, 4)!, sa = am(p, 5)!
+  let q = anwenden(p, ersetzeTage(p, FR, [{ am: FR, neu: { ...fr, d: 5 } }, { am: '2026-12-26', neu: { ...sa, d: 4 } }]))
+  expect([am(q, 4)?.name, am(q, 5)?.name]).toEqual([sa.name, fr.name])
+  q = anwenden(q, ersetzeTage(q, FR, [{ am: NAECHSTE, neu: null }]))
+  expect(wochenplan(q, NAECHSTE).map((t) => t.d)).toEqual([1, 4, 5])
+  expect(wochenplan(q, MO).map((t) => t.d)).toEqual([0, 1, 4, 5])
+})
+
+test('im Urlaubsplan geändert gilt nur bis zum Ende des Urlaubs', () => {
+  const bis = addDays(FR, 13)
+  let q = start()
+  q = anwenden(q, planFenster(q, FR, bis, dauerplan(q).map((t) => ({ ...t, min: 30 }))))
+  q = anwenden(q, ersetzeTage(q, FR, [{ am: FR, neu: { ...am(q, 4)!, min: 20 } }, { am: SO, neu: { ...am(q, 4)!, d: 6 } }], bis))
+  expect([am(q, 4)?.min, am(q, 6)?.d, am(q, 4, addDays(MO, 21))?.min, am(q, 6, addDays(MO, 21))]).toEqual([20, 6, 45, undefined])
+})
+
+test('nur diese Woche: vergangene Tage im neuen Plan erzeugen keine Zeilen', () => {
+  const p = start(), a = nurDieseWoche(p, FR, wochenplan(p, MO).map((t) => (t.d === 4 ? { ...t, min: 10 } : t)))
+  expect(a.rows.every((r) => r.weekday > 4)).toBe(true)
+  const q = anwenden(p, a)
+  expect([am(q, 4)?.min, am(q, 4, NAECHSTE)?.min]).toEqual([10, 45])
+})
+
+test('wendeAn macht dasselbe wie die Datenbank', () => {
+  const p = start(), a = ersetzeTage(p, FR, [{ am: FR, neu: null }])
+  expect(kurz(wochenplan(wendeAn(p, a, 'u'), NAECHSTE))).toBe(kurz(wochenplan(anwenden(p, a), NAECHSTE)))
+  expect([abWann(FR, false), abWann(FR, true)]).toEqual([FR, '2026-12-26'])
 })

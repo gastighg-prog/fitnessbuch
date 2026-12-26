@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { dauerText } from '../../shared/training/planer.ts'
 import { ruhig } from '../lib/thema'
 
@@ -78,17 +78,21 @@ function regler(box: HTMLElement, { min, max, step = 1, px, halb, marken, zahl, 
   return () => { beob?.disconnect(); ziel = null; box.replaceChildren() }
 }
 
-/** art muss außerhalb der Komponente stehen oder gemerkt sein, sonst baut sich das Rad neu auf. */
+/** art muss außerhalb der Komponente stehen, sonst baut sich das Rad bei jedem Zeichnen neu auf. */
 export function Rad({ art, wert, onWert, onRuhe, id }: { art: RadArt; wert: number; onWert?: (v: number) => void; onRuhe?: (v: number) => void; id?: string }) {
-  const box = useRef<HTMLDivElement>(null), start = useRef(wert), melde = useRef({ onWert, onRuhe }), zuletzt = useRef(wert)
+  const box = useRef<HTMLDivElement>(null), melde = useRef({ onWert, onRuhe }), stand = useRef({ wert, dreht: false }), [nr, setNr] = useState(0)
   melde.current = { onWert, onRuhe }
-  if (wert !== zuletzt.current) { zuletzt.current = wert; start.current = wert }
-  // Kommt der Wert von außen (nicht vom Drehen), wird das Rad neu gestellt
-  const gestellt = useRef<number | null>(null), schluessel = gestellt.current === wert ? 'selbst' : `von außen ${wert}`
-  const alt = useRef(schluessel), neuStellen = useRef(0)
-  if (schluessel !== 'selbst' && schluessel !== alt.current) { alt.current = schluessel; neuStellen.current++ }
-  const n = neuStellen.current
-  useEffect(() => regler(box.current!, art, start.current, (v, ruht) => { gestellt.current = v; alt.current = `von außen ${v}`; melde.current.onWert?.(v); if (ruht) melde.current.onRuhe?.(v) }), [art, n])
+  // ein anderer Wert von außen, während das Rad ruht: neu stellen
+  useEffect(() => {
+    if (stand.current.dreht || stand.current.wert === wert) return
+    stand.current.wert = wert
+    setNr((n) => n + 1)
+  }, [wert])
+  useEffect(() => regler(box.current!, art, stand.current.wert, (v, ruht) => {
+    stand.current = { wert: v, dreht: !ruht }
+    melde.current.onWert?.(v)
+    if (ruht) melde.current.onRuhe?.(v)
+  }), [art, nr])
   return <div className="regler" id={id} ref={box} />
 }
 

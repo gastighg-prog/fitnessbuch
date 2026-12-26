@@ -10,15 +10,15 @@ export function SettingsPanel({ settings }: { settings: AppSettings }) {
     await qc.invalidateQueries({ queryKey: ['settings'] })
   }
   return (
-    <section className="card">
+    <section className="karteikarte">
       <h2>{de.admin.settings}</h2>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <input type="checkbox" style={{ width: 'auto' }} defaultChecked={settings.dualPhotoDefault}
+      <label className="ankreuz">
+        <input type="checkbox" defaultChecked={settings.dualPhotoDefault}
           onChange={(e) => void set('dual_photo_default', e.target.checked)} />
         {de.admin.dualPhoto}
       </label>
       <label htmlFor="jl">{de.admin.jokerLimit}</label>
-      <input id="jl" type="number" min={0} max={31} defaultValue={settings.jokerLimitPerMonth} style={{ width: 100 }}
+      <input id="jl" type="number" min={0} max={31} defaultValue={settings.jokerLimitPerMonth} className="feld" style={{ width: 110 }}
         onBlur={(e) => void set('joker_limit_per_month', Math.max(0, Number(e.target.value) || 0))} />
     </section>
   )

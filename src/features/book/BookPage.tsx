@@ -2,35 +2,32 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useGroupData } from '../../lib/queries/groupData'
 import { today as getToday } from '../../lib/today'
+import { useSession } from '../auth/useSession'
+import { zeigFoto } from '../foto/FotoEbene'
+import { Kopf, Voll } from '../../ui/Voll'
 import { WeekGrid } from './WeekGrid'
-import { PhotoView } from './PhotoView'
-import { StreakBadge } from './StreakBadge'
-import type { Post } from '../../../shared/domain/types.ts'
 import { de } from '../../i18n/de'
 
-export function postTitle(p: Post, plans: { id: string; name: string }[]): string {
-  return plans.find((s) => s.id === p.planSessionId)?.name ?? de.book.extra
+export function BookPage() {
+  return <Voll name={de.book.title} ziel="/gruppen"><Kopf titel={de.book.title} /><Buch /></Voll>
 }
 
-export function BookPage() {
-  const { groupId } = useParams()
+function Buch() {
+  const { groupId } = useParams(), uid = useSession().user?.id
   const [weeksBack, setWeeksBack] = useState(4)
-  const [open, setOpen] = useState<Post | null>(null)
   const data = useGroupData(groupId, getToday(), weeksBack)
-  if (data.loading) return <p className="page muted">{de.common.loading}</p>
-  const name = (uid: string) => data.members.find((m) => m.userId === uid)?.displayName ?? '?'
-
+  if (data.loading) return <p className="muted">{de.common.loading}</p>
+  const name = (id: string) => (id === uid ? de.foto.deins : data.members.find((m) => m.userId === id)?.displayName ?? '?')
   return (
-    <main className="page">
-      <h1>{de.book.title} <StreakBadge weeks={data.streak} /></h1>
+    <>
+      {data.streak > 0 && <p className="muted" style={{ marginBottom: 16 }}>{de.club.serieLang(data.streak)}</p>}
       {data.weeks.map((w) => (
-        <section key={w.weekStart} className="card">
-          <h3>{de.book.week} {new Date(w.weekStart).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}</h3>
-          <WeekGrid weekStart={w.weekStart} members={data.members} memberWeeks={w.memberWeeks} posts={w.posts} onOpen={setOpen} />
+        <section key={w.weekStart} className="karteikarte">
+          <h2>{de.book.week} {new Date(`${w.weekStart}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}</h2>
+          <WeekGrid weekStart={w.weekStart} members={data.members} memberWeeks={w.memberWeeks} posts={w.posts} onOpen={(p, titel, k) => zeigFoto(p, name(p.userId), titel, k)} />
         </section>
       ))}
-      <button className="secondary" onClick={() => setWeeksBack(weeksBack + 4)}>{de.book.older}</button>
-      {open && <PhotoView post={open} author={name(open.userId)} title={postTitle(open, data.plans)} onClose={() => setOpen(null)} />}
-    </main>
+      <button className="leise zart breit" onClick={() => setWeeksBack(weeksBack + 4)}>{de.book.older}</button>
+    </>
   )
 }

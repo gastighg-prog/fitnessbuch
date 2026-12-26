@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { browserCameraDeps, captureDual, openBackCamera, stopStream } from '../../lib/camera'
+import { ruhig } from '../../lib/thema'
+import { Linie } from '../../ui/icons'
+import { useSchliessen } from '../../ui/Voll'
+import { Sucher } from '../home/HomePage'
 import { de } from '../../i18n/de'
 
 interface Props {
@@ -10,11 +14,12 @@ interface Props {
 type Phase = 'starting' | 'ready' | 'selfie' | 'error'
 
 export function CameraScreen({ withSelfieDefault, onCaptured }: Props) {
-  const video = useRef<HTMLVideoElement>(null)
+  const video = useRef<HTMLVideoElement>(null), blitz = useRef<HTMLDivElement>(null)
   const stream = useRef<MediaStream | null>(null)
   const [phase, setPhase] = useState<Phase>('starting')
   const [error, setError] = useState<string | null>(null)
   const [withSelfie, setWithSelfie] = useState(withSelfieDefault)
+  const zu = useSchliessen()
 
   useEffect(() => {
     let cancelled = false
@@ -44,6 +49,8 @@ export function CameraScreen({ withSelfieDefault, onCaptured }: Props) {
     const s = stream.current
     stream.current = null
     const v = video.current
+    if (!ruhig()) blitz.current?.animate?.([{ opacity: 0.95 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' })
+    navigator.vibrate?.(12)
     try {
       const result = await captureDual(s, browserCameraDeps(v), {
         withSelfie,
@@ -61,21 +68,21 @@ export function CameraScreen({ withSelfieDefault, onCaptured }: Props) {
     }
   }
 
-  if (phase === 'error') return <p className="page error" role="alert">{error}</p>
-
   return (
-    <div style={{ position: 'relative' }}>
-      <video ref={video} playsInline muted style={{ width: '100%', borderRadius: 16, background: '#000', aspectRatio: '3 / 4', objectFit: 'cover' }} />
-      {phase === 'starting' && <p className="muted">{de.camera.starting}</p>}
-      {phase === 'selfie' && <p style={{ position: 'absolute', top: 16, width: '100%', textAlign: 'center' }}>{de.camera.smile}</p>}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
-        <label style={{ display: 'inline-flex', gap: 6 }}>
-          <input type="checkbox" style={{ width: 'auto' }} checked={withSelfie} onChange={(e) => setWithSelfie(e.target.checked)} />
-          {de.post.withSelfie}
-        </label>
-        <button aria-label={de.camera.shutter} disabled={phase !== 'ready'} onClick={shoot}
-          style={{ width: 72, height: 72, borderRadius: '50%', border: '4px solid #fff' }} />
+    <>
+      {phase !== 'error' && <video ref={video} playsInline muted className={phase === 'selfie' ? 'gespiegelt' : undefined} />}
+      {phase !== 'error' && <Sucher />}
+      <div className="oben"><span>{phase === 'starting' ? de.camera.starting : ''}</span><button className="rund" aria-label={de.camera.close} onClick={zu}><Linie n="zu" /></button></div>
+      <div className="unten">
+        {phase === 'error' ? <p role="alert">{error}</p> : (
+          <>
+            <p role="status">{phase === 'selfie' ? de.camera.smile : de.camera.zeig}</p>
+            <button className="ausloeser" aria-label={de.camera.shutter} disabled={phase !== 'ready'} onClick={shoot} />
+            <button className="mitselfie" role="switch" aria-checked={withSelfie} disabled={phase === 'selfie'} onClick={() => setWithSelfie(!withSelfie)}>{de.post.withSelfie}<span className="schalt" /></button>
+          </>
+        )}
       </div>
-    </div>
+      <div className="blitz" ref={blitz} />
+    </>
   )
 }

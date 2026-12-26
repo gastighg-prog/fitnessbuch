@@ -9,38 +9,57 @@ export function urlBase64ToUint8Array(base64: string): Uint8Array {
 
 type Status = 'unsupported' | 'denied' | 'off' | 'on'
 
+/** Öffentlicher Schlüssel des Servers; er steht in den App-Einstellungen, sobald die Mitteilungen eingerichtet sind. */
+async function schluessel(): Promise<string> {
+  const { data } = await supabase.from('app_settings').select('value').eq('key', 'vapid_public_key').maybeSingle()
+  return typeof data?.value === 'string' ? data.value : ''
+}
+
 export function usePush(userId: string | undefined) {
   const supported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
   const [status, setStatus] = useState<Status>(supported ? 'off' : 'unsupported')
+  const [posts, setPostsLokal] = useState(true)
 
   useEffect(() => {
     if (!supported) return
     if (Notification.permission === 'denied') { setStatus('denied'); return }
-    navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()).then((sub) => setStatus(sub ? 'on' : 'off'))
+    void navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()).then(async (sub) => {
+      if (!sub) return
+      const { data } = await supabase.from('push_subscriptions').select('notify_posts').eq('endpoint', sub.endpoint).maybeSingle()
+      // am Handy an, auf dem Server aber unbekannt (anderes Konto): neu einschalten lassen
+      if (data) { setStatus('on'); setPostsLokal(data.notify_posts) }
+    })
   }, [supported])
 
-  const subscribe = useCallback(async () => {
-    if (!supported || !userId) return
+  const subscribe = useCallback(async (): Promise<boolean> => {
+    if (!supported || !userId) return false
+    // erst fragen: das iPhone erlaubt die Frage nur direkt nach dem Tippen
     const perm = await Notification.requestPermission()
-    if (perm !== 'granted') { setStatus('denied'); return }
-    const reg = await navigator.serviceWorker.ready
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY) as BufferSource,
-    })
-    const json = sub.toJSON()
-    const { error } = await supabase.from('push_subscriptions').upsert(
-      { user_id: userId, endpoint: sub.endpoint, p256dh: json.keys!.p256dh, auth: json.keys!.auth },
-      { onConflict: 'endpoint' },
-    )
-    if (!error) setStatus('on')
+    if (perm !== 'granted') { if (perm === 'denied') setStatus('denied'); return false }
+    try {
+      const key = await schluessel()
+      if (!key) return false
+      const reg = await navigator.serviceWorker.ready
+      const alt = await reg.pushManager.getSubscription()
+      if (alt) await alt.unsubscribe()
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) as BufferSource })
+      const json = sub.toJSON()
+      const { error } = await supabase.from('push_subscriptions').upsert(
+        { user_id: userId, endpoint: sub.endpoint, p256dh: json.keys!.p256dh, auth: json.keys!.auth },
+        { onConflict: 'endpoint' },
+      )
+      if (error) return false
+      setStatus('on')
+      return true
+    } catch { return false }
   }, [supported, userId])
 
-  return { status, subscribe }
-}
+  const setPosts = useCallback(async (on: boolean) => {
+    setPostsLokal(on)
+    if (userId) await supabase.from('push_subscriptions').update({ notify_posts: on }).eq('user_id', userId)
+  }, [userId])
 
-export async function setNotifyPosts(userId: string, on: boolean) {
-  await supabase.from('push_subscriptions').update({ notify_posts: on }).eq('user_id', userId)
+  return { status, subscribe, posts, setPosts }
 }
 
 export async function nudge(toUserId: string): Promise<'ok' | 'already' | 'error'> {

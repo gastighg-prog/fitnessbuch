@@ -1,96 +1,87 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useMyGroups } from '../../lib/queries/groups'
-import { useGroupData } from '../../lib/queries/groupData'
-import { today as getToday } from '../../lib/today'
-import { useSession } from '../auth/useSession'
-import { WeekGrid } from '../book/WeekGrid'
-import { PhotoView } from '../book/PhotoView'
-import { postTitle } from '../book/BookPage'
-import type { Post, SessionSlot } from '../../../shared/domain/types.ts'
-import { de } from '../../i18n/de'
-import { TodayActions } from './TodayActions'
-import { InstallHint } from '../push/InstallHint'
-import { PendingBanner } from './PendingBanner'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useMeine, type Meine } from '../../lib/meine'
 import { useOutboxStatus } from '../../lib/sync'
-import { PageHeader } from '../../ui/PageHeader'
-import { monthDots, weekProgress } from '../../../shared/domain/progress.ts'
-import { MonthDots, ProgressRing, StreakTile } from './HomeTiles'
+import { TIME_ZONE } from '../../../shared/domain/types.ts'
+import { postTitle } from '../book/titel'
+import { Bild, StempelAuf } from '../foto/Bild'
+import { InstallHint } from '../push/InstallHint'
+import { zeigBlatt } from '../plan/blattStore'
+import { kurz } from '../plan/texte'
+import { laeuftGerade } from '../training/stand'
+import { anlass } from '../coach/anlass'
+import { useFeiert } from '../post/feier'
+import { Figur, type Laune } from '../../ui/Figur'
+import { Linie } from '../../ui/icons'
+import { PendingBanner } from './PendingBanner'
+import { ClubHeute } from './ClubHeute'
+import { Film, Rolle } from './Woche'
+import { de } from '../../i18n/de'
 
-const ICON: Record<SessionSlot['state'], string> = { offen: '○', verpasst: '◌', luecke: '▢', joker: '🃏', erledigt: '✓', ausgewichen: '✓' }
+/** Ecken eines Suchers: hier fehlt noch ein Foto */
+export const Sucher = ({ children }: { children?: React.ReactNode }) => <span className="sucher" aria-hidden={!children}><i /><i /><i /><i />{children}</span>
 
-function GroupHome({ groupId }: { groupId: string }) {
-  const { user } = useSession()
-  const today = getToday()
-  // 5 Wochen zurück, damit der Punkte-Kalender den ganzen Monat hat
-  const data = useGroupData(groupId, today, 5)
-  const [open, setOpen] = useState<Post | null>(null)
-  if (data.loading) return <p className="muted">{de.common.loading}</p>
-  const week = data.weeks[0]
-  const mine = week.memberWeeks.find((w) => w.userId === user?.id)?.slots ?? []
-  const todayPosts = (uid: string) => data.posts.filter((p) => p.userId === uid && p.takenOn === today)
-  const month = new Date(`${today}T12:00:00`).toLocaleDateString('de-DE', { month: 'long' })
-
-  return (
-    <>
-      <div className="tile-row">
-        <ProgressRing {...weekProgress(mine)} />
-        <StreakTile weeks={data.streak} />
-      </div>
-      <MonthDots dots={monthDots(data.posts, user?.id ?? '', today)} label={month} />
-      <section className="card">
-        <h2 className="card-title">{de.home.today}</h2>
-        {data.members.map((m) => {
-          const allSlots = week.memberWeeks.find((w) => w.userId === m.userId)?.slots ?? []
-          const slots = allSlots.filter((s) => s.date === today)
-          return (
-            <div key={m.userId} className="today-row">
-              <span className="today-text">
-                <strong className="truncate today-name">{m.userId === user?.id ? 'Du' : m.displayName}</strong>{' '}
-                {slots.length === 0 && todayPosts(m.userId).length === 0 && <span className="muted">{de.home.nothingToday}</span>}
-                {slots.map((s) => <span key={s.session.id}>{s.session.name} {ICON[s.state]} </span>)}
-                {todayPosts(m.userId).filter((p) => !p.planSessionId || p.forDate !== today).map((p) => (
-                  <span key={p.id}>{postTitle(p, data.plans)} ✓ </span>
-                ))}
-              </span>
-              <TodayActions memberId={m.userId} isMe={m.userId === user?.id} weekSlots={allSlots} jokers={data.jokers} today={today} />
-            </div>
-          )
-        })}
-      </section>
-      <section className="card">
-        <div className="card-head">
-          <h2 className="card-title">{de.home.groupWeek}</h2>
-          <Link to={`/buch/${groupId}`}>{de.book.title} →</Link>
-        </div>
-        <WeekGrid weekStart={week.weekStart} members={data.members} memberWeeks={week.memberWeeks} posts={week.posts} onOpen={setOpen} />
-      </section>
-      {open && <PhotoView post={open} author={data.members.find((m) => m.userId === open.userId)?.displayName ?? '?'} title={postTitle(open, data.plans)} onClose={() => setOpen(null)} />}
-    </>
-  )
+export function Lade({ fehler }: { fehler?: boolean }) {
+  return fehler ? <p className="lade fehler" role="alert">{de.common.offline}</p> : <div className="ladefigur" role="status" aria-label={de.common.loading}><Figur groesse={120} /></div>
 }
 
 export function HomePage() {
-  const { profile } = useSession()
-  const groups = useMyGroups()
-  const outbox = useOutboxStatus()
-  const [selected, setSelected] = useState<string | null>(null)
-  if (!groups.data) return <p className="page muted">{de.common.loading}</p>
-  if (groups.data.length === 0) {
-    return <main className="page"><p>{de.home.noGroup}</p><Link to="/gruppen"><button>{de.groups.create}</button></Link></main>
-  }
-  const gid = selected ?? groups.data[0].id
+  const { m, fehler } = useMeine()
+  return m ? <Heute m={m} /> : <Lade fehler={fehler} />
+}
+
+function Heute({ m }: { m: Meine }) {
+  const navigate = useNavigate(), outbox = useOutboxStatus(), feiert = useFeiert()
+  const { jetzt, fertig, serie: s } = m, joker = jetzt.stand === 'joker', offen = jetzt.stand === 'offen'
+  const start = m.posts.length === 0, letztes = [...m.posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((p) => p.takenOn < m.heute)
+  const was = fertig && jetzt.post ? postTitle(jetzt.post, m.plans) : offen && jetzt.t ? jetzt.t.name : de.home.today
+  const satz = fertig ? de.home.imKasten : joker ? de.home.hatJoker : !offen ? de.home.pause : start ? de.home.erstesFoto : de.home.wartet
+  const datum = new Date(`${m.heute}T12:00:00`)
+  const uhr = jetzt.post && new Date(jetzt.post.createdAt).toLocaleTimeString('de-DE', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
+  const rest = s.planned - s.done, a = m.vorlieben.coachApp ? anlass(m) : null
+  const laune: Laune = fertig ? (feiert ? 'jubel' : 'froh') : offen ? '' : 'schlaf'
+  // zeigt "Weiter", sobald ein Training angefangen ist
+  const [laeuft, setLaeuft] = useState(laeuftGerade)
+  useEffect(() => { const f = () => setLaeuft(laeuftGerade()); addEventListener('proof-training', f); return () => removeEventListener('proof-training', f) }, [])
+
   return (
-    <main className="page">
-      <PageHeader title={de.home.thisWeek} subtitle={profile?.display_name ? de.home.greeting(profile.display_name.split(' ')[0]) : undefined} plus />
+    <div className={`${start ? 'start ' : ''}${fertig ? 'fertig' : ''}`}>
+      <section className="hero" aria-label={de.home.today} data-bild={start && !fertig ? 'hell' : 'dunkel'}>
+        {letztes && <Bild post={letztes} className="alt" />}
+        {fertig && jetzt.post && <Bild post={jetzt.post} className="neu" alt={de.foto.deins} />}
+        {start && !fertig && <div className="startfigur"><Figur groesse={187} /></div>}
+        <Sucher />
+        {fertig && jetzt.post && <StempelAuf postId={jetzt.post.id} />}
+        <div className="kopf">
+          <p>{datum.toLocaleDateString('de-DE', { weekday: 'long' })}<small>{datum.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}</small></p>
+          <button className="rund" aria-label={de.header.planTraining} onClick={() => zeigBlatt({ art: 'neu' })}><Linie n="plus" /></button>
+        </div>
+        <div className="txt">
+          <h1>{was} <em>{satz}</em></h1>
+          <div className="zeile">
+            <p>{fertig ? de.home.heuteUm(uhr ?? '') : offen && jetzt.t ? kurz(jetzt.t) : de.home.fotoGehtImmer}</p>
+            {offen && jetzt.t && <button className="glas" onClick={() => void navigate('/training')}>{laeuft ? de.common.next : de.training.start}</button>}
+          </div>
+        </div>
+      </section>
+
+      <div className="serie">
+        {s.wochen > 0 && <span className="n">{s.wochen}</span>}
+        <div>
+          <h2>{s.wochen === 0 ? de.home.ersteWoche : s.wochen === 1 ? de.home.eineWoche : de.home.wochenInFolge}</h2>
+          <p>{s.planned === 0 ? de.home.nichtsGeplant : s.voll ? de.home.wocheVoll : de.home.nochBisSerie(rest, s.wochen)}</p>
+        </div>
+        <Figur key={laune} groesse={84} laune={laune} />
+      </div>
+      {a && <button className="blase" onClick={() => void navigate('/coach', { state: { start: a.start } })}><span>{a.text}</span><Linie n="weiter" /></button>}
       <InstallHint />
       <PendingBanner count={outbox.count} dropped={outbox.dropped} onDismiss={outbox.dismiss} />
-      {groups.data.length > 1 && (
-        <select aria-label={de.groups.title} value={gid} onChange={(e) => setSelected(e.target.value)} className="group-select">
-          {groups.data.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
-      )}
-      <GroupHome groupId={gid} />
-    </main>
+
+      <div className="pad">
+        <div className="reihe"><h2>{de.home.deineWoche}</h2><p className="zahl"><Rolle n={s.done} /><small>{de.home.von(s.planned)}</small></p></div>
+        <Film m={m} />
+      </div>
+      <ClubHeute m={m} />
+    </div>
   )
 }

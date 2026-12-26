@@ -1,5 +1,5 @@
 import type { LocalDate, PlanSession, Sport, Weekday } from '../domain/types.ts'
-import { addDays, weekDays, weekdayOf } from '../domain/week.ts'
+import { addDays, weekDays, weekStart, weekdayOf } from '../domain/week.ts'
 import type { Training } from './typen.ts'
 
 /** Ein Training mit seiner Einheit in der Datenbank */
@@ -73,4 +73,43 @@ export function wochenplan(eigene: PlanSession[], start: LocalDate): Einheit[] {
   return weekDays(start).flatMap((date) => eigene
     .filter((s) => s.weekday === (weekdayOf(date) as Weekday) && s.validFrom <= date && (s.validTo === null || s.validTo >= date))
     .map(alsEinheit))
+}
+
+/** Ab wann eine Änderung gilt: heute, oder morgen, wenn heute schon trainiert ist. */
+export const abWann = (heute: LocalDate, fertig: boolean): LocalDate => (fertig ? addDays(heute, 1) : heute)
+
+/** Ein Training, das am Tag `am` gilt, wird zu `neu` (null = löschen). Ohne Training an dem Tag kommt `neu` dazu. */
+export interface TagWechsel { am: LocalDate; neu: Einheit | null }
+
+/**
+ * Ändert einzelne Trainings ab `ab`. Jedes behält sein Ende: im Dauerplan für immer, in einem vorübergehenden Plan bis zu dessen Ende.
+ * `ende` gilt für neue Trainings.
+ */
+export function ersetzeTage(eigene: PlanSession[], ab: LocalDate, wechsel: TagWechsel[], ende: LocalDate | null = null): PlanAenderung {
+  const r: PlanAenderung = { close: [], closeOn: addDays(ab, -1), remove: [], rows: [] }
+  for (const { am, neu } of wechsel) {
+    const s = eigene.find((x) => x.weekday === weekdayOf(am) && x.validFrom <= am && (x.validTo === null || x.validTo >= am))
+    const teil = s
+      ? planFenster([s], s.validFrom > ab ? s.validFrom : ab, s.validTo, neu ? [neu] : [])
+      : planFenster([], ab, ende, neu ? [neu] : [])
+    r.close.push(...teil.close); r.remove.push(...teil.remove); r.rows.push(...teil.rows)
+  }
+  return r
+}
+
+/** Nur bis Sonntag: `neu` sind die Trainings, die von `ab` bis dahin gelten sollen. */
+export function nurDieseWoche(eigene: PlanSession[], ab: LocalDate, neu: Einheit[]): PlanAenderung {
+  const bis = addDays(weekStart(ab), 6)
+  return planFenster(eigene, ab, bis, neu.filter((t) => t.d + 1 >= weekdayOf(ab)))
+}
+
+/** Was nach der Änderung in der Datenbank steht; die Kennungen der neuen Zeilen sind vorläufig. */
+export function wendeAn(eigene: PlanSession[], a: PlanAenderung, userId: string): PlanSession[] {
+  return [
+    ...eigene.filter((s) => !a.remove.includes(s.id)).map((s) => (a.close.includes(s.id) ? { ...s, validTo: a.closeOn } : s)),
+    ...a.rows.map((r, i): PlanSession => ({
+      id: `neu-${i}`, userId, weekday: r.weekday as Weekday, sport: r.sport, name: r.name, partnerIds: r.partner_ids,
+      validFrom: r.valid_from, validTo: r.valid_to, details: r.details as PlanSession['details'],
+    })),
+  ]
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useSettings } from '../../lib/queries/settings'
+import { Kopf, Voll } from '../../ui/Voll'
 import { SettingsPanel } from './SettingsPanel'
 import { de } from '../../i18n/de'
 
@@ -19,17 +20,17 @@ function PeoplePanel() {
     await qc.invalidateQueries({ queryKey: ['admin'] })
   }
   return (
-    <section className="card">
+    <section className="karteikarte">
       <h2>{de.admin.people}</h2>
       {groups.data?.map((g) => (
         <div key={g.id}>
           <h3>{g.name}</h3>
-          <table style={{ width: '100%' }}><tbody>
+          <table><tbody>
             {g.group_members.map((m) => (
               <tr key={m.user_id}>
                 <td>{m.profiles?.display_name ?? m.user_id}</td>
                 <td className="muted">seit {m.joined_on}</td>
-                <td><button className="secondary" onClick={() => remove(g.id, m.user_id)}>{de.admin.removeMember}</button></td>
+                <td><button className="leise zart" onClick={() => remove(g.id, m.user_id)}>{de.admin.removeMember}</button></td>
               </tr>
             ))}
           </tbody></table>
@@ -50,13 +51,13 @@ function PostsPanel() {
     await qc.invalidateQueries()
   }
   return (
-    <section className="card">
+    <section className="karteikarte">
       <h2>{de.admin.posts}</h2>
-      <table style={{ width: '100%' }}><tbody>
+      <table><tbody>
         {posts.data?.map((p) => (
           <tr key={p.id}>
             <td>{p.taken_on}</td><td>{p.profiles?.display_name}</td><td className="muted">{p.caption}</td>
-            <td><button className="secondary" onClick={() => del(p)}>{de.admin.deletePost}</button></td>
+            <td><button className="leise zart" onClick={() => del(p)}>{de.admin.deletePost}</button></td>
           </tr>
         ))}
       </tbody></table>
@@ -86,14 +87,14 @@ function TemplatesPanel() {
     await qc.invalidateQueries()
   }
   return (
-    <section className="card">
+    <section className="karteikarte">
       <h2>{de.admin.templates}</h2>
       <ul>{templates.data?.map((t) => (
-        <li key={t.id}>{t.name} <button className="secondary" onClick={() => del(t.id)}>✕</button></li>
+        <li key={t.id}>{t.name} <button className="leise zart" onClick={() => del(t.id)}>✕</button></li>
       ))}</ul>
-      <input aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-      <textarea aria-label={de.admin.templateJson} placeholder={de.admin.templateJson} rows={3} value={json} onChange={(e) => setJson(e.target.value)} />
-      <p><button disabled={!name || !json} onClick={add}>{de.admin.addTemplate}</button> {err && <span className="error">{de.common.error}</span>}</p>
+      <input className="feld" aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
+      <textarea className="feld" aria-label={de.admin.templateJson} placeholder={de.admin.templateJson} rows={3} value={json} onChange={(e) => setJson(e.target.value)} />
+      <p style={{ marginTop: 10 }}><button className="leise" disabled={!name || !json} onClick={add}>{de.admin.addTemplate}</button> {err && <span className="error">{de.common.error}</span>}</p>
     </section>
   )
 }
@@ -106,7 +107,7 @@ function ErrorsPanel() {
     await qc.invalidateQueries({ queryKey: ['admin', 'errors'] })
   }
   return (
-    <section className="card">
+    <section className="karteikarte">
       <h2>{de.admin.errors}</h2>
       {errors.data?.length === 0 && <p className="muted">{de.admin.noErrors}</p>}
       {errors.data?.map((e) => (
@@ -115,7 +116,28 @@ function ErrorsPanel() {
           <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{e.url}{'\n'}{e.user_agent}{'\n'}{e.stack}</pre>
         </details>
       ))}
-      {!!errors.data?.length && <button className="secondary" onClick={clear}>{de.admin.clearErrors}</button>}
+      {!!errors.data?.length && <button className="leise zart" onClick={clear}>{de.admin.clearErrors}</button>}
+    </section>
+  )
+}
+
+/** Sätze ohne Namen; daraus lernt der Wortschatz in shared/training dazu */
+function SentencesPanel() {
+  const qc = useQueryClient()
+  const sentences = useAdminQuery('sentences', () => supabase.from('coach_sentences').select('id, sentence, on_date').order('id', { ascending: false }).limit(200))
+  async function del(id: number) {
+    await supabase.from('coach_sentences').delete().eq('id', id)
+    await qc.invalidateQueries({ queryKey: ['admin', 'sentences'] })
+  }
+  return (
+    <section className="karteikarte">
+      <h2>{de.admin.sentences}</h2>
+      {sentences.data?.length === 0 && <p className="muted">{de.admin.noSentences}</p>}
+      <table><tbody>
+        {sentences.data?.map((x) => (
+          <tr key={x.id}><td>{x.sentence}</td><td className="muted">{x.on_date}</td><td><button className="leise zart" aria-label={de.admin.deleteSentence} onClick={() => del(x.id)}>✕</button></td></tr>
+        ))}
+      </tbody></table>
     </section>
   )
 }
@@ -123,13 +145,14 @@ function ErrorsPanel() {
 export function AdminPage() {
   const settings = useSettings()
   return (
-    <main style={{ maxWidth: 1100, margin: '0 auto', padding: '1rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: '1rem', alignItems: 'start' }}>
-      <h1 style={{ gridColumn: '1 / -1' }}>{de.admin.title}</h1>
+    <Voll name={de.admin.title} ziel="/account">
+      <Kopf titel={de.admin.title} />
       {settings.data && <SettingsPanel settings={settings.data} />}
+      <SentencesPanel />
       <PeoplePanel />
       <PostsPanel />
       <TemplatesPanel />
       <ErrorsPanel />
-    </main>
+    </Voll>
   )
 }

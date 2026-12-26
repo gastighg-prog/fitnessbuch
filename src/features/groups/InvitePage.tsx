@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { joinGroup } from '../../lib/queries/groups'
+import { Figur } from '../../ui/Figur'
 import { de } from '../../i18n/de'
 
 export function InvitePage() {
@@ -26,8 +27,9 @@ export function InvitePage() {
   }, [token, navigate, qc])
 
   return (
-    <main className="page">
-      {error ? <p className="error" role="alert">{error}</p> : <p className="muted">{de.invite.joining}</p>}
+    <main className="phone mitte">
+      <Figur groesse={160} laune={error ? 'schlaf' : ''} />
+      {error ? <><p role="alert">{error}</p><button className="leise" onClick={() => void navigate('/', { replace: true })}>{de.invite.zurApp}</button></> : <p role="status">{de.invite.joining}</p>}
     </main>
   )
 }
