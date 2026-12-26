@@ -1,10 +1,13 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching'
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
+import { NavigationRoute, registerRoute } from 'workbox-routing'
 
 declare const self: ServiceWorkerGlobalScope
 
 cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
+// jede Unterseite ist dieselbe App, auch ohne Netz
+registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')))
 self.addEventListener('install', () => { void self.skipWaiting() })
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 

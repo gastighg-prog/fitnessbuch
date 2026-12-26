@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- nicht black-translucent: damit rechnet iOS die App um die Statusleiste zu kurz und lässt unten einen Streifen leer (bugs.webkit.org 313800) -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#101114" />
     <script>
       // Hell oder dunkel vor dem ersten Zeichnen, sonst blitzt es beim Start (Regeln: src/lib/thema.ts)

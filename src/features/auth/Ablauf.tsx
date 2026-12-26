@@ -98,7 +98,9 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   const stelle = useCallback(() => {
     const b = box.current, sec = abschnitt(davor.current ?? s)
     if (!b || !sec) return
-    const seite = davor.current ?? s, fuss = seite === 'konto' ? 0 : b.querySelector<HTMLElement>('.foot')!.offsetHeight + 26, unten = seite === 'konto' ? 34 : fuss + (seite === 'start' ? 34 : 22)
+    // vom Knopf aus messen: sein Abstand zum Rand enthält den Home-Balken des Handys
+    const seite = davor.current ?? s, knopf = b.querySelector<HTMLElement>('.foot')!, rand = b.clientHeight - knopf.offsetTop - knopf.offsetHeight
+    const unten = seite === 'konto' ? rand + 12 : rand + knopf.offsetHeight + (seite === 'start' ? 38 : 26)
     sec.style.bottom = `${unten}px`
     const kopf = b.querySelector<HTMLElement>('.head')!.offsetTop + 60, platz = b.clientHeight - unten - sec.offsetHeight - kopf - 18, mitte = kopf + platz / 2, bib = seite === 'fav' || seite === 'extra' || seite === 'days'
     const setze = (el: HTMLElement | null, groesse: number, max: number, zeig: boolean, rot: number) => {

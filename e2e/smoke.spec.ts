@@ -121,3 +121,79 @@ test('wischen: Bereiche, Tage und zurück aus den Einstellungen', async ({ page 
   await wisch(page, [40, 400], [330, 400])
   await expect(page).toHaveURL(/\/account\/einstellungen$/)
 })
+
+test('iPhone mit Home-Balken: der Knopf liegt nie auf der Frage, Ausgefülltes wird nicht gelb', async ({ page }) => {
+  fehlerFrei(page)
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Los geht’s' })).toBeVisible()
+  // unterste Kante der Frage, oberste Kante des Knopfs (ohne Knopf: Oberkante des Home-Balkens)
+  const luft = () => page.evaluate(() => {
+    const frage = document.querySelector('.schritt.on')!.getBoundingClientRect(), fuss = document.querySelector('.foot')!
+    return (fuss.classList.contains('gone') ? innerHeight - 34 : fuss.getBoundingClientRect().top) - frage.bottom
+  })
+  const pruef = async (name: string) => expect.poll(luft, name).toBeGreaterThanOrEqual(10)
+  await pruef('start'); await page.getByRole('button', { name: 'Los geht’s' }).click()
+  await pruef('name')
+
+  await cdp.send('DOM.enable'); await cdp.send('CSS.enable')
+  const { root } = await cdp.send('DOM.getDocument'), { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#aName' })
+  await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['autofill'] })
+  await expect.poll(() => page.locator('#aName').evaluate((e) => e.matches(':autofill'))).toBe(true)
+  // der Browser gibt seine Farbe mit !important vor; sichtbar bleibt unsere nur als Schatten darüber
+  const feld = await page.locator('#aName').evaluate((e) => ({ schatten: getComputedStyle(e).boxShadow, schrift: getComputedStyle(e).webkitTextFillColor, tinte: getComputedStyle(document.querySelector('.anm')!).color }))
+  expect(feld.schatten).toContain('inset'); expect(feld.schrift).toBe(feld.tinte)
+
+  await schritt(page).getByLabel('Dein Name').fill('Gabriel'); await weiter(page)
+  await pruef('bday'); await schritt(page).getByLabel('Tag').fill('14'); await schritt(page).getByLabel('Monat').fill('03'); await schritt(page).getByLabel('Jahr').fill('2008'); await weiter(page)
+  await pruef('ort'); await schritt(page).getByRole('button', { name: /^Calisthenics/ }).click(); await weiter(page)
+  await pruef('fav'); await schritt(page).getByRole('button', { name: 'Dips', exact: true }).click(); await weiter(page)
+  await pruef('extra'); await page.getByRole('button', { name: 'Ohne Extras weiter' }).click()
+  await pruef('days'); await schritt(page).getByRole('button', { name: heuteName }).click(); await weiter(page)
+  await pruef('konto'); await page.getByRole('button', { name: 'Weiter mit E-Mail' }).click()
+  await pruef('mail'); await schritt(page).getByLabel('E-Mail').fill('g@test.de'); await weiter(page)
+  await pruef('pass')
+})
+
+test('Coach: das Schreibfeld ist auf jedem iPhone zu sehen, auch über der Tastatur', async ({ page }) => {
+  fehlerFrei(page)
+  const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Maximilian' })
+  await lege({ training_prefs: [{ user_id: sitzung.user.id, data: {} }] })
+  await page.addInitScript((s) => localStorage.setItem('sb-localhost-auth-token', s), JSON.stringify(sitzung))
+  const cdp = await page.context().newCDPSession(page), feld = page.getByLabel('Nachricht an den Coach')
+  // Höhe der App und Safe-Area: 12 mini, 15 vom Home-Bildschirm mit altem und neuem Symbol, 17 Pro, SE
+  for (const [breite, hoehe, top, bottom] of [[375, 762, 50, 34], [393, 793, 59, 34], [393, 793, 0, 34], [402, 812, 62, 34], [375, 647, 0, 0]]) {
+    await page.setViewportSize({ width: breite, height: hoehe })
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom } })
+    await page.goto('/coach')
+    await feld.click({ trial: true }) // Seite ist hereingefahren
+    const unter = async () => { const r = (await feld.boundingBox())!; return r.y + r.height }
+    expect(await unter(), `${breite}×${hoehe}, oben ${top}`).toBeLessThanOrEqual(hoehe - bottom)
+    // so meldet iOS die Tastatur: nur der sichtbare Ausschnitt wird kleiner
+    const frei = hoehe - 335
+    await feld.click()
+    await page.evaluate((h) => { Object.defineProperty(visualViewport, 'height', { value: h, configurable: true }); visualViewport!.dispatchEvent(new Event('resize')) }, frei)
+    await page.waitForTimeout(600)
+    expect(await unter(), `${breite}×${hoehe}, oben ${top}, mit Tastatur`).toBeLessThanOrEqual(frei)
+    const kopf = await page.locator('.co-frage').evaluate((e) => e.getBoundingClientRect().bottom), wahl = (await page.locator('.co-wahl').boundingBox())!
+    expect(wahl.y, 'Antworten liegen nicht auf der Frage').toBeGreaterThanOrEqual(kopf)
+    if (hoehe > 762) continue
+    // mitten im Gespräch: die letzte Antwort des Coaches steht lesbar über der Tastatur
+    await feld.fill('Mein Knie tut weh'); await feld.press('Enter')
+    await expect(page.locator('.co-wahl').getByRole('button', { name: 'Es tut richtig weh' })).toBeVisible()
+    await page.waitForTimeout(900)
+    const sicht = await page.evaluate(() => { const l = document.querySelector('.co-log')!.getBoundingClientRect(), b = [...document.querySelectorAll('.bl')].at(-1)!.getBoundingClientRect(); return Math.min(b.bottom, l.bottom) - Math.max(b.top, l.top) - Math.min(b.height, 60) })
+    expect(sicht, `${breite}×${hoehe}: Antwort zu sehen`).toBeGreaterThanOrEqual(0)
+    expect(await unter()).toBeLessThanOrEqual(frei)
+  }
+})
+
+test('gebaute App: ohne Netz lässt sich auch eine Unterseite neu laden', async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: 'http://localhost:5191' }), p = await ctx.newPage()
+  await p.goto('/')
+  await p.evaluate(async () => { const a = (await navigator.serviceWorker.ready).active!; if (a.state !== 'activated') await new Promise((r) => a.addEventListener('statechange', r, { once: true })) })
+  await ctx.setOffline(true)
+  await p.goto('/plan')
+  await expect(p.getByRole('button', { name: 'Los geht’s' })).toBeVisible()
+})
