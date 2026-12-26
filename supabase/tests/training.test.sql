@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(29);
 
 -- A und B sind im selben Club (A hat ihn gegründet), C ist fremd
 insert into auth.users (id, email) values
@@ -65,6 +65,10 @@ select lives_ok($$ select public.delete_account() $$, 'account deleted');
 reset role;
 select is((select created_by from public.groups where id = '71000000-0000-0000-0000-000000000001'), '70000000-0000-0000-0000-00000000000b'::uuid, 'club handed over');
 select is((select count(*) from public.posts where user_id = '70000000-0000-0000-0000-00000000000a') + (select count(*) from public.profiles where id = '70000000-0000-0000-0000-00000000000a'), 0::bigint, 'own data gone');
+
+-- Schlüssel des Servers: niemand mit einem Konto kommt heran
+select ok(not has_table_privilege('authenticated', 'public.server_secrets', 'select'), 'secrets hidden');
+select ok(not has_table_privilege('authenticated', 'public.push_sent', 'insert'), 'push log closed');
 
 select * from finish();
 rollback;
