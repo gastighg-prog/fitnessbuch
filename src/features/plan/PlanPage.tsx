@@ -111,7 +111,7 @@ function Woche({ m }: { m: Meine }) {
           </div>
         )}
         {aktiv.t.t ? <Uebungsliste t={aktiv.t.t} onTechnik={(n) => zeigBlatt({ art: 'technik', name: n })} />
-          : <p className="rat2">{m.basis.length ? hinweis({ ...m.vorlieben, days: m.basis.map((t) => t.d), extra: m.basis.filter((t) => t.art === 'extra').map((t) => t.name) }, m.basis) : de.plan.leer}</p>}
+          : <p className="rat2">{m.vorlieben.ziel?.event ? de.ziel.hinweis : m.basis.length ? hinweis({ ...m.vorlieben, days: m.basis.map((t) => t.d), extra: m.basis.filter((t) => t.art === 'extra').map((t) => t.name) }, m.basis) : de.plan.leer}</p>}
         <section className="coach2">
           <button className="rundum" aria-label={de.coach.reden} onClick={() => void navigate('/coach')}><Figur groesse={216} /></button>
           <h2>{de.coach.passt} <em>{de.coach.geradeNicht}</em></h2><p>{de.coach.passtText}</p>

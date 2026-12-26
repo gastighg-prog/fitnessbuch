@@ -17,6 +17,7 @@ import { PlusMenue } from '../../ui/PlusMenue'
 import { toast } from '../../ui/toast'
 import { ladeEin } from '../groups/einladen'
 import { useClub } from '../groups/useClub'
+import { ZielKarte } from '../ziel/ZielKarte'
 import { PendingBanner } from './PendingBanner'
 import { ClubHeute } from './ClubHeute'
 import { Film, Rolle } from './Woche'
@@ -84,6 +85,7 @@ function Heute({ m }: { m: Meine }) {
         <Figur key={laune} groesse={84} laune={laune} />
       </div>
       {a && <button className="blase" onClick={() => void navigate('/coach', { state: { start: a.start } })}><span>{a.text}</span><Linie n="weiter" /></button>}
+      <ZielKarte m={m} />
       <InstallHint />
       <PendingBanner count={outbox.count} dropped={outbox.dropped} onDismiss={outbox.dismiss} />
 

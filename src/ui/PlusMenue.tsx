@@ -18,7 +18,7 @@ export function PlusMenue({ befehle }: { befehle: Kurzbefehl[] }) {
     <div className={`plusm${offen ? ' on' : ''}`} ref={box}>
       <button className="rund" aria-label={offen ? de.header.zu : de.header.neu} aria-haspopup="menu" aria-expanded={offen} onClick={() => setOffen(!offen)}><Linie n="plus" /></button>
       <div role="menu" aria-label={de.header.neu} inert={!offen}>
-        {befehle.map((b) => <button key={b.text} role="menuitem" onClick={() => { setOffen(false); b.tun() }}><Linie n={b.icon} />{b.text}</button>)}
+        {befehle.map((b, i) => <button key={b.text} role="menuitem" style={{ '--i': i } as React.CSSProperties} onClick={() => { setOffen(false); b.tun() }}><Linie n={b.icon} />{b.text}</button>)}
       </div>
     </div>
   )

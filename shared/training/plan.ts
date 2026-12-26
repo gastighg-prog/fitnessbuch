@@ -6,7 +6,7 @@ import type { Training } from './typen.ts'
 export interface Einheit extends Training { id?: string; mit: string[] }
 
 const SPORT: Record<string, Sport> = { Laufen: 'laufen', Schwimmen: 'schwimmen', Radfahren: 'rad' }
-const sportVon = (t: Training): Sport => (t.art === 'kraft' ? 'kraft' : SPORT[t.name] ?? 'sonstiges')
+const sportVon = (t: Training): Sport => (t.art === 'kraft' ? 'kraft' : SPORT[t.name] ?? SPORT[t.namen[0]] ?? 'sonstiges')
 
 /** Einheiten von früher haben keine Übungen; sie bekommen nur eine Zeit. */
 export function alsEinheit(s: PlanSession): Einheit {

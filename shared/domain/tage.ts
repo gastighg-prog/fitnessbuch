@@ -1,3 +1,4 @@
+import { fuerTag } from '../training/event.ts'
 import { alsEinheit, type Einheit } from '../training/plan.ts'
 import { pastWeekResults } from './group.ts'
 import { weekProgress } from './progress.ts'
@@ -42,7 +43,7 @@ export function wochentage(plans: PlanSession[], posts: Post[], jokers: Joker[],
     const vorbei = date < today && !post && stand !== 'joker'
     const am = vorbei ? addDays(date, 7) : date
     const s = vorbei ? plans.find((x) => x.userId === userId && gilt(x, am)) : slot?.session
-    return { d, date, stand, am, slot, post, t: s && alsEinheit(s) }
+    return { d, date, stand, am, slot, post, t: s && fuerTag(alsEinheit(s), am) }
   })
 }
 

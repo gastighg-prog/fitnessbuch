@@ -22,7 +22,7 @@ export function Einrichten({ nurPlan = false }: { nurPlan?: boolean }) {
   useTastatur(phone)
   const start = useMemo(() => { const a = ladeAntworten(); return { ...a, name: profile?.display_name ?? (a.name || (meta.full_name ?? meta.name ?? '').split(' ')[0]) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const fragen = useMemo(() => {
-    const beantwortet = !!start.mode && start.days.length > 0
+    const beantwortet = !!start.ziel && !!start.mode && start.days.length > 0
     return [...(profile?.display_name || (start.name && beantwortet) ? [] : ['name' as const]), ...(start.alt || nurPlan ? [] : ['bday' as const]), ...(beantwortet ? [] : ['plan' as const])]
   }, [start, profile, nurPlan])
   const uid = user!.id
@@ -58,8 +58,8 @@ function PlanNeu() {
   return (
     <Ablauf start={start} fragen={NUR_PLAN} fertigText={de.coach.uebernehmen} raus={raus} alterPlan={m!.basis}
       onFertig={async (a, plan) => {
-        const { mode, fav, extra, days, min, stufe } = alsVorlieben(a)
-        if (await planHandlung(qc, m!).immer(plan, { mode, fav, extra, days, min, stufe, sport: [...new Set([...m!.vorlieben.sport, ...a.ownX])] })) { toast(de.plan.saved); zu() }
+        const { mode, fav, extra, days, min, stufe, ziel, etappe } = alsVorlieben(a)
+        if (await planHandlung(qc, m!).immer(plan, { mode, fav, extra, days, min, stufe, ziel, etappe, sport: [...new Set([...m!.vorlieben.sport, ...a.ownX])] })) { toast(de.plan.saved); zu() }
       }} />
   )
 }

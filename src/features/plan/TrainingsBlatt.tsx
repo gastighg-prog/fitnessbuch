@@ -174,7 +174,7 @@ function Aendern({ m, handlung, start }: { m: Meine; handlung: PlanHandlung; sta
         {de.plan.weekdaysShort.map((x, i) => <button key={x} aria-label={de.plan.weekdays[i]} aria-pressed={t.d === i} disabled={!!m.tage[i].post && i !== t.d} onClick={() => aufTag(i)}>{x}</button>)}
       </div>
 
-      {t.eigen && kraft ? (
+      {t.wochen ? <><h3>{de.plan.zeit}</h3><p className="klar">{de.ziel.waechst}</p></> : t.eigen && kraft ? (
         <>
           <h3>{de.plan.zeit}</h3><p className="klar">{de.plan.zeitAusUebungen(dauerText(t.min))}</p>
           <button className="textk" onClick={() => { setOffen(null); aendere(mitZeit(t, Math.max(30, Math.min(180, t.zeit ?? 45)), v)); toast(de.plan.wiederAutomatisch) }}>{de.plan.automatisch}</button>

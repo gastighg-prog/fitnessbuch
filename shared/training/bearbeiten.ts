@@ -1,3 +1,4 @@
+import { mitDauer } from './event.ts'
 import { buildPlan, dauerText, EXTRAS, GRUPPE, saetze } from './planer.ts'
 import type { PlanWunsch, Training, Uebung } from './typen.ts'
 
@@ -30,12 +31,14 @@ export function neueUebung(name: string, m: string, v: PlanWunsch, anzahl = 3): 
   return { m, name, saetze: anzahl, wdh: m === 'eigen' ? '8–12' : saetze(name, m, false, v.stufe ?? 'etwas', true, 3)[1], g: GRUPPE[m] ?? 'eigen', tipp: '' }
 }
 
-const nurKraft = (v: PlanWunsch): PlanWunsch => ({ ...v, mode: v.mode === 'ohne' ? 'cali' : v.mode, extra: [] })
+const nurKraft = (v: PlanWunsch): PlanWunsch => ({ ...v, ziel: v.ziel?.art === 'kraft' ? v.ziel : undefined, mode: v.mode === 'ohne' ? 'cali' : v.mode, extra: [] })
 
 /** Gleiches Training, nur mit mehr oder weniger Zeit gerechnet. */
 export function mitZeit<T extends Training>(t: T, min: number, v: PlanWunsch): T {
+  // von Hand eingestellt wächst die Einheit nicht mehr von selbst
+  if (t.bau) return { ...mitDauer(t, min), wochen: undefined }
   if (t.art !== 'kraft') return { ...t, min, dauer: min, zeit: min, eigen: false, bloecke: t.bloecke.length ? [[{ ...t.bloecke[0][0], wdh: dauerText(min) }]] : [] }
-  const plan = buildPlan({ ...(v.mode === 'ohne' ? nurKraft(v) : v), min })
+  const plan = buildPlan({ ...(v.mode === 'ohne' || v.ziel?.art === 'event' ? nurKraft(v) : v), min })
   const n = plan.find((x) => x.d === t.d && x.name === t.name) ?? plan.find((x) => x.name === t.name) ?? buildPlan({ ...nurKraft(v), days: [t.d], min })[0]
   return { ...t, zeit: min, eigen: false, bloecke: n.bloecke, min: n.min, dauer: n.dauer, warm: n.warm, zahl: n.zahl }
 }

@@ -140,3 +140,23 @@
 .anm .holen strong{display:block;font-size:17px;line-height:1.3;letter-spacing:-.01em}
 .anm .holen svg{display:inline-block;vertical-align:-2px;margin-left:6px}
 .anm .holen small{display:block;font-size:14px;line-height:1.35;color:var(--soft)}
+/* Ziel und Event */
+.anm .ziele{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:9px;margin-top:18px}
+.anm .ziele button{display:flex;flex-direction:column;align-items:flex-start;min-height:142px;padding:16px;border-radius:24px;background:var(--field);text-align:left;box-shadow:0 1px 4px rgba(30,45,60,.1);transition:background .18s,color .18s,transform .16s var(--ease)}
+.anm .ziele svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}
+.anm .ziele strong{font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:14px}
+.anm .ziele small{font-size:13.5px;line-height:1.3;color:var(--soft);margin-top:3px}
+.anm .ziele [aria-pressed=true]{background:var(--btn);color:var(--on-btn)}
+.anm .ziele [aria-pressed=true] small{color:inherit;opacity:.75}
+.anm .ziele [aria-pressed=true] svg{animation:stups .4s var(--spring)}
+.anm .ziele button:active{transform:scale(.97)}
+.anm .eventwahl{display:grid;gap:12px;margin-top:16px}
+.anm .eventwahl [role=group]>span{display:block;font-size:14px;font-weight:600;color:var(--soft)}
+.anm .eventwahl .chips{margin-top:6px}
+.anm .eventwahl .chip small{margin-left:6px;font-size:13px;font-weight:600}
+.anm .eventwahl .chip:disabled{opacity:.45;box-shadow:none}
+.anm .eventwahl .sub{margin-top:0}
+.anm input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;font-variant-numeric:tabular-nums}
+.anm input[type=date]::-webkit-date-and-time-value{text-align:left}
+.dunkel .anm input[type=date]{color-scheme:dark}
+@media(max-height:700px){.anm .ziele button{min-height:112px;padding:13px}.anm .ziele svg{width:28px;height:28px}.anm .eventwahl{gap:8px;margin-top:10px}.anm .eventwahl .chip{min-height:40px;padding:0 13px}}

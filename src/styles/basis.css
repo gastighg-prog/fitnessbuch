@@ -3,7 +3,7 @@
   --ease: cubic-bezier(.23, 1, .32, 1); --spring: cubic-bezier(.34, 1.45, .5, 1);
   --brand: #ff6a2b; --on-brand: #14100d; --glut: #ee5414;
   --base: #fff; --shade: #e9ebee; --field: #f3f4f6; --line: #d8dbdf; --ink: #121314; --soft: #565b61; --btn: #121314; --on-btn: #fff; --glass: #ffffffc4;
-  --fehler: #b3261e;
+  --fehler: #b3261e; --gut: #17803f;
   --oben: env(safe-area-inset-top, 0px); --unten: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
 }

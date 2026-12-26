@@ -1,3 +1,5 @@
+import type { LocalDate } from '../domain/types.ts'
+
 /** Eine Übung im Training. g ist die Muskelgruppe ('' = Dehnen, Ausdauer), m die Bewegung. */
 export interface Uebung { name: string; saetze: number; wdh: string; g: string; m?: string; tipp?: string }
 
@@ -16,6 +18,12 @@ export interface Inhalt {
   bloecke: Uebung[][]
   /** Übungen von Hand geändert */
   eigen?: boolean
+  /** Einheit aus einem Event-Plan: daraus lassen sich die Schritte für jede Dauer neu bauen */
+  bau?: Bau
+  /** Dauer je Woche ab dem Montag `ab`; min gilt, wo nichts steht */
+  wochen?: { ab: LocalDate; min: number[] }
+  /** der große Tag, auf den dieser Plan hinläuft */
+  event?: { am: LocalDate; name: string }
 }
 
 /** Ein Training der Woche. d: 0 = Montag … 6 = Sonntag */
@@ -24,4 +32,27 @@ export interface Training extends Inhalt { d: number; name: string }
 export type Ort = 'studio' | 'cali' | 'beides' | 'ohne'
 export type Stufe = 'neu' | 'etwas' | 'viel'
 
-export interface PlanWunsch { mode: Ort; fav: string[]; extra: string[]; days: number[]; min: number; stufe?: Stufe }
+export type ZielArt = 'muskeln' | 'kraft' | 'fit' | 'event'
+export type EventArt = 'lauf5' | 'lauf10' | 'halb' | 'marathon' | 'tri' | 'tri70' | 'tri140' | 'hyrox' | 'hindernis' | 'sport' | 'eigen'
+export type Fokus = 'ausdauer' | 'kraft' | 'beides'
+export interface EventZiel {
+  art: EventArt
+  /** eigener Name wie "Berlin-Marathon"; leer = Name der Art */
+  name: string
+  am: LocalDate
+  /** ab wann der Plan auf das Event hinläuft */
+  seit: LocalDate
+  /** so viele Minuten am Stück gehen schon: damit fängt die lange Einheit an */
+  kann: number
+  /** Sportart bei 'sport' */
+  sport?: string
+  /** worum es bei 'eigen' geht */
+  fokus?: Fokus
+}
+export interface Ziel { art: ZielArt; event?: EventZiel }
+
+export type BauArt = 'lang' | 'locker' | 'intervall' | 'tempo' | 'radlang' | 'radtempo' | 'radlocker' | 'schwimm' | 'koppel' | 'zirkel' | 'spiel' | 'sprint' | 'kondition'
+/** gehen = Laufen und Gehen im Wechsel; cali = ohne Studiogeräte; nr = zweite Fassung in derselben Woche */
+export interface Bau { art: BauArt; gehen?: boolean; cali?: boolean; nr?: number; sport?: string; hindernis?: boolean }
+
+export interface PlanWunsch { mode: Ort; fav: string[]; extra: string[]; days: number[]; min: number; stufe?: Stufe; ziel?: Ziel }

@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMeine, type Meine } from '../../lib/meine'
 import { merkeProtokoll, useProtokolle, type Protokoll } from '../../lib/queries/protokoll'
-import { bewegt, istHalten, mitGewicht, vorgabe, type Satz } from '../../../shared/training/ablauf.ts'
+import { bewegt, istHalten, mitGewicht, pauseNach, vorgabe, type Satz } from '../../../shared/training/ablauf.ts'
 import { dauerText } from '../../../shared/training/planer.ts'
 import type { Einheit } from '../../../shared/training/plan.ts'
 import type { Uebung } from '../../../shared/training/typen.ts'
@@ -29,7 +29,6 @@ const zehner = Object.fromEntries(Array.from({ length: 31 }, (_, i) => [i * 10, 
 const KG: RadArt = { min: 0, max: 300, step: 2.5, px: 14, halb: 5, marken: zehner, name: de.training.gewicht, zahl: (v) => v, wort: () => '', text: (v) => `${kgText(v)} Kilo` }
 const SEK: RadArt = { min: 5, max: 300, step: 5, px: 20, marken: { 15: '15', 30: '30', 60: '60', 90: '90', 120: '120', 180: '180', 240: '240', 300: '300' }, name: de.training.sekunden, zahl: (v) => v, wort: () => '', text: (v) => `${v} ${de.training.sekunden}` }
 const WDH: RadArt = { min: 1, max: 50, px: 26, marken: { 1: '1', 5: '5', 8: '8', 12: '12', 15: '15', 20: '20', 25: '25', 30: '30', 40: '40', 50: '50' }, name: de.training.wiederholungen, zahl: (v) => v, wort: () => '', text: (v) => `${v} ${de.training.wiederholungen}` }
-const PAUSE = 75
 
 function Modus({ m, t }: { m: Meine; t: Einheit }) {
   const qc = useQueryClient(), navigate = useNavigate(), zu = useSchliessen(), protokolle = useProtokolle(m.uid)
@@ -58,7 +57,8 @@ function Modus({ m, t }: { m: Meine; t: Einheit }) {
 
   const weiter = (satz: Satz | null) => setze((l) => {
     const log = [...l.log.slice(0, l.i), satz], i = l.i + 1
-    return { ...l, log, i, pause: satz && l.l[i] ? { bis: Date.now() + PAUSE * 1000, ganz: PAUSE } : undefined }
+    const sek = satz ? pauseNach(l.l[l.i].z.wdh) : 0
+    return { ...l, log, i, pause: sek && l.l[i] ? { bis: Date.now() + sek * 1000, ganz: sek } : undefined }
   })
   return (
     <>
@@ -67,7 +67,7 @@ function Modus({ m, t }: { m: Meine; t: Einheit }) {
         {ende ? <Fertig saetze={saetze} minuten={minuten} onFoto={() => { speichereLauf(null); void navigate('/post', { replace: true }) }} />
           : lauf.pause ? <Pause key={lauf.i} lauf={lauf} setze={setze} />
             : schritt.z.g ? <Uebungssatz key={lauf.i} lauf={lauf} protokolle={protokolle.data ?? []} setze={setze} onFertig={weiter} />
-              : <Abschluss z={schritt.z} onFertig={() => weiter(null)} />}
+              : <Abschluss z={schritt.z} s={schritt.s} schritt={t.art === 'kraft' ? null : [lauf.i + 1, lauf.l.length]} onFertig={() => weiter(null)} />}
       </div>
     </>
   )
@@ -119,10 +119,12 @@ function Uebungssatz({ lauf, protokolle, setze, onFertig }: { lauf: Lauf; protok
   )
 }
 
-function Abschluss({ z, onFertig }: { z: Uebung; onFertig: () => void }) {
+/** Alles ohne Gewicht und Wiederholungen: Dehnen am Ende, oder die Schritte eines Laufs. */
+function Abschluss({ z, s, schritt, onFertig }: { z: Uebung; s: number; schritt: [number, number] | null; onFertig: () => void }) {
   return (
     <>
-      <h1>{z.name} <em>{de.training.zumAbschluss}</em></h1><p className="tm-tipp">{de.training.reichen(z.wdh)}</p>
+      <h1>{z.name} <em>{!schritt ? de.training.zumAbschluss : z.saetze > 1 ? de.training.runde(s, z.saetze) : schritt[1] > 1 ? de.training.schritt(...schritt) : ''}</em></h1>
+      {schritt ? <><p className="tm-dauer">{z.wdh}</p>{z.tipp && <p className="tm-tipp">{z.tipp}</p>}</> : <p className="tm-tipp">{de.training.reichen(z.wdh)}</p>}
       <div style={{ margin: 'auto' }}><Figur groesse={170} /></div>
       <button className="haupt" onClick={onFertig}>{de.training.erledigt}</button><div className="tm-klein" />
     </>
@@ -163,7 +165,7 @@ function Fertig({ saetze, minuten, onFoto }: { saetze: Satz[]; minuten: number; 
   useEffect(() => tempo(box.current, 1, 30), [])
   return (
     <>
-      <h1>{de.training.saetze(saetze.length)} <em>{de.training.geschafft}</em></h1>
+      <h1>{saetze.length ? de.training.saetze(saetze.length) : de.training.alles} <em>{de.training.geschafft}</em></h1>
       <p className="tm-tipp">{kg ? de.training.bewegt(kg.toLocaleString('de-DE'), dauerText(minuten)) : de.training.inZeit(dauerText(minuten))}</p>
       <div style={{ margin: 'auto' }} ref={box}><Figur groesse={210} laune="jubel" /></div>
       <p className="tm-tipp" style={{ textAlign: 'center', minHeight: 0 }}>{de.login.tagline}</p>

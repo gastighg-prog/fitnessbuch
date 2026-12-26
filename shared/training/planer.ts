@@ -1,10 +1,12 @@
-import type { Art, Ort, PlanWunsch, Stufe, Training, Uebung } from './typen.ts'
+import type { Art, Ort, PlanWunsch, Stufe, Training, Uebung, ZielArt } from './typen.ts'
 
 /* ---------- Wochenplan ----------
    Grundlage (recherchiert am 25.12.2026):
    - jede große Muskelgruppe mindestens zweimal pro Woche, etwa 10 Sätze, mindestens 4 (ACSM 2026, Iversen 2021)
    - Übungen im Wechsel: Drücken mit Ziehen, Beine mit Oberkörper oder Bauch. Spart Zeit, der Muskel erholt sich (Recommended Routine)
-   - große Übungen zuerst, kleine am Schluss; am Anfang 2 Sätze und höchstens 3 Krafttage; nie bis zum Umfallen */
+   - große Übungen zuerst, kleine am Schluss; am Anfang 2 Sätze und höchstens 3 Krafttage; nie bis zum Umfallen
+   - Ziel "stärker": die ersten beiden Übungen schwerer und mit längerer Pause, am Anfang noch nicht (erst die Technik)
+   - Ziel "fitter": etwa die Hälfte der Tage Ausdauer (WHO: 150 Minuten Ausdauer und zweimal Kraft pro Woche) */
 export const GRUPPE:Record<string,string>={h:'push',h2:'push',v:'push',d:'push',tri:'push',seit:'push',pv:'pull',ph:'pull',hin:'pull',arm:'pull',arm2:'pull',trag:'pull',knie:'beine',huefte:'beine',ein:'beine',po:'beine',beug:'beine',waden:'beine',core:'core',core2:'core'};
 export const AUSWAHL:Record<Ort,Record<string,string>>={
   studio:{'Bankdrücken':'h','Kniebeugen':'knie','Kreuzheben':'huefte','Klimmzüge':'pv','Schulterdrücken':'v','Latzug':'pv','Rudern':'ph','Beinpresse':'knie','Dips':'d','Bizepscurls':'arm'},
@@ -41,11 +43,11 @@ const MEHR:Record<Stufe,Partial<Umfang>[]>={
   viel:[{n:3},{n1:4},{paare:3},{einzeln:1},{einzeln:2},{pause1:1.75},{pause:1.75},{warm:10},{dehnen:5},{pause1:2.5},{dehnen:10},{ausdauer:10},{ausdauer:15},{ausdauer:20},{ausdauer:25},{ausdauer:30}]};
 export const stufeVon=({seit,monate,jahre}:{seit:string;monate:number;jahre:number}):Stufe=>seit==='neu'||seit==='monate'&&monate<3?'neu':seit==='jahre'&&jahre>1?'viel':'etwas';
 export const dauerText=(m:number)=>[m>59&&Math.floor(m/60)+' Std.',m%60&&m%60+' Min.'].filter(Boolean).join(' ');
-function umfang(min:number,stufe:Stufe,ausdauer:number){
-  let u:Umfang={paare:2,einzeln:0,n:2,n1:0,pause:1.25,pause1:0,warm:5,dehnen:0,ausdauer};
+function umfang(min:number,stufe:Stufe,ausdauer:number,schwer:boolean){
+  let u:Umfang={paare:2,einzeln:0,n:2,n1:0,pause:1.25,pause1:schwer?2.5:0,warm:5,dehnen:0,ausdauer};
   const fertig=(u:Umfang)=>({...u,n1:Math.max(u.n,u.n1),pause1:Math.max(u.pause,u.pause1)});
   const dauer=(v:Umfang)=>{const u=fertig(v);return u.warm+u.dehnen+u.ausdauer+u.n1*2*(.7+u.pause1)+1+(u.paare-1)*(u.n*2*(.7+u.pause)+1)+u.einzeln*(u.n*(.7+u.pause)+1)};
-  for(const m of MEHR[stufe])if(dauer({...u,...m})<=min+1)u={...u,...m};
+  for(const m of MEHR[stufe]){const v={...u,...m,pause1:Math.max(u.pause1,m.pause1??0)};if(dauer(v)<=min+1)u=v}
   return{...fertig(u),dauer:dauer(u)};
 }
 const HOECHSTENS={neu:3,etwas:4,viel:6};
@@ -76,9 +78,10 @@ function verteile(items:Teil[],tage:number[]):[Teil2[]|null,number]{
   lauf(items.map((x,nr)=>({...x,nr,mus:x.namen.flatMap(n=>MUSKELN[n]||[])})),[],0);
   return[best,wert];
 }
-export function saetze(x:string,m:string,haupt:boolean,stufe:Stufe,cali:boolean,n:number):[number,string]{
+export function saetze(x:string,m:string,haupt:boolean,stufe:Stufe,cali:boolean,n:number,ziel?:ZielArt):[number,string]{
   if(HALTEN.includes(x))return[n,stufe==='neu'?'20 Sek.':'30 Sek.'];
   if(['waden','arm','arm2','tri','seit','hin','core2','beug','po'].includes(m))return[n,'10–15'];
+  if(ziel==='kraft'&&haupt&&stufe!=='neu')return[n,stufe==='viel'?'3–5':'5–8'];
   if(stufe==='viel'&&haupt)return[n,'5–8'];
   if(cali&&stufe!=='neu'&&/Klimmzüge|Dips|Pistol|Pike|Nordic/.test(x))return[n,'5–8'];
   if(/Negative/.test(x))return[n,'3–5'];
@@ -86,9 +89,10 @@ export function saetze(x:string,m:string,haupt:boolean,stufe:Stufe,cali:boolean,
 }
 interface Platz{m:string;x:string|null;oder?:string}
 interface Roh extends Teil2{d:number;min:number;plaetze?:Platz[][]}
-export function buildPlan({mode,fav,extra,days,min,stufe='etwas'}:PlanWunsch):Training[]{
-  const tage=[...days].sort((a,b)=>a-b),n=tage.length,e=extra.length,ohne=mode==='ohne',u=umfang(min,stufe,n===1&&e?10:0),nr={neu:0,etwas:1,viel:2}[stufe];
-  let locker=n===7?1:0,x=ohne?n-locker:e===0||n===1?0:Math.min(e,n<4?1:2),s=n-locker-x;
+export function buildPlan({mode,fav,extra,days,min,stufe='etwas',ziel}:PlanWunsch):Training[]{
+  const fit=ziel?.art==='fit'&&days.length>1;if(fit&&!extra.length)extra=['Laufen','Radfahren'];
+  const tage=[...days].sort((a,b)=>a-b),n=tage.length,e=extra.length,ohne=mode==='ohne',u=umfang(min,stufe,n===1&&e?10:0,ziel?.art==='kraft'&&stufe!=='neu'),nr={neu:0,etwas:1,viel:2}[stufe];
+  let locker=n===7?1:0,x=ohne?n-locker:e===0||n===1?0:fit?Math.floor(n/2):Math.min(e,n<4?1:2),s=n-locker-x;
   if(s>HOECHSTENS[stufe]){let rest=s-HOECHSTENS[stufe];s-=rest;if(e){x++;rest--}locker+=rest}
   const items:Teil[]=[];
   for(let i=0;i<x;i++){const n2=e<=x?[extra[i%e]]:extra.filter((_,k)=>k%x===i);items.push({name:n2.join(' oder '),namen:n2,art:'extra'})}
@@ -119,7 +123,7 @@ export function buildPlan({mode,fav,extra,days,min,stufe='etwas'}:PlanWunsch):Tr
   return plan.map((t):Training=>{
     const kopf={d:t.d,name:t.name,namen:t.namen,art:t.art};
     if(t.art!=='kraft')return{...kopf,min:Math.round(t.min/5)*5,dauer:t.min,bloecke:[[{name:t.art==='extra'?'Locker anfangen, dann steigern':'Spazieren oder dehnen',saetze:1,wdh:t.min+' Min.',g:'',tipp:''}]]};
-    const bloecke:Uebung[][]=t.plaetze!.map((b,i)=>b.map(z=>{const x=z.x!,[a,w]=saetze(x,z.m,i===0,stufe,mode!=='studio',i?u.n:u.n1);return{m:z.m,name:z.oder?x+' oder '+z.oder:x,saetze:a,wdh:w,g:GRUPPE[z.m],tipp:stufe==='neu'&&x in oft?LEICHTER[x]||'':''}}));
+    const bloecke:Uebung[][]=t.plaetze!.map((b,i)=>b.map(z=>{const x=z.x!,[a,w]=saetze(x,z.m,i===0,stufe,mode!=='studio',i?u.n:u.n1,ziel?.art);return{m:z.m,name:z.oder?x+' oder '+z.oder:x,saetze:a,wdh:w,g:GRUPPE[z.m],tipp:stufe==='neu'&&x in oft?LEICHTER[x]||'':''}}));
     const zahl=bloecke.flat().length,block=(name:string,m:number)=>{if(m)bloecke.push([{name,saetze:1,wdh:m+' Min.',g:'',tipp:''}])};
     block(n===1&&e?extra.join(' oder '):'Locker laufen oder Rad fahren',u.ausdauer);block('Dehnen',u.dehnen);
     return{...kopf,min:Math.round(u.dauer/5)*5,dauer:u.dauer,warm:u.warm,zahl,bloecke};

@@ -15,6 +15,8 @@ export interface Vorlieben extends PlanWunsch {
   coachPush: boolean
   erinnern: boolean
   stempel: boolean
+  /** Etappe des Event-Plans, für die der jetzige Plan gemacht ist */
+  etappe?: number
   /** Sätze, die der Coach nicht versteht, ohne Namen merken */
   lernen: boolean
 }

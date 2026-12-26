@@ -38,6 +38,7 @@ const LINIEN = {
   kalender: <><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></>,
   buch: <path d="M12 6.5C10 5 7.5 4.5 4.5 4.5v13c3 0 5.5.5 7.5 2 2-1.5 4.5-2 7.5-2v-13c-3 0-5.5.5-7.5 2zM12 6.5v13" />,
   stift: <path d="M5 19l.9-3.8L15.7 5.4a1.8 1.8 0 0 1 2.6 0l.3.3a1.8 1.8 0 0 1 0 2.6L8.8 18.1z" />,
+  fahne: <path d="M6.5 20.5V4M6.5 5h12l-3 4 3 4h-12" />,
   teilen: <path d="M12 15V4M8 7.5 12 3.5l4 4M6 12.5v6A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5v-6" />,
 } as const
 export type LinieName = keyof typeof LINIEN
