@@ -56,7 +56,7 @@
 .anm #start{text-align:center}
 .anm #start h2 em{font-size:52px}
 .anm label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin:18px 0 6px}
-.anm input{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--line);background:var(--field);padding:0 18px;font-size:18px;font-weight:600;outline:none;transition:border-color .15s}
+.anm input{font-family:inherit;width:100%;height:54px;border-radius:16px;border:1.5px solid var(--line);background:var(--field);padding:0 18px;font-size:18px;font-weight:600;outline:none;transition:border-color .15s}
 .anm input:focus{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .anm input::placeholder{color:color-mix(in srgb,var(--soft) 80%,transparent);font-weight:500}
 .anm .date{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:10px}
