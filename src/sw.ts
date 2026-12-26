@@ -13,7 +13,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 
 self.addEventListener('push', (event) => {
   const data = (() => { try { return event.data?.json() } catch { return null } })() ?? { title: 'Proof', body: event.data?.text() ?? '' }
-  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: data.url ?? '/' } }))
+  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: '/icons/proof-192.png', badge: '/icons/zeichen-96.png', data: { url: data.url ?? '/' } }))
 })
 
 self.addEventListener('notificationclick', (event) => {

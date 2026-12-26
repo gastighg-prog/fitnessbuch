@@ -13,6 +13,7 @@ Design: `docs/superpowers/specs/2026-12-14-fitness-foto-app-design.md` · Baupla
 | `supabase/migrations/` | Datenbank, Zugriffsregeln (RLS), Foto-Speicher, Joker-Limit. |
 | `supabase/functions/` | Edge Function `mitteilungen`: neues Foto, Stempel, Anstupsen, Erinnerung am Trainingstag (die Datenbank weckt sie stündlich). Den Schlüssel für Web-Push erzeugt sie beim ersten Aufruf selbst. `passwort-link`: Einmal-Link für ein neues Passwort, nur für Admins. |
 | `shared/training/` | Plan-Rechner für Kraft (`planer.ts`) und Events (`event.ts`: Etappen bis zum Tag X, lange Einheiten wachsen höchstens 10 % pro Woche), Übungen mit Bewegung, Wortschatz des Coachs. Läuft ganz auf dem Gerät. |
+| `scripts/logo.mjs` | Zeichnet das Logo und legt alle App-Symbole in `public/` ab. |
 | `e2e/` | Durchklick-Tests im echten Browser gegen einen kleinen Nachbau von Supabase (`fake-supabase.mjs`), ohne Docker. |
 
 ## Lokal entwickeln

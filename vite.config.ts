@@ -29,8 +29,10 @@ export default defineConfig(({ mode }) => {
           background_color: '#101114',
           theme_color: '#101114',
           icons: [
-            { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+            { src: '/icons/proof-192.png', sizes: '192x192', type: 'image/png' },
+            { src: '/icons/proof-512.png', sizes: '512x512', type: 'image/png' },
+            // mit Rand für Handys, die Symbole rund ausschneiden
+            { src: '/icons/proof-rund-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
       }),
