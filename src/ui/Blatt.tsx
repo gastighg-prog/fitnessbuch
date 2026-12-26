@@ -15,7 +15,7 @@ export function Blatt({ offen, onZu, children, titel, hoch }: { offen: boolean; 
     if (!offen) { setAn(false); const t = setTimeout(() => setDa(false), 330); return () => clearTimeout(t) }
     setDa(true)
     const vorher = document.activeElement as HTMLElement | null
-    const f = requestAnimationFrame(() => { setAn(true); bogen.current?.focus({ preventScroll: true }) })
+    const f = requestAnimationFrame(() => { setAn(true); if (!bogen.current?.contains(document.activeElement)) bogen.current?.focus({ preventScroll: true }) })
     return () => { cancelAnimationFrame(f); if (vorher?.isConnected) vorher.focus({ preventScroll: true }) }
   }, [offen])
   useEffect(() => {

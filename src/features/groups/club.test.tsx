@@ -120,6 +120,10 @@ test('a new club gets its crest and is shown right away', async () => {
   m.groups.mockReturnValue({ data: [group('g', 'Laufrunde'), group('h', 'Kraftraum')] })
   show('/gruppen/neu')
   await userEvent.type(screen.getByLabelText(de.club.name), 'Kraftraum')
+  // die Seite fährt noch herein, darf den Fokus aber nicht an sich reißen
+  await new Promise((r) => requestAnimationFrame(r))
+  expect(screen.getByLabelText(de.club.name)).toHaveValue('Kraftraum')
+  expect(screen.getByLabelText(de.club.name)).toHaveFocus()
   await userEvent.click(screen.getByRole('button', { name: de.club.found }))
   expect(m.create).toHaveBeenCalledWith('Kraftraum')
   expect(m.update).toHaveBeenCalledWith({ id: 'h', name: 'Kraftraum', crestColor: 'blau', crestIcon: 'blitz' })

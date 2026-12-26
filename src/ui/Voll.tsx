@@ -30,7 +30,7 @@ export function Voll({ id, name, ziel, klasse = 'seitlich einf', seite, wisch = 
     setTimeout(zurueck, ruhig() || !el.current ? 0 : 280)
   }, [zurueck])
   useEffect(() => {
-    const f = requestAnimationFrame(() => { setAn(true); el.current?.focus({ preventScroll: true }) })
+    const f = requestAnimationFrame(() => { setAn(true); if (!el.current?.contains(document.activeElement)) el.current?.focus({ preventScroll: true }) }) // wer schon tippt, behält den Fokus
     return () => cancelAnimationFrame(f)
   }, [])
   useEffect(() => meldeSeite(el.current!, wisch ? zurueck : null), [wisch, zurueck])
