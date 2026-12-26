@@ -55,12 +55,19 @@ function Chat({ m }: { m: Meine }) {
   const stand = useSyncExternalStore(g.abo, g.stand)
   useEffect(() => { g.start(start); return () => g.ende() }, [g, start])
 
-  // neue Nachrichten ins Bild; eine Übungskarte von oben an
-  useLayoutEffect(() => {
+  // neue Nachrichten ins Bild, auch wenn die Tastatur Platz wegnimmt; eine Übungskarte von oben an
+  const insBild = () => {
     const l = log.current!, letzte = l.querySelector<HTMLElement>('.uk:last-of-type')
     const oben = letzte && !letzte.nextElementSibling ? letzte.offsetTop - l.offsetTop - 10 : l.scrollHeight
     l.scrollTo?.({ top: oben, behavior: ruhig() ? 'auto' : 'smooth' })
-  }, [stand])
+  }
+  useLayoutEffect(insBild, [stand])
+  useEffect(() => {
+    if (typeof ResizeObserver !== 'function') return
+    const beob = new ResizeObserver(insBild)
+    beob.observe(log.current!)
+    return () => beob.disconnect()
+  }, [])
 
   function senden(e: FormEvent) {
     e.preventDefault()
