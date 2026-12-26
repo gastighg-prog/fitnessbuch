@@ -28,4 +28,5 @@ console.log('nudge 2 ->', await call(a.c, 'mitteilungen', { art: 'anstupsen', to
 console.log('nudge self ->', await call(a.c, 'mitteilungen', { art: 'anstupsen', toUserId: a.id }))
 const { data: post } = await a.c.from('posts').insert({ id: crypto.randomUUID(), client_id: crypto.randomUUID(), user_id: a.id, taken_on: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date()), back_path: 'x' }).select().single()
 console.log('notify own ->', await call(a.c, 'mitteilungen', { art: 'foto', postId: post.id }))
+console.log('passwort-link ohne Admin (403) ->', await call(a.c, 'passwort-link', { userId: b.id }))
 console.log('notify foreign ->', await call(b.c, 'mitteilungen', { art: 'foto', postId: post.id }))

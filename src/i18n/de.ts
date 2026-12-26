@@ -22,10 +22,17 @@ export const de = {
     doneHint: 'Dieses Fenster schließt sich gleich. Falls nicht, schließ es oben links.',
     doneFailed: 'Die Anmeldung hat nicht geklappt. Schließ dieses Fenster und versuch es noch einmal oder nimm E-Mail.',
     continueWith: (provider: string) => `Weiter mit ${provider}`,
-    wrongPassword: 'E-Mail oder Passwort stimmt nicht.',
-    exists: 'Mit dieser E-Mail gibt es schon ein Konto. Gib dein Passwort ein, dann melden wir dich an.',
+    fehler: {
+      invalid_credentials: 'E-Mail oder Passwort stimmt nicht.',
+      user_already_exists: 'Mit dieser E-Mail gibt es schon ein Konto. Gib dein Passwort ein. Oder geh zurück und nimm Google, wenn du dich damit angemeldet hast.',
+      weak_password: 'Dieses Passwort ist zu leicht zu erraten. Nimm ein längeres.',
+      email_address_invalid: 'Diese E-Mail-Adresse funktioniert nicht. Schau noch einmal nach.',
+      over_request_rate_limit: 'Zu viele Versuche. Warte ein paar Minuten.',
+    },
+    abgebrochen: 'Die Anmeldung wurde nicht fertig. Versuch es noch einmal oder nimm E-Mail.',
+    nurImBrowser: 'Google klappt in der iPhone-App noch nicht. Nimm „Weiter mit E-Mail“. Läuft dein Konto über Google, kann dir der Admin einen Link für ein Passwort schicken.',
     confirmNeeded: 'Konto erstellt. Bestätige noch deine E-Mail-Adresse, dann kannst du dich anmelden.',
-    forgot: 'Passwort vergessen? Frag den Admin.',
+    forgot: 'Passwort vergessen? Der Admin kann dir einen Link für ein neues schicken.',
   },
   anmeldung: {
     hey: 'Oh, hey!', heyText: 'Ein paar kurze Fragen, dann steht dein Trainingsplan.', los: 'Los geht’s', oderDrehen: 'Oder dreh die Scheibe',
@@ -47,6 +54,18 @@ export const de = {
     typ: { wochenende: 'ein Wochenendwunder.', taeglich: 'nicht zu bremsen.', wasser: 'eine Wasserratte.', ausdauer: 'ein Dauerbrenner.', vielseitig: 'ein Multitalent.', cali: 'eine Naturgewalt.', studio: 'ein Kraftpaket.' },
     oeffnen: 'Proof öffnen', spaeter: 'Später',
   },
+  holen: {
+    zuerst: 'Hol dir zuerst', aufsHandy: 'Proof aufs Handy.',
+    teilen: 'Tipp auf „Teilen“', teilenUnter: 'Nicht zu sehen? Dann erst auf die drei Punkte.',
+    wahl: 'Wähl „Zum Home-Bildschirm“', wahlUnter: 'Wisch in der Liste etwas nach unten.',
+    oeffne: 'Öffne Proof über das neue Symbol', oeffneUnter: 'Dort meldest du dich an und bekommst Mitteilungen.', oeffneMitEinladung: 'Nach dem Anmelden fügst du dort deine Einladung ein.',
+    kopieren: 'Einladung kopieren', kopiert: 'Einladung ist kopiert',
+  },
+  passwort: {
+    titel: 'Neues Passwort', fertig: 'Dein Passwort ist gespeichert.', anmelden: (mail: string) => `Damit meldest du dich ab jetzt an${mail && `, zusammen mit ${mail}`}.`, symbol: 'Auf dem iPhone öffnest du Proof am besten über das Symbol auf dem Home-Bildschirm.',
+    abgelaufen: 'Dieser Link ist abgelaufen oder wurde schon benutzt. Frag nach einem neuen.',
+    neu: 'Neues Passwort', teilen: (name: string) => `Hey ${name}, hier legst du dein neues Passwort für Proof fest. Der Link gilt eine Stunde.`, kopiert: 'Link kopiert. Er gilt eine Stunde.', fehler: 'Der Link ließ sich nicht erstellen. Versuch es später noch einmal.',
+  },
   profile: { dein: 'Dein Name' },
   invite: {
     joining: 'Du trittst dem Club bei …',
@@ -55,6 +74,7 @@ export const de = {
     shareText: 'Trainier mit mir auf Proof!',
     copied: 'Link kopiert. Schick ihn deinen Freunden.',
     zurApp: 'Zur App',
+    habe: 'Ich habe eine Einladung', einfuegen: 'Einladung einfügen', einfuegenText: 'Kopier den Link, den du bekommen hast, und füg ihn hier ein.', link: 'Link', beitreten: 'Beitreten', keinLink: 'Das ist kein Einladungslink von Proof.',
   },
   groups: {
     title: 'Clubs',
@@ -207,7 +227,7 @@ export const de = {
   joker: { nimm: 'Joker nehmen', nimmZurueck: 'Joker zurücknehmen', gesetzt: 'Joker gesetzt. Deine Serie bleibt.', zurueck: 'Joker ist zurück.', limitReached: 'Diesen Monat hast du keine Joker mehr.' },
   push: {
     installTitle: 'Hol dir Proof auf den Home-Bildschirm',
-    installSteps: 'Tippe unten in Safari auf „Teilen“ (□↑) und dann auf „Zum Home-Bildschirm“. Öffne die App danach über das neue Symbol. Nur so bekommst du Mitteilungen.',
+    installSteps: 'Tipp auf „Teilen“ (□↑) und dann auf „Zum Home-Bildschirm“. Fehlt „Teilen“, tipp zuerst auf die drei Punkte. Öffne die App danach über das neue Symbol. Nur so bekommst du Mitteilungen.',
     aus: 'Mitteilungen sind aus', ausText: 'Schalt sie an, dann erfährst du, wenn Freunde trainiert haben oder dich anstupsen.', enable: 'Einschalten', fehler: 'Das hat nicht geklappt. Versuch es später noch einmal.',
     denied: 'Mitteilungen sind in den Einstellungen deines Handys blockiert.', unsupported: 'Dieses Gerät oder dieser Browser kann keine Mitteilungen anzeigen.',
     posts: 'Neue Fotos im Club', postsUnter: 'Wenn jemand trainiert hat', stempel: 'Stempel auf deinen Fotos', stempelUnter: 'Wenn dich jemand feiert', erinnern: 'Erinnerung ans Training', erinnernUnter: 'An deinen Trainingstagen',

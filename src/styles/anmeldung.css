@@ -133,3 +133,10 @@
 @media(max-height:700px){.anm #ort h2 em{display:inline;font-size:34px}.anm .auf .regler{margin-top:6px}.anm #ort label{margin-top:12px}.anm .orte{gap:5px;margin-top:12px}.anm .orte button{min-height:46px;padding:4px 18px}.anm .orte small{display:none}}
 @media(prefers-reduced-motion:reduce){.anm .schritt>*,.anm .schritt.pre>*{transform:none}}
 .anm input::-ms-reveal{display:none}
+/* Zuerst auf den Home-Bildschirm */
+.anm .holen{list-style:none;margin:18px 0 0;padding:6px 0;background:var(--field);border-radius:22px}
+.anm .holen li{display:flex;align-items:flex-start;gap:14px;padding:11px 18px}
+.anm .holen i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--base);display:grid;place-items:center;font:700 14px/1 "Plus Jakarta Sans Variable",sans-serif}
+.anm .holen strong{display:block;font-size:17px;line-height:1.3;letter-spacing:-.01em}
+.anm .holen svg{display:inline-block;vertical-align:-2px;margin-left:6px}
+.anm .holen small{display:block;font-size:14px;line-height:1.35;color:var(--soft)}

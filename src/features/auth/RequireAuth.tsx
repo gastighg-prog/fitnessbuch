@@ -8,7 +8,8 @@ import { Einrichten } from './Einrichten'
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, profile, loading, refreshProfile } = useSession()
   const location = useLocation()
-  if (!loading && !user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // Google und Apple hängen den Grund an die Adresse, wenn jemand dort abbricht
+  if (!loading && !user) return <Navigate to="/login" replace state={{ from: location.pathname, abbruch: /[?&#]error=/.test(location.search + location.hash) }} />
   // ohne Profil weiß niemand, ob das Konto neu ist: erst laden, dann fragen
   if (loading || !profile) {
     return (

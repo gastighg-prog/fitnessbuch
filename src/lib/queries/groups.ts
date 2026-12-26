@@ -10,9 +10,9 @@ export function inviteUrl(origin: string, token: string): string {
   return `${origin}/einladung/${token}`
 }
 
-export async function shareLink(url: string, nav: Navigator = navigator): Promise<'shared' | 'copied'> {
+export async function shareLink(url: string, nav: Navigator = navigator, text: string = de.invite.shareText): Promise<'shared' | 'copied'> {
   if (typeof nav.share === 'function') {
-    await nav.share({ title: de.appName, text: de.invite.shareText, url })
+    await nav.share({ title: de.appName, text, url })
     return 'shared'
   }
   await nav.clipboard.writeText(url)

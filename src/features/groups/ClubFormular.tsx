@@ -5,6 +5,7 @@ import { useSession } from '../auth/useSession'
 import { Kopf, useSchliessen, Voll } from '../../ui/Voll'
 import { toast } from '../../ui/toast'
 import { Crest, CREST_COLORS, CREST_ICONS, type CrestColor, type CrestIcon } from './Crest'
+import { EinladungEinfuegen } from './EinladungEinfuegen'
 import { useClub, waehleClub } from './useClub'
 import { de } from '../../i18n/de'
 
@@ -53,6 +54,7 @@ export function Formular({ club }: { club?: Group }) {
         ))}
       </fieldset>
       <button type="submit" className="haupt" style={{ marginTop: 28 }} disabled={!name.trim() || busy}>{club ? de.common.save : de.club.found}</button>
+      {!club && <p style={{ textAlign: 'center', marginTop: 10 }}><EinladungEinfuegen /></p>}
     </form>
   )
 }

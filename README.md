@@ -11,7 +11,7 @@ Design: `docs/superpowers/specs/2026-12-14-fitness-foto-app-design.md` · Baupla
 | `shared/domain/` | Alle Regeln (Wochen in Berliner Zeit, Status jeder Einheit, Ausweichtermin, Serie, Joker, Planversionen). Reines TypeScript, von App und Server genutzt. |
 | `src/` | React-App (Vite). `features/` je Bereich, `lib/` Supabase, Kamera, Bildverkleinerung, Offline-Warteschlange. |
 | `supabase/migrations/` | Datenbank, Zugriffsregeln (RLS), Foto-Speicher, Joker-Limit. |
-| `supabase/functions/` | Edge Function `mitteilungen`: neues Foto, Stempel, Anstupsen, Erinnerung am Trainingstag (die Datenbank weckt sie stündlich). Den Schlüssel für Web-Push erzeugt sie beim ersten Aufruf selbst. |
+| `supabase/functions/` | Edge Function `mitteilungen`: neues Foto, Stempel, Anstupsen, Erinnerung am Trainingstag (die Datenbank weckt sie stündlich). Den Schlüssel für Web-Push erzeugt sie beim ersten Aufruf selbst. `passwort-link`: Einmal-Link für ein neues Passwort, nur für Admins. |
 | `shared/training/` | Plan-Rechner, Übungen mit Bewegung, Wortschatz des Coachs. Läuft ganz auf dem Gerät. |
 | `e2e/` | Durchklick-Tests im echten Browser gegen einen kleinen Nachbau von Supabase (`fake-supabase.mjs`), ohne Docker. |
 
@@ -45,9 +45,10 @@ npm run check:functions  # Edge Functions gegen lokales Supabase (SERVICE_ROLE_K
    npx supabase link --project-ref <projekt-id>
    npx supabase db push
    npx supabase functions deploy mitteilungen --no-verify-jwt
+   npx supabase functions deploy passwort-link --no-verify-jwt
    ```
 2. **Login einstellen**: Im Supabase-Dashboard unter *Authentication → Sign In / Providers → Email* den Schalter **„Confirm email“ ausschalten** und die minimale Passwortlänge auf 8 setzen. Es werden dann keine Mails verschickt. Unter *Authentication → URL Configuration* die Vercel-Adresse als Site URL eintragen.
-   Passwort vergessen? Im SQL-Editor neu setzen:
+   Passwort vergessen? In der App unter *Account → Einstellungen → Admin-Bereich → Personen und Gruppen* auf **„Neues Passwort“** tippen und den Link verschicken (gilt eine Stunde, nur einmal). Das hilft auch Leuten, die bisher nur Google benutzen. Wer in keinem Club ist, bekommt es über den SQL-Editor:
    ```sql
    update auth.users set encrypted_password = crypt('NeuesPasswort123', gen_salt('bf')) where email = '<mail>';
    ```

@@ -24,6 +24,7 @@ const ProfilSeite = lazy(() => einst().then((m) => ({ default: m.ProfilSeite }))
 const MitteilungenSeite = lazy(() => einst().then((m) => ({ default: m.MitteilungenSeite })))
 const DatenschutzSeite = lazy(() => einst().then((m) => ({ default: m.DatenschutzSeite })))
 const AussehenSeite = lazy(() => import('./features/settings/Aussehen').then((m) => ({ default: m.AussehenSeite })))
+const PasswortPage = lazy(() => import('./features/auth/PasswortPage').then((m) => ({ default: m.PasswortPage })))
 const PlanNeuSeite = lazy(() => import('./features/auth/Einrichten').then((m) => ({ default: m.PlanNeuSeite })))
 
 /** Konten von früher ohne Plan beantworten beim ersten Mal die Fragen zum Training. */
@@ -38,6 +39,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/auth/fertig" element={<AuthDonePage />} />
+        <Route path="/passwort" element={<PasswortPage />} />
         <Route path="/einladung/:token" element={<RequireAuth><InvitePage /></RequireAuth>} />
         <Route element={<RequireAuth><Drinnen /></RequireAuth>}>
           {/* Die vier Bereiche liegen immer im Rahmen */}

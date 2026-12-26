@@ -3,29 +3,37 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAppleAn } from '../../lib/anbieter'
 import { isStandalone } from '../../lib/platform'
+import { gemerkterNutzer } from '../../lib/sitzung'
 import { ToastEbene } from '../../ui/toast'
 import { useTastatur } from '../../ui/tastatur'
 import { Ablauf, type Konto } from './Ablauf'
 import { ladeAntworten } from './antworten'
+import { errorText } from './fehler'
+import { isIosBrowser } from '../push/InstallHint'
 import { useSession } from './useSession'
 import { de } from '../../i18n/de'
 
-function errorText(err: { code?: string; message?: string }): string {
-  if (err.code === 'invalid_credentials') return de.login.wrongPassword
-  if (err.code === 'user_already_exists') return de.login.exists
-  return err.message ? `${de.common.error} (${err.message})` : de.common.error
-}
-
 const FRAGEN: ('name' | 'bday' | 'plan')[] = ['name', 'bday', 'plan']
+
+/** Wartet, bis das Fenster mit Google oder Apple wieder zu ist. Nicht jedes Handy meldet das, spätestens das nächste Tippen verrät es. */
+const wiederDa = () => new Promise<void>((fertig) => {
+  const ab = new AbortController(), da = () => { if (document.visibilityState !== 'visible') return; ab.abort(); setTimeout(fertig, 1500) }
+  for (const e of ['focus', 'pageshow', 'pointerdown']) window.addEventListener(e, da, { signal: ab.signal })
+  document.addEventListener('visibilitychange', da, { signal: ab.signal })
+})
 
 /** Neue Leute beantworten erst ein paar Fragen und legen dann das Konto an; alle anderen tippen oben auf Anmelden. */
 export function LoginPage() {
   const { user } = useSession(), location = useLocation(), phone = useRef<HTMLDivElement>(null), apple = useAppleAn()
-  const from = (location.state as { from?: string } | null)?.from ?? '/'
+  const { from = '/', abbruch = false } = (location.state ?? {}) as { from?: string; abbruch?: boolean }
   useTastatur(phone)
 
   const konto = useMemo<Konto>(() => ({
     apple,
+    fehler: abbruch ? de.login.abgebrochen : undefined,
+    // Browser und Home-Bildschirm teilen sich auf dem iPhone keine Anmeldung: erst installieren, dann anmelden
+    holen: isIosBrowser(navigator.userAgent, isStandalone()),
+    einladung: from.startsWith('/einladung/') ? window.location.origin + from : undefined,
     async mitAnbieter(provider) {
       if (isStandalone()) {
         // Auf dem iPhone würde eine normale Weiterleitung die Home-Bildschirm-App verlassen.
@@ -33,9 +41,11 @@ export function LoginPage() {
         const popup = window.open('', '_blank')
         const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + '/auth/fertig', skipBrowserRedirect: true } })
         if (error || !data?.url) { popup?.close(); return errorText(error ?? {}) }
-        if (popup) popup.location.href = data.url
-        else window.location.href = data.url
-        return null
+        if (!popup) { window.location.href = data.url; return null }
+        popup.location.href = data.url
+        await wiederDa()
+        if (gemerkterNutzer()) return null
+        return isIosBrowser(navigator.userAgent, false) ? de.login.nurImBrowser : de.login.abgebrochen
       }
       const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + from } })
       return error ? errorText(error) : null
@@ -49,7 +59,7 @@ export function LoginPage() {
       if (error) return { text: errorText(error), gibtEs: error.code === 'user_already_exists' }
       return data.session ? null : { text: de.login.confirmNeeded }
     },
-  }), [from, apple])
+  }), [from, apple, abbruch])
 
   if (user) return <Navigate to={from} replace />
   return (
