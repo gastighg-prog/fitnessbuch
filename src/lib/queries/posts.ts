@@ -26,7 +26,7 @@ export async function sendPost(p: PendingPost): Promise<SendResult> {
     throw error
   }
   // Mitteilung an die Gruppe; ein Fehler hier darf den Post nicht aufhalten
-  await supabase.functions.invoke('notify-post', { body: { postId: p.clientId } }).catch(() => {})
+  await supabase.functions.invoke('mitteilungen', { body: { art: 'foto', postId: p.clientId } }).catch(() => {})
   return 'ok'
 }
 

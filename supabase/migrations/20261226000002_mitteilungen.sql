@@ -23,7 +23,7 @@ insert into public.server_secrets (key, value) values ('cron', encode(extensions
 -- Jede volle Stunde; die Funktion schickt nur um 16 Uhr Berliner Zeit etwas, so stimmt es auch nach der Zeitumstellung
 select cron.schedule('proof-erinnern', '0 * * * *', $$
   select net.http_post(
-    url := 'https://yauelzearqbhcvfzxrbx.supabase.co/functions/v1/erinnern',
+    url := 'https://yauelzearqbhcvfzxrbx.supabase.co/functions/v1/mitteilungen',
     headers := jsonb_build_object('content-type', 'application/json', 'x-cron', (select value from public.server_secrets where key = 'cron')),
     body := '{}'::jsonb
   )

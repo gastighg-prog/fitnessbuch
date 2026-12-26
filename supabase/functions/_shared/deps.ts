@@ -28,7 +28,7 @@ export async function richteMitteilungenEin(): Promise<void> {
   }
   const { publicKey, privateKey } = JSON.parse(paar!) as { publicKey: string; privateKey: string }
   await admin.from('app_settings').upsert({ key: 'vapid_public_key', value: publicKey })
-  webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'https://fitnesapp-sigma.vercel.app', publicKey, privateKey)
+  webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'https://fitnesapp-ivory.vercel.app', publicKey, privateKey)
 }
 let bereit: Promise<void> | null = null
 const eingerichtet = () => (bereit ??= richteMitteilungenEin().catch((e) => { bereit = null; throw e }))

@@ -19,7 +19,8 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const existing = all.find((c) => 'focus' in c)
-    if (existing) { await (existing as WindowClient).focus(); return }
+    // offene App: hinspringen ohne neu zu laden (Rahmen.tsx hört zu)
+    if (existing) { await (existing as WindowClient).focus(); existing.postMessage({ geh: url }); return }
     await self.clients.openWindow(url)
   })())
 })

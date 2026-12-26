@@ -7,3 +7,4 @@ supabase/functions/.env
 supabase/functions/.local-ca.pem
 test-results
 playwright-report
+dist-functions

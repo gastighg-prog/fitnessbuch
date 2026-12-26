@@ -3,7 +3,7 @@ import { anlass } from '../../../shared/domain/anlass.ts'
 import { weekSlots } from '../../../shared/domain/status.ts'
 import { wochentage } from '../../../shared/domain/tage.ts'
 import { weekStart } from '../../../shared/domain/week.ts'
-import { de } from '../../../src/i18n/de.ts'
+import { coachSerie, coachVerpasst, stempelSatz, wartetHeute } from '../../../src/i18n/mitteilungen.ts'
 
 export type Woche = { plans: PlanSession[]; posts: Post[]; jokers: Joker[] }
 export interface Schalter { erinnern?: boolean; coachPush?: boolean; stempel?: boolean; sonder?: { bis: LocalDate } | null }
@@ -65,7 +65,7 @@ export async function handleStamp(d: Deps, caller: string, postId: string): Prom
   if (!post || !kind || post.userId === caller) return { status: 403, body: 'no stamp' }
   if ((await d.prefs(post.userId)).stempel === false) return { status: 200, body: 'off' }
   if (!(await d.once(post.userId, `stempel:${postId}:${caller}`))) return { status: 200, body: 'already sent' }
-  await d.sendPush(post.userId, TITLE, de.stempel.satz[kind](await d.displayName(caller)), 'andere')
+  await d.sendPush(post.userId, TITLE, stempelSatz[kind](await d.displayName(caller)), 'andere')
   return { status: 200, body: 'ok' }
 }
 
@@ -78,8 +78,8 @@ export async function handleRemind(d: Deps, today: LocalDate, hour: number): Pro
       const [p, w] = await Promise.all([d.prefs(u), d.weekActivity(u, weekStart(today))])
       const tage = wochentage(w.plans, w.posts, w.jokers, u, today), jetzt = tage.find((t) => t.date === today)!
       const a = p.coachPush === false ? null : anlass(tage, today, !!p.sonder && p.sonder.bis >= today)
-      const text = a ? (a.art === 'verpasst' ? de.coach.verpasst(a.n) : de.coach.serieReisst)
-        : p.erinnern !== false && jetzt.stand === 'offen' && jetzt.t ? `${jetzt.t.name} wartet heute auf dein Foto.` : null
+      const text = a ? (a.art === 'verpasst' ? coachVerpasst(a.n) : coachSerie)
+        : p.erinnern !== false && jetzt.stand === 'offen' && jetzt.t ? wartetHeute(jetzt.t.name) : null
       if (!text || !(await d.once(u, `tag:${today}`))) continue
       await d.sendPush(u, a ? 'Dein Coach' : TITLE, text, 'andere', a ? '/coach' : '/')
       n++

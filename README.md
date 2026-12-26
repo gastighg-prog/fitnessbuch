@@ -11,8 +11,9 @@ Design: `docs/superpowers/specs/2026-12-14-fitness-foto-app-design.md` · Baupla
 | `shared/domain/` | Alle Regeln (Wochen in Berliner Zeit, Status jeder Einheit, Ausweichtermin, Serie, Joker, Planversionen). Reines TypeScript, von App und Server genutzt. |
 | `src/` | React-App (Vite). `features/` je Bereich, `lib/` Supabase, Kamera, Bildverkleinerung, Offline-Warteschlange. |
 | `supabase/migrations/` | Datenbank, Zugriffsregeln (RLS), Foto-Speicher, Joker-Limit. |
-| `supabase/functions/` | Edge Functions `nudge` (Anstupsen) und `notify-post` (Mitteilung nach Post). |
-| `e2e/` | Durchklick-Test mit zwei Personen im echten Browser. |
+| `supabase/functions/` | Edge Function `mitteilungen`: neues Foto, Stempel, Anstupsen, Erinnerung am Trainingstag (die Datenbank weckt sie stündlich). Den Schlüssel für Web-Push erzeugt sie beim ersten Aufruf selbst. |
+| `shared/training/` | Plan-Rechner, Übungen mit Bewegung, Wortschatz des Coachs. Läuft ganz auf dem Gerät. |
+| `e2e/` | Durchklick-Tests im echten Browser gegen einen kleinen Nachbau von Supabase (`fake-supabase.mjs`), ohne Docker. |
 
 ## Lokal entwickeln
 
@@ -22,9 +23,7 @@ Voraussetzungen: Node 22, Docker.
 npm install
 npx supabase start                 # lokale Datenbank, Login, Speicher
 cp .env.example .env.local         # ANON_KEY aus `npx supabase status` eintragen
-npx web-push generate-vapid-keys   # Schlüssel für Push
-# VITE_VAPID_PUBLIC_KEY in .env.local, VAPID_* in supabase/functions/.env
-npx supabase functions serve --env-file supabase/functions/.env
+npx supabase functions serve
 npm run dev                        # http://localhost:5173
 ```
 
@@ -34,7 +33,7 @@ npm run dev                        # http://localhost:5173
 ```bash
 npm test               # Regeln und Oberfläche (Vitest)
 npm run test:db        # Zugriffsregeln der Datenbank (pgTAP)
-npm run e2e            # Durchklick-Test (braucht laufendes Supabase und Chrome)
+npm run e2e            # Durchklick-Tests (braucht nur Chrome; anderer Browser über CHROME_PATH)
 npm run check:functions  # Edge Functions gegen lokales Supabase (SERVICE_ROLE_KEY, ANON_KEY als Umgebungsvariablen)
 ```
 
@@ -45,9 +44,7 @@ npm run check:functions  # Edge Functions gegen lokales Supabase (SERVICE_ROLE_K
    npx supabase login
    npx supabase link --project-ref <projekt-id>
    npx supabase db push
-   npx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:<deine-mail>
-   npx supabase functions deploy nudge
-   npx supabase functions deploy notify-post
+   npx supabase functions deploy mitteilungen --no-verify-jwt
    ```
 2. **Login einstellen**: Im Supabase-Dashboard unter *Authentication → Sign In / Providers → Email* den Schalter **„Confirm email“ ausschalten** und die minimale Passwortlänge auf 8 setzen. Es werden dann keine Mails verschickt. Unter *Authentication → URL Configuration* die Vercel-Adresse als Site URL eintragen.
    Passwort vergessen? Im SQL-Editor neu setzen:
@@ -63,7 +60,7 @@ npm run check:functions  # Edge Functions gegen lokales Supabase (SERVICE_ROLE_K
    1. developer.apple.com → *Certificates, IDs & Profiles → Identifiers*: eine App ID mit „Sign in with Apple“ anlegen, dann eine *Services ID* (z. B. `app.fitnessbuch.web`) mit „Sign in with Apple“. Bei *Configure*: Domain `<projekt-ref>.supabase.co`, Return URL `https://<projekt-ref>.supabase.co/auth/v1/callback`.
    2. *Keys*: neuen Schlüssel mit „Sign in with Apple“ anlegen, die `.p8`-Datei herunterladen, Key ID und Team ID notieren.
    3. In Supabase unter *Authentication → Sign In / Providers → Apple*: Services ID als Client ID eintragen, das Secret mit dem Generator auf der Supabase-Doku-Seite „Login with Apple“ aus Team ID, Key ID und `.p8` erzeugen, aktivieren, speichern. Das Secret läuft nach 6 Monaten ab und muss dann neu erzeugt werden.
-3. **Vercel**: Repository importieren, Framework „Vite“, Umgebungsvariablen `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` setzen, deployen.
+3. **Vercel**: Repository importieren, Framework „Vite“, Umgebungsvariablen `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` setzen, deployen.
 4. **Admin werden**: Einmal in der App anmelden, dann im Supabase-SQL-Editor:
    ```sql
    update profiles set is_admin = true where id = (select id from auth.users where email = '<deine-mail>');

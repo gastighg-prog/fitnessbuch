@@ -35,7 +35,7 @@ test('successful post notifies group mates, failures there are ignored', async (
   insert.mockResolvedValue({ error: null })
   invoke.mockRejectedValueOnce(new Error('push down'))
   expect(await sendPost(p)).toBe('ok')
-  expect(invoke).toHaveBeenCalledWith('notify-post', { body: { postId: 'c1' } })
+  expect(invoke).toHaveBeenCalledWith('mitteilungen', { body: { art: 'foto', postId: 'c1' } })
 })
 
 test('rule violations from the server are permanent', async () => {

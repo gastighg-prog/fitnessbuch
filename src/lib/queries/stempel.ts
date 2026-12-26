@@ -30,6 +30,6 @@ export function useStemple(uid: string) {
       : da ? await t.update({ kind }).match({ post_id: postId, user_id: uid })
         : await t.insert({ post_id: postId, user_id: uid, kind })
     if (error) { await qc.invalidateQueries({ queryKey: ['stempel'] }); throw error }
-    if (kind && !da) void supabase.functions.invoke('notify-post', { body: { postId, stamp: true } }).catch(() => {})
+    if (kind && !da) void supabase.functions.invoke('mitteilungen', { body: { art: 'stempel', postId } }).catch(() => {})
   }
 }

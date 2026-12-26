@@ -1,3 +1,5 @@
+import { coachSerie, coachVerpasst, stempelSatz } from './mitteilungen.ts'
+
 /** Alle Texte der App. Nur die Sätze des Coachs stehen in features/coach/gespraech.ts, weil sie am Ablauf hängen. */
 export const de = {
   appName: 'Proof',
@@ -84,7 +86,7 @@ export const de = {
   },
   stempel: {
     stark: 'STARK', respekt: 'RESPEKT', maschine: 'MASCHINE', wahl: 'Stempel aufdrücken', vonDir: 'von dir',
-    satz: { stark: (n: string) => `${n} findet dein Foto stark.`, respekt: (n: string) => `${n} findet, dein Foto verdient Respekt.`, maschine: (n: string) => `${n} nennt dich eine Maschine.` },
+    satz: stempelSatz,
   },
   foto: { titel: 'Foto', deins: 'Dein Foto', ansehen: 'Foto ansehen', schliessen: 'Foto schließen', tauschen: 'Selfie groß zeigen' },
   events: {
@@ -140,7 +142,7 @@ export const de = {
     titel: 'Coach', schliessen: 'Coach schließen', reden: 'Mit dem Coach reden', fragen: 'Coach fragen', hey: (name: string) => `Hey ${name || 'du'},`, wasIstLos: 'was ist los?', unter: 'Ich passe deinen Plan an.',
     feld: 'Schreib, was los ist', feldName: 'Nachricht an den Coach', senden: 'Senden', uebernehmen: 'So übernehmen', weitere: (n: number) => `und ${n} weitere`,
     passt: 'Passt der Plan', geradeNicht: 'gerade nicht?', passtText: 'Keine Lust, Muskelkater, Gerät belegt: Schreib einfach, was los ist.',
-    verpasst: (n: number) => `${n === 2 ? 'Zwei' : n} Trainings verpasst. Alles gut bei dir?`, serieReisst: 'Heute musst du ran, sonst reißt deine Serie.',
+    verpasst: coachVerpasst, serieReisst: coachSerie,
   },
   post: {
     title: 'Training posten',

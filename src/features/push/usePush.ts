@@ -63,7 +63,7 @@ export function usePush(userId: string | undefined) {
 }
 
 export async function nudge(toUserId: string): Promise<'ok' | 'already' | 'error'> {
-  const { error } = await supabase.functions.invoke('nudge', { body: { toUserId } })
+  const { error } = await supabase.functions.invoke('mitteilungen', { body: { art: 'anstupsen', toUserId } })
   if (!error) return 'ok'
   const status = (error as { context?: { status?: number } }).context?.status
   return status === 429 ? 'already' : 'error'

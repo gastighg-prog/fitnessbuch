@@ -44,6 +44,13 @@ export function Rahmen() {
   geh.current = navigate
   useEffect(() => starteWischen(phone.current!, (b) => void geh.current(BEREICHE.find((x) => x.id === b)!.pfad)), [])
 
+  // angetippte Mitteilung, während die App offen ist
+  useEffect(() => {
+    const f = (e: MessageEvent) => { const ziel = (e.data as { geh?: unknown } | null)?.geh; if (typeof ziel === 'string' && /^\/(?!\/)/.test(ziel)) void geh.current(ziel) }
+    navigator.serviceWorker?.addEventListener('message', f)
+    return () => navigator.serviceWorker?.removeEventListener('message', f)
+  }, [])
+
   // Uhrzeit oben: hell auf Bildern, sonst auf dunklem Streifen
   const kopf = useCallback(() => {
     const el = phone.current?.querySelector<HTMLElement>('.view.on'), bild = el?.querySelector<HTMLElement>('[data-bild]')
