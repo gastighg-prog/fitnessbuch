@@ -8,12 +8,14 @@ vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signInWithPassword, s
 
 const { apple } = vi.hoisted(() => ({ apple: { an: true } }))
 vi.mock('../../lib/anbieter', () => ({ useAppleAn: () => apple.an }))
+import { SITZUNG } from '../../lib/sitzung'
 import { LEER, ladeAntworten, merkeAntworten } from './antworten'
 import { LoginPage } from './LoginPage'
 
 beforeEach(() => { for (const f of [signInWithPassword, signUp, signInWithOAuth]) f.mockReset(); localStorage.clear() })
 
-const renderPage = () => zeige(<LoginPage />, { pfad: '/login', profil: null, sitzung: { user: null } })
+const renderPage = (state?: object) => zeige(<LoginPage />, { pfad: state ? { pathname: '/login', state } : '/login', profil: null, sitzung: { user: null } })
+const FERTIG = { ...LEER, name: 'Mia', mode: 'studio' as const, fav: ['Bankdrücken'], days: [0, 2], alt: true }
 const knopf = (name: string) => screen.getByRole('button', { name })
 const weiter = () => userEvent.click(knopf(de.common.next))
 /** Nur der sichtbare Schritt zählt; die anderen sind inert */
@@ -29,9 +31,9 @@ async function mitMail(email: string, passwort: string) {
   await weiter()
   await userEvent.type(document.querySelector<HTMLInputElement>('#aPass')!, passwort)
 }
-/** alle Fragen schon beantwortet, bis zum Konto durchtippen */
+/** alle Fragen beantworten, bis zum Konto */
 async function zumKonto() {
-  merkeAntworten({ ...LEER, name: 'Mia', mode: 'studio', fav: ['Bankdrücken'], days: [0, 2], alt: true })
+  merkeAntworten({ ...FERTIG, alt: false })
   renderPage()
   await userEvent.click(knopf(de.anmeldung.los)); await weiter()
   fireEvent.change(schritt().getByLabelText(de.anmeldung.tag), { target: { value: '14' } })
@@ -73,7 +75,7 @@ test('existing email switches to signing in with the same password field', async
   signInWithPassword.mockResolvedValue({ error: null })
   await zumKonto(); await mitMail('g@test.de', 'langgenug')
   await userEvent.click(knopf(de.login.register))
-  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.exists)
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.fehler.user_already_exists)
   await userEvent.click(knopf(de.login.signIn))
   expect(signInWithPassword).toHaveBeenCalledWith({ email: 'g@test.de', password: 'langgenug' })
 })
@@ -89,7 +91,7 @@ test('wrong password and unknown errors show a clear message', async () => {
   signInWithPassword.mockResolvedValueOnce({ error: { code: 'invalid_credentials', message: 'Invalid login credentials' } }).mockResolvedValueOnce({ error: { code: 'unexpected_failure', message: 'Database is asleep' } })
   await zurAnmeldung(); await mitMail('g@test.de', 'falsch123')
   await userEvent.click(knopf(de.login.signIn))
-  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.wrongPassword)
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.fehler.invalid_credentials)
   await userEvent.click(knopf(de.login.signIn))
   expect(await screen.findByRole('alert')).toHaveTextContent('Database is asleep')
 })
@@ -124,6 +126,53 @@ test('eye button shows the password', async () => {
   expect(feld).toHaveAttribute('type', 'text')
 })
 
+test('questions already answered: continues at the account, going back works without the birth date', async () => {
+  merkeAntworten(FERTIG)
+  renderPage()
+  expect(schritt().getByRole('button', { name: de.login.withEmail })).toBeInTheDocument()
+  for (let i = 0; i < 5; i++) await userEvent.click(knopf(de.common.back))
+  await weiter()
+  expect(schritt().getByRole('button', { name: /^Fitnessstudio/ })).toBeInTheDocument()
+})
+
+test('cancelled at Google: says so and stays at the sign-in choice', async () => {
+  renderPage({ from: '/', abbruch: true })
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.abgebrochen)
+  expect(schritt().getByRole('button', { name: de.login.continueWith('Google') })).toBeInTheDocument()
+})
+
+test('no network and weak password are explained in German', async () => {
+  signUp.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch' }, data: {} }).mockResolvedValueOnce({ error: { code: 'weak_password', message: 'Password is known' }, data: {} })
+  merkeAntworten(FERTIG); renderPage(); await mitMail('g@test.de', 'langgenug')
+  await userEvent.click(knopf(de.login.register))
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.common.offline)
+  await userEvent.click(knopf(de.login.register))
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.fehler.weak_password)
+})
+
+test('email already taken: going back and using another one registers again', async () => {
+  signUp.mockResolvedValueOnce({ error: { code: 'user_already_exists', message: 'x' }, data: {} }).mockResolvedValueOnce({ error: null, data: { session: {} } })
+  merkeAntworten(FERTIG); renderPage(); await mitMail('g@test.de', 'langgenug')
+  await userEvent.click(knopf(de.login.register))
+  expect(knopf(de.login.signIn)).toBeInTheDocument()
+  await userEvent.click(knopf(de.common.back)); await weiter()
+  await userEvent.click(knopf(de.login.register))
+  expect(signUp).toHaveBeenCalledTimes(2)
+})
+
+test('iPhone browser: first shows how to install, keeps the invite', async () => {
+  const ua = vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) Safari/604.1')
+  renderPage({ from: '/einladung/abc' })
+  expect(schritt().getByText(de.holen.wahl)).toBeInTheDocument()
+  const user = userEvent.setup()
+  await user.click(knopf(de.holen.kopieren))
+  expect(await navigator.clipboard.readText()).toBe(window.location.origin + '/einladung/abc')
+  expect(knopf(de.holen.kopiert)).toBeInTheDocument()
+  await user.click(knopf(de.anmeldung.spaeter))
+  expect(knopf(de.anmeldung.los)).toBeInTheDocument()
+  ua.mockRestore()
+})
+
 test('in the home-screen app the provider sign-in opens in a window inside the app', async () => {
   const popup = { location: { href: '' } }
   const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window)
@@ -134,6 +183,14 @@ test('in the home-screen app the provider sign-in opens in a window inside the a
   expect(open).toHaveBeenCalled()
   expect(signInWithOAuth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: window.location.origin + '/auth/fertig', skipBrowserRedirect: true } })
   expect(popup.location.href).toBe('https://auth.example/authorize')
+  // Fenster zu, aber niemand angemeldet: das sagt die App; mit Anmeldung bleibt sie still
+  fireEvent.focus(window)
+  expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent(de.login.abgebrochen)
+  await userEvent.click(screen.getByRole('button', { name: /Weiter mit Google$/ }))
+  localStorage.setItem(SITZUNG, JSON.stringify({ refresh_token: 'r', user: { id: 'u' } }))
+  fireEvent.focus(window)
+  await new Promise((r) => setTimeout(r, 1700))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   Object.defineProperty(window.navigator, 'standalone', { value: undefined, configurable: true })
   open.mockRestore()
 })

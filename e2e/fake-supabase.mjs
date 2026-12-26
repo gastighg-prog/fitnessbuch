@@ -130,6 +130,8 @@ createServer(async (req, res) => {
       if (!k || (!refresh_token && k.password !== password)) return antwort(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' })
       return antwort(200, sitzung(k))
     }
+    if (pfad === '/auth/v1/verify') { const k = [...konten.values()].find((x) => x.link && x.link === json().token_hash); if (!k) return antwort(403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' }); delete k.link; return antwort(200, sitzung(k)) }
+    if (pfad === '/auth/v1/user' && req.method === 'PUT') { const k = [...konten.values()].find((x) => x.id === u); if (!k) return antwort(401, {}); k.password = json().password; return antwort(200, nutzer(k)) }
     if (pfad === '/auth/v1/user') { const k = [...konten.values()].find((x) => x.id === u); return k ? antwort(200, nutzer(k)) : antwort(401, {}) }
     if (pfad === '/auth/v1/settings') return antwort(200, { external: { google: true, email: true, apple: false } })
     if (pfad === '/auth/v1/logout') return antwort(204)
@@ -149,6 +151,7 @@ createServer(async (req, res) => {
       dateien.set(p, inhalt)
       return antwort(200, { Key: `photos/${p}`, Id: id() })
     }
+    if (pfad === '/functions/v1/passwort-link') { if (!db.profiles.find((p) => p.id === u)?.is_admin) return antwort(403, { error: 'forbidden' }); const k = [...konten.values()].find((x) => x.id === json().userId); k.link = id(); return antwort(200, { token: k.link }) }
     if (pfad.startsWith('/functions/v1/')) { aufrufe.push({ name: pfad.slice(14), von: u, ...json() }); return antwort(200, 'ok', 'text/plain') }
     antwort(404, { message: `${req.method} ${pfad} fehlt im Nachbau` })
   } catch (e) {

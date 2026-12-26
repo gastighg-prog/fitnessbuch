@@ -9,10 +9,16 @@ import { alsVorlieben, alterPruefen, merkeAntworten, planAus, type Antworten } f
 import { AppleIcon, EyeIcon, GoogleIcon } from './icons'
 import { de } from '../../i18n/de'
 
-type Seite = 'start' | 'name' | 'bday' | 'ort' | 'fav' | 'extra' | 'days' | 'konto' | 'mail' | 'pass' | 'fertig'
+type Seite = 'holen' | 'start' | 'name' | 'bday' | 'ort' | 'fav' | 'extra' | 'days' | 'konto' | 'mail' | 'pass' | 'fertig'
 export type Weg = 'apple' | 'google'
 export interface Konto {
   apple: boolean
+  /** zurück von Google oder Apple, ohne dass es geklappt hat */
+  fehler?: string
+  /** zuerst zeigen, wie die App auf den Home-Bildschirm kommt */
+  holen?: boolean
+  /** Einladungslink, der dabei nicht verloren gehen darf */
+  einladung?: string
   mitAnbieter: (weg: Weg) => Promise<string | null>
   /** Fehlertext oder null; bei "gibt es schon" wechselt der Ablauf zur Anmeldung */
   mitMail: (art: 'anmelden' | 'neu', email: string, passwort: string) => Promise<{ text: string; gibtEs?: boolean } | null>
@@ -56,13 +62,16 @@ function typVon(a: Antworten): string {
 /** Eine Frage pro Bildschirm, begleitet von der Hantelscheibe; am Ende steht der Wochenplan. */
 export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alterPlan }: Props) {
   const [a, setA] = useState(start), [bday, setBday] = useState(['', '', '']), [email, setEmail] = useState(''), [passwort, setPasswort] = useState(''), [zeigen, setZeigen] = useState(false)
-  const [login, setLogin] = useState(false), [fehler, setFehler] = useState(''), [busy, setBusy] = useState(false)
+  // Alle Fragen schon beantwortet, aber noch kein Konto: gleich dort weitermachen, statt von vorn zu fragen
+  const bekannt = !!konto && start.alt && !!start.name && !!start.mode && start.days.length > 0
+  const [login, setLogin] = useState(!!konto?.fehler && !bekannt), [fehler, setFehler] = useState(konto?.fehler ?? ''), [busy, setBusy] = useState(false), [kopiert, setKopiert] = useState(false)
   const ohne = a.mode === 'ohne'
   const schritte = useMemo<Seite[]>(() => [
     ...(fragen.includes('name') ? ['name' as const] : []), ...(fragen.includes('bday') ? ['bday' as const] : []),
     ...(fragen.includes('plan') ? ['ort' as const, ...(ohne ? [] : ['fav' as const]), 'extra' as const, 'days' as const] : []), ...(konto ? ['konto' as const] : []),
   ], [fragen, ohne, konto])
-  const [s, setS] = useState<Seite>(konto ? 'start' : schritte[0] ?? 'fertig'), verlauf = useRef<Seite[]>([])
+  const [s, setS] = useState<Seite>(!konto ? schritte[0] ?? 'fertig' : bekannt || konto.fehler ? 'konto' : konto.holen ? 'holen' : 'start')
+  const verlauf = useRef<Seite[]>(bekannt ? ['start', ...schritte.slice(0, -1)] : konto?.fehler ? ['start'] : []), nurLogin = useRef(login)
   const box = useRef<HTMLDivElement>(null), scheibe = useRef<HTMLDivElement>(null), nummer = useRef<HTMLDivElement>(null), dreh = useRef({ ang: -8, vel: 300 }), davor = useRef<Seite | null>(null)
   const alter = alterPruefen(bday), jung = s === 'bday' && alter === 'jung'
   const v = useMemo(() => alsVorlieben(a), [a]), plan = useMemo(() => (s === 'fertig' ? planAus(v, alterPlan) : []), [s, v, alterPlan])
@@ -70,7 +79,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   useEffect(() => { if (konto) merkeAntworten(a) }, [a, konto])
 
   const bereit: Record<Seite, boolean> = {
-    start: true, name: !!a.name.trim(), bday: alter === 'ok', ort: !!a.mode, fav: a.fav.length > 0, extra: !ohne || a.extra.length > 0, days: a.days.length > 0, konto: true,
+    holen: true, start: true, name: !!a.name.trim(), bday: alter === 'ok' || (a.alt && bday.every((x) => !x)), ort: !!a.mode, fav: a.fav.length > 0, extra: !ohne || a.extra.length > 0, days: a.days.length > 0, konto: true,
     mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : passwort.length > 7, fertig: true,
   }
 
@@ -100,7 +109,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     if (!b || !sec) return
     // vom Knopf aus messen: sein Abstand zum Rand enthält den Home-Balken des Handys
     const seite = davor.current ?? s, knopf = b.querySelector<HTMLElement>('.foot')!, rand = b.clientHeight - knopf.offsetTop - knopf.offsetHeight
-    const unten = seite === 'konto' ? rand + 12 : rand + knopf.offsetHeight + (seite === 'start' ? 38 : 26)
+    const unten = knopf.classList.contains('gone') ? rand + 12 : rand + knopf.offsetHeight + (seite === 'start' ? 38 : 26)
     sec.style.bottom = `${unten}px`
     const kopf = b.querySelector<HTMLElement>('.head')!.offsetTop + 60, platz = b.clientHeight - unten - sec.offsetHeight - kopf - 18, mitte = kopf + platz / 2, bib = seite === 'fav' || seite === 'extra' || seite === 'days'
     const setze = (el: HTMLElement | null, groesse: number, max: number, zeig: boolean, rot: number) => {
@@ -162,6 +171,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       ;(f.find((e) => !e.value) ?? f[0])?.focus({ preventScroll: true })
       return
     }
+    if (s === 'holen') { await navigator.clipboard.writeText(konto!.einladung!).then(() => setKopiert(true), () => toast(de.common.error)); return }
     if (s === 'bday') aendere({ alt: true })
     if (s === 'fertig') { setBusy(true); try { await onFertig(a, plan) } finally { setBusy(false) } return }
     if (s === 'pass') {
@@ -181,7 +191,9 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   function zurueck() {
     const p = verlauf.current.pop()
     if (!p) return raus?.tun()
-    if (p === 'start') setLogin(false)
+    // eine E-Mail, die es schon gibt, schaltet auf Anmelden um; mit einer anderen geht Registrieren wieder
+    if (p === 'start') nurLogin.current = false
+    setLogin(nurLogin.current)
     geh(p, -1)
   }
   async function anbieter(weg: Weg) {
@@ -189,13 +201,13 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     merkeAntworten(a)
     localStorage.setItem(ZULETZT, weg)
     const f = await konto!.mitAnbieter(weg)
-    if (f) setFehler(f)
+    if (f && davor.current === 'konto') setFehler(f)
   }
 
   const nr = s === 'mail' || s === 'pass' ? schritte.length : schritte.indexOf(s) + 1, mitBalken = nr > 0 && !login && s !== 'fertig', zuletzt = localStorage.getItem(ZULETZT)
   const alle = [...a.fav, ...a.extra], wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' ? 0 : 3)
   const Schritt = (x: Seite, titel: ReactNode, inhalt: ReactNode) => <section className="schritt" key={x} data-s={x} id={x === 'start' || x === 'ort' ? x : undefined} inert={x !== s}><h2 tabIndex={-1}>{titel}</h2>{inhalt}</section>
-  const hatStart = !!konto, pfeil = s !== 'start' && s !== 'fertig' && (verlauf.current.length > 0 || !!raus) || (s === 'fertig' && !konto && verlauf.current.length > 0)
+  const hatStart = !!konto, pfeil = s !== 'holen' && s !== 'start' && s !== 'fertig' && (verlauf.current.length > 0 || !!raus) || (s === 'fertig' && !konto && verlauf.current.length > 0)
   const wischZahl = (l: string[], x: string, max: number) => (l.includes(x) ? l.filter((y) => y !== x) : l.length < max ? [...l, x] : null)
 
   return (
@@ -205,7 +217,8 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       <div className="head">
         <button className={`back${pfeil ? '' : ' gone'}`} aria-label={de.common.back} onClick={zurueck}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
         <div className={`prog${mitBalken ? '' : ' gone'}`}><div className="bar"><b style={{ transform: `scaleX(${nr / Math.max(1, schritte.length)})` }} /></div><span>{mitBalken ? t.schritt(nr, schritte.length) : ''}</span></div>
-        {s === 'start' ? <button className="in" onClick={() => { setLogin(true); verlauf.current.push('start'); geh('konto') }}>{de.login.signIn}</button>
+        {s === 'holen' ? <button className="in" onClick={() => geh('start')}>{t.spaeter}</button>
+          : s === 'start' ? <button className="in" onClick={() => { setLogin(true); nurLogin.current = true; verlauf.current.push('start'); geh('konto') }}>{de.login.signIn}</button>
           : raus && s !== 'fertig' ? <button className="in" onClick={raus.tun}>{raus.text}</button> : <span />}
       </div>
 
@@ -218,6 +231,11 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         <div className="pins">{de.plan.weekdaysShort.map((d, i) => <i key={d} className={a.days.includes(i) ? 'on' : ''}>{d}</i>)}</div>
       </div>
 
+      {konto?.holen && Schritt('holen', <>{de.holen.zuerst} <em>{de.holen.aufsHandy}</em></>, <ol className="holen">
+        <li><i>1</i><div><strong>{de.holen.teilen}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M8 10H5v11h14V10h-3" /></svg></strong><small>{de.holen.teilenUnter}</small></div></li>
+        <li><i>2</i><div><strong>{de.holen.wahl}</strong><small>{de.holen.wahlUnter}</small></div></li>
+        <li><i>3</i><div><strong>{de.holen.oeffne}</strong><small>{konto.einladung ? de.holen.oeffneMitEinladung : de.holen.oeffneUnter}</small></div></li>
+      </ol>)}
       {hatStart && Schritt('start', <em>{t.hey}</em>, <p className="sub">{t.heyText}</p>)}
       {schritte.includes('name') && Schritt('name', <>{t.schoen} <em>{t.wieHeisst}</em></>, <div><label htmlFor="aName">{de.profile.dein}</label><input id="aName" maxLength={40} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" placeholder={t.vorname} value={a.name} onChange={(e) => aendere({ name: e.target.value })} /></div>)}
       {schritte.includes('bday') && Schritt('bday', <>{t.hi(a.name.trim())} <em>{t.geburtstag}</em></>, <>
@@ -265,7 +283,8 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         <div className="passwort"><label htmlFor="aPass">{login ? de.login.password : de.login.passwordHint}</label>
           <input id="aPass" type={zeigen ? 'text' : 'password'} autoComplete={login ? 'current-password' : 'new-password'} enterKeyHint="done" value={passwort} onChange={(e) => { setPasswort(e.target.value); setFehler('') }} />
           <button type="button" aria-label={zeigen ? de.login.hidePassword : de.login.showPassword} onClick={() => setZeigen(!zeigen)}><EyeIcon off={zeigen} /></button></div>
-        {fehler && s === 'pass' ? <p className="sub bad" role="alert">{fehler}</p> : login && <p className="sub">{de.login.forgot}</p>}</>)}
+        {fehler && s === 'pass' && <p className="sub bad" role="alert">{fehler}</p>}
+        {login && <p className="sub">{de.login.forgot}</p>}</>)}
       {Schritt('fertig', <>{t.duBist(a.name.trim())} <em>{s === 'fertig' ? typVon(a) : ''}</em></>, <>
         <p className="sub">{t.fertigText}</p>
         <ul className="plan">
@@ -273,9 +292,9 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
           {s === 'fertig' && <li className="rat">{[hinweis(v, plan), zeitHinweis(v, plan), steigern(v)].filter(Boolean).join(' ')}</li>}
         </ul></>)}
 
-      <div className={`foot${s === 'konto' ? ' gone' : ''}`}>
+      <div className={`foot${s === 'konto' || (s === 'holen' && !konto?.einladung) ? ' gone' : ''}`}>
         <button className="main" aria-disabled={!bereit[s]} aria-busy={busy} onClick={() => void weiter()}>
-          {s === 'start' ? t.los : s === 'fertig' ? fertigText : s === 'pass' ? (login ? de.login.signIn : de.login.register) : s === 'extra' && !a.extra.length && !ohne ? t.ohneExtras : de.common.next}
+          {s === 'holen' ? (kopiert ? de.holen.kopiert : de.holen.kopieren) : s === 'start' ? t.los : s === 'fertig' ? fertigText : s === 'pass' ? (login ? de.login.signIn : de.login.register) : s === 'extra' && !a.extra.length && !ohne ? t.ohneExtras : de.common.next}
         </button>
         {s === 'start' && <p className="hint">{t.oderDrehen}</p>}
       </div>

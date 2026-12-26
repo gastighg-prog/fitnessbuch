@@ -40,3 +40,19 @@ select.feld { appearance: none; -webkit-appearance: none; padding-right: 44px;
 .wochenraster td { padding: 2px; vertical-align: top; }
 .wochenraster .bild { margin: 0; border-radius: 7px; }
 .wochenraster small { display: block; font-size: 11px; line-height: 1.2; color: var(--soft); text-align: center; margin-top: 2px; }
+
+/* Neues Passwort über einen Link */
+.neupass > form, .neupass > .haupt { width: 100%; max-width: 420px; }
+.neupass label, .neupass .error { text-align: left; }
+.neupass label { margin-top: 20px; }
+.neupass .error { margin-top: 10px; }
+.neupass [role='status'] p { color: var(--soft); font-size: 16px; line-height: 1.45; margin-top: 10px; overflow-wrap: anywhere; }
+.mitauge { position: relative; }
+.mitauge .feld { padding-right: 56px; }
+.mitauge .feld::-ms-reveal { display: none; }
+.mitauge button { position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 44px; height: 44px; display: grid; place-items: center; color: var(--soft); }
+.nebeneinander { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.personen { list-style: none; margin: 0; padding: 0; }
+.personen li { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.personen p { flex: 1 0 100%; font-weight: 600; }
+.personen .muted { font-weight: 500; }

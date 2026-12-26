@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
+import { shareLink } from '../../lib/queries/groups'
 import { useSettings } from '../../lib/queries/settings'
+import { toast } from '../../ui/toast'
 import { Kopf, Voll } from '../../ui/Voll'
 import { SettingsPanel } from './SettingsPanel'
 import { de } from '../../i18n/de'
@@ -10,7 +12,18 @@ function useAdminQuery<T>(key: string, fn: () => PromiseLike<{ data: T | null; e
   return useQuery({ queryKey: ['admin', key], queryFn: async () => { const r = await fn(); if (r.error) throw r.error; return r.data as T } })
 }
 
-function PeoplePanel() {
+/** Einmal-Link für ein neues Passwort erstellen und selbst verschicken; die App verschickt keine E-Mails. */
+async function neuesPasswort(userId: string, name: string) {
+  try {
+    const { data, error } = await supabase.functions.invoke<{ token: string }>('passwort-link', { body: { userId } })
+    if (error || !data?.token) { toast(de.passwort.fehler); return }
+    if ((await shareLink(`${window.location.origin}/passwort#${data.token}`, navigator, de.passwort.teilen(name))) === 'copied') toast(de.passwort.kopiert)
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError') toast(de.passwort.fehler)
+  }
+}
+
+export function PeoplePanel() {
   const qc = useQueryClient()
   const groups = useAdminQuery('groups', () =>
     supabase.from('groups').select('id, name, group_members(user_id, joined_on, profiles(display_name))').order('created_at'))
@@ -25,15 +38,15 @@ function PeoplePanel() {
       {groups.data?.map((g) => (
         <div key={g.id}>
           <h3>{g.name}</h3>
-          <table><tbody>
+          <ul className="personen">
             {g.group_members.map((m) => (
-              <tr key={m.user_id}>
-                <td>{m.profiles?.display_name ?? m.user_id}</td>
-                <td className="muted">seit {m.joined_on}</td>
-                <td><button className="leise zart" onClick={() => remove(g.id, m.user_id)}>{de.admin.removeMember}</button></td>
-              </tr>
+              <li key={m.user_id}>
+                <p>{m.profiles?.display_name ?? m.user_id} <span className="muted">seit {m.joined_on}</span></p>
+                <button className="leise zart" onClick={() => void neuesPasswort(m.user_id, m.profiles?.display_name ?? '')}>{de.passwort.neu}</button>
+                <button className="leise zart" onClick={() => remove(g.id, m.user_id)}>{de.admin.removeMember}</button>
+              </li>
             ))}
-          </tbody></table>
+          </ul>
         </div>
       ))}
     </section>

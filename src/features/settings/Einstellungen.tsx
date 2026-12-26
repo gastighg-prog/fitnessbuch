@@ -20,7 +20,7 @@ import { planHandlung } from '../../lib/meine'
 import { de } from '../../i18n/de'
 
 /** Alles, was von diesem Konto auf dem Gerät liegt; das Aussehen bleibt. */
-function raeumeAuf() {
+export function raeumeAuf() {
   for (const k of ['fitnessbuch.cache', 'proof.training', 'proof.club', 'proof.antworten', 'proof.profil']) localStorage.removeItem(k)
 }
 

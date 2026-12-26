@@ -8,6 +8,7 @@ import { weekProgress } from '../../../shared/domain/progress.ts'
 import { postTitle } from '../book/titel'
 import { Bild, StempelAuf } from '../foto/Bild'
 import { zeigFoto } from '../foto/FotoEbene'
+import { EinladungEinfuegen } from '../groups/EinladungEinfuegen'
 import { useClub, waehleClub } from '../groups/useClub'
 import { nudge } from '../push/usePush'
 import { Avatar } from '../../ui/Avatar'
@@ -35,7 +36,7 @@ export function ClubHeute({ m }: { m: Meine }) {
       <div className="pad">
         <div className="leerraum" style={{ marginTop: 28 }}>
           <h2>{de.club.keiner}</h2><p>{de.club.keinerText}</p>
-          <button className="leise" onClick={() => void navigate('/gruppen/neu')}>{de.club.found}</button>
+          <div className="nebeneinander"><button className="leise" onClick={() => void navigate('/gruppen/neu')}>{de.club.found}</button><EinladungEinfuegen /></div>
         </div>
       </div>
     )

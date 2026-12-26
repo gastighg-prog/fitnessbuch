@@ -1,7 +1,7 @@
 // Gemeinsames für Browser-Tests gegen den Nachbau (e2e/fake-supabase.mjs)
 import { chromium } from '@playwright/test'
 
-export const APP = process.env.APP_URL ?? 'http://localhost:5190', DB = process.env.FAKE_URL ?? 'http://localhost:54399'
+export const APP = process.env.APP_URL ?? 'http://localhost:5190', DB = process.env.FAKE_URL ?? `http://localhost:${process.env.FAKE_PORT ?? 54399}`
 export const EDGE = process.env.CHROME_PATH ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 export const tag = (n) => { const d = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date())}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 export const wochentag = (d) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
