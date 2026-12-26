@@ -1,0 +1,33 @@
+/* Farben: Orange nur für das, was man antippen soll (Ausnahme: Serie-Zahl und Zeiger am Rad) */
+:root {
+  --ease: cubic-bezier(.23, 1, .32, 1); --spring: cubic-bezier(.34, 1.45, .5, 1);
+  --brand: #ff6a2b; --on-brand: #14100d; --glut: #ee5414;
+  --base: #fff; --shade: #e9ebee; --field: #f3f4f6; --line: #d8dbdf; --ink: #121314; --soft: #565b61; --btn: #121314; --on-btn: #fff; --glass: #ffffffc4;
+  --fehler: #b3261e;
+  --oben: env(safe-area-inset-top, 0px); --unten: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+.dunkel {
+  --glut: #ff6a2b; --base: #101114; --shade: #23262c; --field: #1e2026; --line: #363941; --ink: #f5f6f7; --soft: #a8adb5; --btn: #f5f6f7; --on-btn: #121314; --glass: #24272dbf;
+  --fehler: #ff8a80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--base); color: var(--ink); font: 500 16px/1.45 "Plus Jakarta Sans Variable", system-ui, sans-serif; overflow: hidden;
+  -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; }
+button:disabled { cursor: default; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img { display: block; }
+.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fehler { color: var(--fehler); font-size: 15px; line-height: 1.4; }
+.lade { color: var(--soft); padding: calc(var(--oben) + 24px) 20px; }
+
+/* Die ganze App ist eine feste Fläche; gescrollt wird in den Bereichen. Am PC bleibt sie so breit wie ein Handy */
+.phone { position: relative; width: 100%; max-width: 480px; height: 100dvh; margin: 0 auto; overflow: hidden; overflow: clip; background: var(--base); color: var(--ink); user-select: none; -webkit-user-select: none; }
+@media (min-width: 481px) { body { background: var(--shade); } .phone { box-shadow: 0 0 0 1px var(--line); } }
