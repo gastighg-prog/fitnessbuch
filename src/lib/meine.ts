@@ -65,19 +65,31 @@ export function useMeine(): { m: Meine | null; fehler: boolean } {
    Eine Änderung nach der anderen: jede rechnet mit dem Stand, den die vorige hinterlassen hat. */
 let kette: Promise<unknown> = Promise.resolve()
 
+const ladeNeu = (qc: QueryClient, uid: string) => qc.fetchQuery({ queryKey: schluesselPlan(uid), queryFn: () => ladePlaene([uid]), staleTime: 0, retry: false })
+
 function schreibe(qc: QueryClient, uid: string, rechneAus: (eigene: PlanSession[]) => PlanAenderung): Promise<boolean> {
   const key = schluesselPlan(uid)
   const lauf = kette.then(async (): Promise<boolean> => {
+    const stand = qc.getQueryState(key)
+    try {
+      // Aus dem Zwischenspeicher vom letzten Mal oder von einem anderen Gerät überholt: erst nachsehen, sonst entstehen doppelte Trainings
+      if (!stand?.data || stand.isInvalidated || Date.now() - stand.dataUpdatedAt > 60_000) await ladeNeu(qc, uid)
+    } catch { toast(de.plan.nichtGespeichert); return false }
     const eigene = qc.getQueryData<PlanSession[]>(key) ?? [], a = rechneAus(eigene)
     if (!a.close.length && !a.remove.length && !a.rows.length) return true
     await qc.cancelQueries({ queryKey: key })
     qc.setQueryData(key, wendeAn(eigene, a, uid))
     const { error } = await supabase.rpc('change_plan', { close_ids: a.close, close_on: a.closeOn, remove_ids: a.remove, new_rows: a.rows as unknown as Json })
-    if (error) { qc.setQueryData(key, eigene); toast(de.plan.nichtGespeichert) }
+    if (error) {
+      qc.setQueryData(key, eigene)
+      void qc.invalidateQueries({ queryKey: key, exact: true })
+      toast(de.plan.nichtGespeichert)
+      return false
+    }
     // echte Kennungen holen, sonst trifft die nächste Änderung ins Leere
-    await qc.refetchQueries({ queryKey: key, exact: true })
-    void qc.invalidateQueries({ queryKey: ['plans'], refetchType: 'active', predicate: (q) => (q.queryKey[1] as string[]).length > 1 })
-    return !error
+    await ladeNeu(qc, uid).catch(() => qc.invalidateQueries({ queryKey: key, exact: true }))
+    void qc.invalidateQueries({ queryKey: ['plans'], predicate: (q) => (q.queryKey[1] as string[]).length > 1 })
+    return true
   })
   kette = lauf.catch(() => {})
   return lauf
@@ -86,7 +98,7 @@ function schreibe(qc: QueryClient, uid: string, rechneAus: (eigene: PlanSession[
 /** Erster Plan und Vorlieben nach dem Einrichten. */
 export async function richteEin(qc: QueryClient, uid: string, v: Vorlieben, plan: Einheit[]): Promise<void> {
   // erst nachsehen, was da ist: ein zweiter Versuch darf keinen doppelten Plan anlegen
-  await qc.fetchQuery({ queryKey: schluesselPlan(uid), queryFn: () => ladePlaene([uid]), staleTime: 0 })
+  await ladeNeu(qc, uid)
   if (!(await schreibe(qc, uid, (e) => planFenster(e, today(), null, plan)))) throw new Error('plan')
   await speichereVorlieben(qc, uid, v)
 }

@@ -26,7 +26,8 @@ const persister = createSyncStoragePersister({ storage: window.localStorage, key
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PersistQueryClientProvider client={queryClient} persistOptions={{
+    {/* Gespeichertes zeigt sofort etwas an, gilt aber als alt: beim Start wird alles neu geladen */}
+    <PersistQueryClientProvider client={queryClient} onSuccess={() => void queryClient.invalidateQueries()} persistOptions={{
       persister, maxAge: 7 * 24 * 3600 * 1000, buster: 'v2',
       // Bilder direkt aus der Kamera gibt es nur, solange die App offen ist
       dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === 'success' && !(typeof q.state.data === 'string' && q.state.data.startsWith('blob:')) },

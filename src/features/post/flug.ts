@@ -18,8 +18,10 @@ export async function fliege(src: string, erstes: boolean): Promise<void> {
   if (film && rahmen) {
     const oben = film.getBoundingClientRect().bottom - home.getBoundingClientRect().top + home.scrollTop
     home.scrollTop = Math.max(0, oben - phone.clientHeight + 150)
+    rahmen.style.visibility = 'hidden'
     const a = rahmen.getBoundingClientRect(), b = phone.getBoundingClientRect()
     await f.animate([{}, px({ left: a.left - b.left, top: a.top - b.top, width: a.width, height: a.height }, '9px')], { duration: ruhig() ? 1 : 760, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'forwards' }).finished.catch(() => {})
+    rahmen.style.visibility = ''
     rahmen.classList.add('plopp')
     if (erstes && !ruhig()) konfetti(phone, { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2 })
   }
