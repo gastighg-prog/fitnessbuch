@@ -310,7 +310,7 @@ function Auswahl({ basis, eigene, liste, voll, feld, onWahl, onEigene }: { basis
     else if (x) onEigene(x)
   }
   return (
-    <div className={`chips${voll ? ' voll' : ''}`}>
+    <div className={`chips${voll ? ' genug' : ''}`}>
       {alle.map((x) => <button key={x} className="chip" aria-pressed={liste.includes(x)} onClick={() => onWahl(x)}>{x}</button>)}
       {auf ? <input className="own" autoFocus maxLength={24} placeholder={feld} aria-label={feld} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); fertig(e.currentTarget.value) } }} onBlur={(e) => fertig(e.target.value)} />
         : <button className="chip" onClick={() => { zu.current = false; setAuf(true) }}>{t.eigene}</button>}

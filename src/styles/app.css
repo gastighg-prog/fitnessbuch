@@ -135,7 +135,6 @@ h2{font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.03em}
 .start:not(.fertig) .hero .glas{color:var(--ink)}
 .start .cover.ohne{background:var(--shade);color:var(--ink);height:300px}.start .cover.ohne::after{display:none}.start .cover.ohne .txt p{color:var(--soft)}.start .cover.ohne .sucher{inset:60px 22px 128px}.start .cover.ohne .sucher i{border-color:var(--ink)}
 .start.fertig .hero{color:#fff}
-.hero .figur{display:none}.start:not(.fertig) .hero .figur{display:block;position:absolute;left:50%;top:116px;transform:scale(.72);transform-origin:0 0}
 .plate{width:260px;height:260px;margin-left:-130px;border-radius:50%;touch-action:none;cursor:grab;filter:drop-shadow(0 22px 22px rgba(35,45,60,.28));}
 .plate:active{cursor:grabbing}
 .plate svg.spin{position:absolute;inset:0;width:100%;height:100%}
