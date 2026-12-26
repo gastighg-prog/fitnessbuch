@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
+import { gemerkterNutzer } from '../../lib/sitzung'
 import { supabase } from '../../lib/supabase'
 
 export interface Profile {
@@ -33,10 +34,11 @@ const gemerkt = (uid: string): Profile | null => {
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState(true)
-  const wer = useRef<string | null>(null) // zu wem das geladene Profil gehört
+  // Wer schon einmal da war, sieht die App sofort, auch ohne Netz; Supabase prüft die Sitzung im Hintergrund
+  const [user, setUser] = useState<User | null>(gemerkterNutzer)
+  const [profile, setProfile] = useState<Profile | null>(() => (user ? gemerkt(user.id) : null))
+  const [loading, setLoading] = useState(!profile)
+  const wer = useRef<string | null>(profile?.id ?? null) // zu wem das geladene Profil gehört
 
   const loadProfile = useCallback(async (u: User | null) => {
     if (!u) { setProfile(null); return }
@@ -47,15 +49,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    // gleiche Person (neues Token): nichts neu zeichnen
+    const setze = (u: User | null) => setUser((alt) => (alt?.id === u?.id ? alt : u))
     supabase.auth.getSession().then(async ({ data }) => {
-      setUser(data.session?.user ?? null)
-      await loadProfile(data.session?.user ?? null)
+      const u = data.session?.user ?? gemerkterNutzer()
+      setze(u)
+      await loadProfile(u)
       setLoading(false)
     })
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      const u = session?.user ?? null
-      // gleiche Person (neues Token): nichts neu zeichnen, Profil still auffrischen
-      setUser((alt) => (alt?.id === u?.id ? alt : u))
+      // Ohne Netz kommt hier "keine Sitzung", obwohl sie noch gespeichert ist; beim Abmelden ist sie vorher gelöscht
+      const u = session?.user ?? gemerkterNutzer()
+      setze(u)
       if (!u) { wer.current = null; setProfile(null); return }
       if (wer.current !== u.id) { wer.current = u.id; setProfile(null); setLoading(true) }
       void loadProfile(u).finally(() => setLoading(false))

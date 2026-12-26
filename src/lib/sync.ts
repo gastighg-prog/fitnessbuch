@@ -16,8 +16,12 @@ export async function sendPending(): Promise<void> {
   notify()
 }
 
+// Nach einem Fehlschlag wartet Supabase eine Minute, bis es die Sitzung wieder erneuert. Ist das Netz zurück oder die App
+// wieder offen, soll es sofort gehen. Das Feld ist intern: gibt es das einmal nicht mehr, dauert es nur wieder länger.
+const sitzungGleichNochmal = () => { (supabase.auth as unknown as { lastRefreshFailure: unknown }).lastRefreshFailure = null }
+
 export function startSync(): void {
-  const run = () => void sendPending()
+  const run = () => { sitzungGleichNochmal(); void sendPending() }
   window.addEventListener('online', run)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') run() })
   setInterval(async () => { if ((await pending()).length) run() }, 60_000)
