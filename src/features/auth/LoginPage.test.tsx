@@ -6,6 +6,8 @@ import { de } from '../../i18n/de'
 const { signInWithPassword, signUp, signInWithOAuth } = vi.hoisted(() => ({ signInWithPassword: vi.fn(), signUp: vi.fn(), signInWithOAuth: vi.fn() }))
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signInWithPassword, signUp, signInWithOAuth } } }))
 
+const { apple } = vi.hoisted(() => ({ apple: { an: true } }))
+vi.mock('../../lib/anbieter', () => ({ useAppleAn: () => apple.an }))
 import { LEER, ladeAntworten, merkeAntworten } from './antworten'
 import { LoginPage } from './LoginPage'
 
@@ -97,6 +99,14 @@ test.each([['google', 'Google'], ['apple', 'Apple']] as const)('%s button starts
   await zurAnmeldung()
   await userEvent.click(knopf(de.login.continueWith(label)))
   expect(signInWithOAuth).toHaveBeenCalledWith({ provider, options: { redirectTo: window.location.origin + '/' } })
+})
+
+test('Apple is only offered when it is switched on', async () => {
+  apple.an = false
+  await zurAnmeldung()
+  expect(screen.queryByRole('button', { name: de.login.continueWith('Apple') })).not.toBeInTheDocument()
+  expect(knopf(de.login.continueWith('Google'))).toBeInTheDocument()
+  apple.an = true
 })
 
 test('provider not set up shows a clear message', async () => {

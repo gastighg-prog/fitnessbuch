@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useAppleAn } from '../../lib/anbieter'
 import { isStandalone } from '../../lib/platform'
 import { ToastEbene } from '../../ui/toast'
 import { useTastatur } from '../../ui/tastatur'
@@ -19,11 +20,12 @@ const FRAGEN: ('name' | 'bday' | 'plan')[] = ['name', 'bday', 'plan']
 
 /** Neue Leute beantworten erst ein paar Fragen und legen dann das Konto an; alle anderen tippen oben auf Anmelden. */
 export function LoginPage() {
-  const { user } = useSession(), location = useLocation(), phone = useRef<HTMLDivElement>(null)
+  const { user } = useSession(), location = useLocation(), phone = useRef<HTMLDivElement>(null), apple = useAppleAn()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
   useTastatur(phone)
 
   const konto = useMemo<Konto>(() => ({
+    apple,
     async mitAnbieter(provider) {
       if (isStandalone()) {
         // Auf dem iPhone würde eine normale Weiterleitung die Home-Bildschirm-App verlassen.
@@ -47,7 +49,7 @@ export function LoginPage() {
       if (error) return { text: errorText(error), gibtEs: error.code === 'user_already_exists' }
       return data.session ? null : { text: de.login.confirmNeeded }
     },
-  }), [from])
+  }), [from, apple])
 
   if (user) return <Navigate to={from} replace />
   return (

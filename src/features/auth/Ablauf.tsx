@@ -12,6 +12,7 @@ import { de } from '../../i18n/de'
 type Seite = 'start' | 'name' | 'bday' | 'ort' | 'fav' | 'extra' | 'days' | 'konto' | 'mail' | 'pass' | 'fertig'
 export type Weg = 'apple' | 'google'
 export interface Konto {
+  apple: boolean
   mitAnbieter: (weg: Weg) => Promise<string | null>
   /** Fehlertext oder null; bei "gibt es schon" wechselt der Ablauf zur Anmeldung */
   mitMail: (art: 'anmelden' | 'neu', email: string, passwort: string) => Promise<{ text: string; gibtEs?: boolean } | null>
@@ -250,9 +251,9 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         <p className="sub" role="status">{a.days.length === 7 ? t.sieben : a.days.length ? t.proWoche(a.days.length) : t.jederzeit}</p>
         <div className="days">{de.plan.weekdaysShort.map((d, i) => <button key={d} aria-label={de.plan.weekdays[i]} aria-pressed={a.days.includes(i)} onClick={() => aendere({ days: a.days.includes(i) ? a.days.filter((x) => x !== i) : [...a.days, i] })}>{d}</button>)}</div>
         <div className="mitrad"><label>{ZEIT_RAD.name}</label><Rad art={ZEIT_RAD} wert={a.min} onWert={(min) => aendere({ min })} /></div></>)}
-      {hatStart && Schritt('konto', login ? <>{t.schoenDich} <em>{t.wiederzusehen}</em></> : <>{t.letzteFrage} <em>{t.womit}</em></>, <div className="ways">
-        <button className="way top" onClick={() => void anbieter('apple')}>{zuletzt === 'apple' && <span className="last">{t.zuletzt}</span>}<AppleIcon />{de.login.continueWith('Apple')}</button>
-        <button className="way" onClick={() => void anbieter('google')}>{zuletzt === 'google' && <span className="last">{t.zuletzt}</span>}<GoogleIcon />{de.login.continueWith('Google')}</button>
+      {konto && Schritt('konto', login ? <>{t.schoenDich} <em>{t.wiederzusehen}</em></> : <>{t.letzteFrage} <em>{t.womit}</em></>, <div className="ways">
+        {konto.apple && <button className="way top" onClick={() => void anbieter('apple')}>{zuletzt === 'apple' && <span className="last">{t.zuletzt}</span>}<AppleIcon />{de.login.continueWith('Apple')}</button>}
+        <button className={`way${konto.apple ? '' : ' top'}`} onClick={() => void anbieter('google')}>{zuletzt === 'google' && <span className="last">{t.zuletzt}</span>}<GoogleIcon />{de.login.continueWith('Google')}</button>
         <button className="way calm" onClick={() => { verlauf.current.push('konto'); geh('mail') }}>{zuletzt === 'mail' && <span className="last">{t.zuletzt}</span>}{de.login.withEmail}</button>
         {fehler && s === 'konto' && <p className="sub bad" role="alert">{fehler}</p>}
         {!login && <p className="sub">{t.einverstanden}</p>}

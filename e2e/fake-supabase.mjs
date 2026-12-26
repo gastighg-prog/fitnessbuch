@@ -131,6 +131,7 @@ createServer(async (req, res) => {
       return antwort(200, sitzung(k))
     }
     if (pfad === '/auth/v1/user') { const k = [...konten.values()].find((x) => x.id === u); return k ? antwort(200, nutzer(k)) : antwort(401, {}) }
+    if (pfad === '/auth/v1/settings') return antwort(200, { external: { google: true, email: true, apple: false } })
     if (pfad === '/auth/v1/logout') return antwort(204)
     if (pfad.startsWith('/rest/v1/rpc/')) { const f = FUNKTIONEN[pfad.slice(13)]; if (!f) throw { status: 404, message: 'Funktion fehlt im Nachbau' }; return antwort(200, f(u, json())) }
     if (pfad.startsWith('/rest/v1/')) { const x = tabelle(req, pfad.slice(9), u, q, req.method === 'GET' || req.method === 'DELETE' ? null : json()); return antwort(x === undefined ? (req.method === 'POST' ? 201 : 204) : 200, x) }
