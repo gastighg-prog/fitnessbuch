@@ -9,6 +9,7 @@ import type { MemberWeek } from '../../../shared/domain/streak.ts'
 import type { LocalDate, Post } from '../../../shared/domain/types.ts'
 import { weekDays } from '../../../shared/domain/week.ts'
 import { Avatar } from '../../ui/Avatar'
+import { Knopf } from '../../ui/Knopf'
 import { Linie } from '../../ui/icons'
 import { postTitle } from '../book/titel'
 import { Bild } from '../foto/Bild'
@@ -57,7 +58,7 @@ export function ClubView({ group, userId }: { group: Group; userId: string }) {
           <h1>{group.name}</h1>
           {!data.loading && <p>{[de.club.memberCount(members.length), data.streak > 0 && de.club.serie(data.streak)].filter(Boolean).join(', ')}</p>}
           <div className="knoepfe">
-            <button className="glas" onClick={() => void ladeEin(group.id, userId)}>{de.groups.invite}</button>
+            <Knopf className="glas" tun={() => ladeEin(group.id, userId)}>{de.groups.invite}</Knopf>
             <Link to={calendar} className="glas">{de.club.calendar}</Link>
           </div>
         </div>

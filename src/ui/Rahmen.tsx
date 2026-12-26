@@ -22,7 +22,7 @@ import { Fehlerfang } from './Fehlerfang'
 import { figurHtml } from './Figur'
 import { ClubLeerIcon } from './icons'
 import { useTastatur } from './tastatur'
-import { ToastEbene } from './toast'
+import { toast, ToastEbene } from './toast'
 import { BEREICHE, starteWischen, type Bereich } from './wischen'
 import { de } from '../i18n/de'
 
@@ -89,7 +89,7 @@ export function Rahmen() {
       { icon: 'plus' as const, text: de.header.planTraining, tun: () => zeigBlatt({ art: 'neu' }) },
     ],
     club: () => (club && uid ? [
-      { icon: 'plus' as const, text: de.club.freundeEinladen, tun: () => void ladeEin(club.id, uid) },
+      { icon: 'plus' as const, text: de.club.freundeEinladen, tun: () => void ladeEin(club.id, uid).then((r) => { if (r) toast(de.invite.copied) }) },
       { icon: 'kalender' as const, text: de.club.calendar, tun: () => void navigate(`/gruppen/${club.id}/kalender`) },
     ] : [{ icon: 'plus' as const, text: de.club.found, tun: () => void navigate('/gruppen/neu') }]),
     konto: () => [

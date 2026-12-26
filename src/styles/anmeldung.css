@@ -118,8 +118,8 @@
 .anm .main[aria-disabled=true]{background:var(--off);color:var(--on-off)}
 .anm .hint{text-align:center;color:var(--soft);font-size:14px;margin-top:10px;height:20px}
 .anm .main:active,.anm .way:active,.anm .chip:active,.anm .days button:active,.anm .orte button:active,.anm .back:active{transform:scale(.96)}
-.anm .nudge{animation:nudge .32s}
-@keyframes nudge{25%{translate:-6px}60%{translate:5px}85%{translate:-2px}}
+
+
 .anm{--off:#dfe2e5;--on-off:#585d63;position:absolute;inset:0;overflow:hidden;overflow:clip;background:var(--base);color:var(--ink)}
 .dunkel .anm{--off:#2a2d34;--on-off:#9a9fa7}
 .anm .sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -128,7 +128,7 @@
 .anm [tabindex="-1"]:focus{outline:none}
 .anm .plate svg.spin{animation:none}.anm .eye{animation:blink 5.2s infinite}.anm.young .eye{animation:none}
 .anm .passwort{position:relative}.anm .passwort input{padding-right:56px}.anm .passwort button{position:absolute;right:6px;bottom:5px;width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
-.anm .main[aria-busy=true]{opacity:.7}
+
 .anm .way svg{flex:none}
 @media(max-height:700px){.anm #ort h2 em{display:inline;font-size:34px}.anm .auf .regler{margin-top:6px}.anm #ort label{margin-top:12px}.anm .orte{gap:5px;margin-top:12px}.anm .orte button{min-height:46px;padding:4px 18px}.anm .orte small{display:none}}
 @media(prefers-reduced-motion:reduce){.anm .schritt>*,.anm .schritt.pre>*{transform:none}}

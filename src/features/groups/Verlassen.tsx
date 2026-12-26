@@ -1,9 +1,9 @@
-import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { leaveGroup } from '../../lib/queries/groups'
 import { useSession } from '../auth/useSession'
 import { Kopf, useSchliessen, Voll } from '../../ui/Voll'
+import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { useClub } from './useClub'
 import { de } from '../../i18n/de'
@@ -16,10 +16,9 @@ export function Verlassen() {
 }
 
 function Frage({ id, name }: { id: string; name: string }) {
-  const uid = useSession().user!.id, qc = useQueryClient(), navigate = useNavigate(), zu = useSchliessen(), [busy, setBusy] = useState(false)
+  const uid = useSession().user!.id, qc = useQueryClient(), navigate = useNavigate(), zu = useSchliessen()
   async function geh() {
-    setBusy(true)
-    try { await leaveGroup(id, uid) } catch { setBusy(false); toast(de.common.error); return }
+    try { await leaveGroup(id, uid) } catch { toast(de.common.error); return false }
     void navigate('/gruppen', { replace: true })
     for (const k of ['groups', 'members', 'allMembers', 'plans', 'activity']) void qc.invalidateQueries({ queryKey: [k] })
     toast(de.groups.left(name))
@@ -27,7 +26,7 @@ function Frage({ id, name }: { id: string; name: string }) {
   return (
     <>
       <p className="rat2">{de.groups.leaveText(name)}</p>
-      <div className="zweier"><button className="leise zart" onClick={zu}>{de.common.cancel}</button><button className="leise" disabled={busy} onClick={() => void geh()}>{de.groups.leave}</button></div>
+      <div className="zweier"><button className="leise zart" onClick={zu}>{de.common.cancel}</button><Knopf className="leise" tun={geh}>{de.groups.leave}</Knopf></div>
     </>
   )
 }

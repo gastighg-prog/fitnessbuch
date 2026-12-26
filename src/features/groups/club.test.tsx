@@ -20,7 +20,7 @@ vi.mock('../../lib/queries/groups', () => ({
   useGroupMembers: () => ({ data: members }), useAllMembers: () => ({ data: [] }), createInvite: m.invite, shareLink: m.share,
 }))
 vi.mock('../../lib/queries/events', () => ({
-  useEvents: m.events, useSaveEvent: () => mutation(m.save), useDeleteEvent: () => mutation(m.remove), useRsvp: () => mutation(m.rsvp),
+  useEvents: m.events, useSaveEvent: () => mutation(m.save), loescheTermin: m.remove, useRsvp: () => mutation(m.rsvp),
 }))
 import { GroupsPage } from './GroupsPage'
 import { CalendarPage } from './CalendarPage'
@@ -42,6 +42,7 @@ const groupData = (slots: Partial<SessionSlot>[] = []) => ({
 
 beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset()
+  m.rsvp.mockResolvedValue(undefined)
   localStorage.clear()
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T10:00:00Z') })
   m.groups.mockReturnValue({ data: [group('g', 'Laufrunde')] })
@@ -72,7 +73,8 @@ test('next event can be joined and left again', async () => {
   expect(screen.getByRole('heading', { name: 'Lauf am Fluss' })).toBeInTheDocument()
   expect(screen.getByText('18:00 Uhr, Brücke')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: de.events.join }))
-  expect(m.rsvp).toHaveBeenCalledWith({ eventId: 'e', going: true }, expect.anything())
+  expect(m.rsvp).toHaveBeenCalledWith({ eventId: 'e', going: true })
+  expect(await screen.findByText(de.common.fertig)).toBeInTheDocument()
 })
 
 test('joined event shows who is in, former members are left out', async () => {
@@ -80,7 +82,7 @@ test('joined event shows who is in, former members are left out', async () => {
   show()
   expect(screen.getByRole('img', { name: de.events.going('Gabriel', 1) })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: de.events.joined }))
-  expect(m.rsvp).toHaveBeenCalledWith({ eventId: 'e', going: false }, expect.anything())
+  expect(m.rsvp).toHaveBeenCalledWith({ eventId: 'e', going: false })
 })
 
 test('week adds up all members, joker days do not count', () => {
@@ -161,7 +163,6 @@ test('new event is saved with Berlin time and empty fields as null', async () =>
 
 test('only the creator can edit and delete an event', async () => {
   m.events.mockReturnValue({ data: [event(), event({ id: 'mine', title: 'Meins', createdBy: 'u' })] })
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
   show('/gruppen/g/kalender')
   const edit = screen.getAllByRole('button', { name: de.events.edit })
   expect(edit).toHaveLength(1)
@@ -170,7 +171,8 @@ test('only the creator can edit and delete an event', async () => {
   expect(within(form).getByLabelText(de.events.title)).toHaveValue('Meins')
   expect(within(form).getByLabelText(de.events.when)).toHaveValue('2026-12-24T18:00')
   await userEvent.click(within(form).getByRole('button', { name: de.events.remove }))
-  expect(m.remove).toHaveBeenCalledWith('mine', expect.anything())
+  expect(m.remove).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 'mine' }))
+  expect(screen.queryByRole('form')).not.toBeInTheDocument()
 })
 
 test('after saving, the calendar shows the day of the new event', async () => {

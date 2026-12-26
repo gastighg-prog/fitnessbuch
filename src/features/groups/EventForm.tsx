@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { useDeleteEvent, useSaveEvent } from '../../lib/queries/events'
+import { useQueryClient } from '@tanstack/react-query'
+import { loescheTermin, useSaveEvent } from '../../lib/queries/events'
 import { berlinToIso, isoToBerlin, type ClubEvent, type EventKind } from '../../../shared/domain/club.ts'
 import type { LocalDate } from '../../../shared/domain/types.ts'
+import { Knopf } from '../../ui/Knopf'
 import { de } from '../../i18n/de'
 
 interface Props {
@@ -16,13 +18,13 @@ interface Props {
 /** Termin anlegen oder ändern; Uhrzeiten sind immer Berliner Zeit. */
 export function EventForm({ groupId, userId, today, day, event, onClose }: Props) {
   const save = useSaveEvent(groupId, userId)
-  const remove = useDeleteEvent(groupId)
+  const qc = useQueryClient()
   const [kind, setKind] = useState<EventKind>(event?.kind ?? 'training')
   const [title, setTitle] = useState(event?.title ?? '')
   const [when, setWhen] = useState(event ? isoToBerlin(event.startsAt) : `${day}T18:00`)
   const [location, setLocation] = useState(event?.location ?? '')
   const [note, setNote] = useState(event?.note ?? '')
-  const busy = save.isPending || remove.isPending
+  const busy = save.isPending
   const heading = event ? de.events.edit : de.events.add
 
   function submit(e: FormEvent) {
@@ -31,10 +33,6 @@ export function EventForm({ groupId, userId, today, day, event, onClose }: Props
       { id: event?.id, kind, title: title.trim(), startsAt: berlinToIso(when), location: location.trim() || null, note: note.trim() || null },
       { onSuccess: () => onClose(when.slice(0, 10)) },
     )
-  }
-
-  function confirmRemove() {
-    if (event && window.confirm(de.events.confirmRemove)) remove.mutate(event.id, { onSuccess: () => onClose() })
   }
 
   return (
@@ -54,10 +52,10 @@ export function EventForm({ groupId, userId, today, day, event, onClose }: Props
       <textarea className="feld" id="ev-note" rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="zweier">
         <button type="button" className="leise zart" disabled={busy} onClick={() => onClose()}>{de.common.cancel}</button>
-        <button type="submit" className="haupt" disabled={busy || !title.trim() || !when}>{de.common.save}</button>
+        <Knopf type="submit" className="haupt" laeuft={busy} fehlt={!title.trim() ? de.events.titelFehlt : !when && de.events.zeitFehlt}>{de.common.save}</Knopf>
       </div>
-      {event && <button type="button" className="textk gefahr" disabled={busy} onClick={confirmRemove}>{de.events.remove}</button>}
-      {(save.isError || remove.isError) && <p className="error" role="alert">{de.common.error}</p>}
+      {event && <button type="button" className="textk gefahr" disabled={busy} onClick={() => { loescheTermin(qc, event); onClose() }}>{de.events.remove}</button>}
+      {save.isError && <p className="error" role="alert">{de.common.error}</p>}
     </form>
   )
 }

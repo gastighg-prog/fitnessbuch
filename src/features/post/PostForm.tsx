@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { LocalDate, SessionSlot } from '../../../shared/domain/types.ts'
 import { weekdayOf } from '../../../shared/domain/week.ts'
+import { Knopf } from '../../ui/Knopf'
 import { de } from '../../i18n/de'
 
 export function slotLabel(slot: SessionSlot, today: LocalDate): string {
@@ -37,7 +38,7 @@ export function PostForm({ slots, today, busy, onSubmit, onRetake }: Props) {
         </div>
       )}
       <input className="unterschrift" aria-label={de.post.caption} placeholder={de.post.caption} maxLength={200} value={caption} onChange={(e) => setCaption(e.target.value)} enterKeyHint="done" />
-      <div className="wahl"><button type="button" className="glas" onClick={onRetake}>{de.post.retake}</button><button type="submit" className="post" disabled={busy}>{de.post.send}</button></div>
+      <div className="wahl"><button type="button" className="glas" onClick={onRetake}>{de.post.retake}</button><Knopf type="submit" className="post" laeuft={busy}>{de.post.send}</Knopf></div>
     </form>
   )
 }

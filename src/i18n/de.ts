@@ -4,7 +4,7 @@ import { coachSerie, coachVerpasst, stempelSatz } from './mitteilungen.ts'
 export const de = {
   appName: 'Proof',
   common: {
-    save: 'Speichern', cancel: 'Abbrechen', loading: 'Lädt …', error: 'Da ist etwas schiefgelaufen.', back: 'Zurück', next: 'Weiter', ok: 'OK', retry: 'Noch einmal versuchen',
+    save: 'Speichern', cancel: 'Abbrechen', loading: 'Lädt …', error: 'Da ist etwas schiefgelaufen.', back: 'Zurück', next: 'Weiter', ok: 'OK', fertig: 'Fertig', retry: 'Noch einmal versuchen',
     undo: 'Rückgängig', view: 'Ansehen', you: 'Du', and: 'und', offline: 'Keine Verbindung. Schau kurz, ob du Netz hast.',
   },
   login: {
@@ -49,6 +49,7 @@ export const de = {
     anWelchen: 'An welchen Tagen', legstDuLos: 'legst du los?', sieben: 'Sieben Tage? Einen davon machen wir locker.', proWoche: (n: number) => `${n} ${n === 1 ? 'Training' : 'Trainings'} pro Woche`, jederzeit: 'Du kannst das jederzeit ändern.',
     schoenDich: 'Schön,', wiederzusehen: 'dich wiederzusehen.', letzteFrage: 'Letzte Frage:', womit: 'Womit meldest du dich an?', zuletzt: 'Zuletzt benutzt',
     einverstanden: 'Deinen Namen, deinen Plan und deine Fotos sehen nur Leute aus deinen Clubs.',
+    fehlt: { bday: 'Trag deinen Geburtstag ein', jung: 'Erst ab 13 Jahren', ort: 'Wähl aus, wo du trainierst', fav: 'Wähl eine Übung', extra: 'Wähl eine Sportart', days: 'Wähl einen Tag', mail: 'Trag deine E-Mail ein', pass: 'Trag dein Passwort ein' },
     allesKlar: 'Alles klar.', wieMail: 'Wie ist deine E-Mail?', undNoch: 'Und noch', einPasswort: 'ein Passwort.', undDein: 'Und dein', passwort: 'Passwort?',
     duBist: (name: string) => `${name || 'Hey'}, du bist`, fertigText: 'Tipp auf einen Tag für die Übungen. Und denk dran: Kein Foto, kein Training.',
     typ: { wochenende: 'ein Wochenendwunder.', taeglich: 'nicht zu bremsen.', wasser: 'eine Wasserratte.', ausdauer: 'ein Dauerbrenner.', vielseitig: 'ein Multitalent.', cali: 'eine Naturgewalt.', studio: 'ein Kraftpaket.' },
@@ -64,17 +65,17 @@ export const de = {
   passwort: {
     titel: 'Neues Passwort', fertig: 'Dein Passwort ist gespeichert.', anmelden: (mail: string) => `Damit meldest du dich ab jetzt an${mail && `, zusammen mit ${mail}`}.`, symbol: 'Auf dem iPhone öffnest du Proof am besten über das Symbol auf dem Home-Bildschirm.',
     abgelaufen: 'Dieser Link ist abgelaufen oder wurde schon benutzt. Frag nach einem neuen.',
-    neu: 'Neues Passwort', teilen: (name: string) => `Hey ${name}, hier legst du dein neues Passwort für Proof fest. Der Link gilt eine Stunde.`, kopiert: 'Link kopiert. Er gilt eine Stunde.', fehler: 'Der Link ließ sich nicht erstellen. Versuch es später noch einmal.',
+    neu: 'Neues Passwort', teilen: (name: string) => `Hey ${name}, hier legst du dein neues Passwort für Proof fest. Der Link gilt eine Stunde.`, kopiert: 'Link kopiert', nochZeichen: (n: number) => `Noch ${n} Zeichen`, fehler: 'Der Link ließ sich nicht erstellen. Versuch es später noch einmal.',
   },
-  profile: { dein: 'Dein Name' },
+  profile: { dein: 'Dein Name', fehlt: 'Trag deinen Namen ein' },
   invite: {
     joining: 'Du trittst dem Club bei …',
     expired: 'Diese Einladung ist ungültig oder abgelaufen. Frag nach einem neuen Link.',
     full: 'Dieser Club ist schon voll (maximal 10 Personen).',
     shareText: 'Trainier mit mir auf Proof!',
-    copied: 'Link kopiert. Schick ihn deinen Freunden.',
+    kopiert: 'Link kopiert', copied: 'Link kopiert. Schick ihn deinen Freunden.',
     zurApp: 'Zur App',
-    habe: 'Ich habe eine Einladung', einfuegen: 'Einladung einfügen', einfuegenText: 'Kopier den Link, den du bekommen hast, und füg ihn hier ein.', link: 'Link', beitreten: 'Beitreten', keinLink: 'Das ist kein Einladungslink von Proof.',
+    habe: 'Ich habe eine Einladung', einfuegen: 'Einladung einfügen', einfuegenText: 'Kopier den Link, den du bekommen hast, und füg ihn hier ein.', link: 'Link', beitreten: 'Beitreten', fehlt: 'Füg erst den Link ein', keinLink: 'Das ist kein Einladungslink von Proof.',
   },
   groups: {
     title: 'Clubs',
@@ -90,7 +91,7 @@ export const de = {
     memberCount: (n: number) => (n === 1 ? '1 Mitglied' : `${n} Mitglieder`),
     serie: (n: number) => (n === 1 ? '1 Woche komplett' : `${n} Wochen in Folge komplett`), serieLang: (n: number) => (n === 1 ? 'Letzte Woche haben alle ihren Plan geschafft.' : `Seit ${n} Wochen schaffen alle ihren Plan.`),
     edit: 'Name und Wappen ändern',
-    name: 'Name des Clubs',
+    name: 'Name des Clubs', nameFehlt: 'Gib deinem Club einen Namen',
     color: 'Farbe',
     icon: 'Symbol',
     colors: { kupfer: 'Kupfer', rot: 'Rot', gelb: 'Gelb', gruen: 'Grün', blau: 'Blau', violett: 'Violett' },
@@ -114,7 +115,7 @@ export const de = {
     add: 'Termin eintragen',
     edit: 'Termin ändern',
     kind: 'Art',
-    title: 'Titel',
+    title: 'Titel', titelFehlt: 'Titel fehlt', zeitFehlt: 'Datum fehlt',
     when: 'Datum und Uhrzeit',
     location: 'Ort (optional)',
     note: 'Notiz (optional)',
@@ -128,7 +129,7 @@ export const de = {
     nextMonth: 'Nächster Monat',
     dayLabel: (day: string, n: number) => (n === 0 ? day : `${day}, ${n === 1 ? '1 Termin' : `${n} Termine`}`),
     remove: 'Termin löschen',
-    confirmRemove: 'Termin wirklich löschen? Das kann nicht rückgängig gemacht werden.',
+    geloescht: (titel: string) => `„${titel}“ ist gelöscht.`,
   },
   plan: {
     weekdays: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
@@ -205,7 +206,7 @@ export const de = {
     stand: { offen: 'geplant', fertig: 'nachgeholt', joker: 'Joker', verpasst: 'verpasst', pause: 'Pause' }, fotoVom: (tag: string, was: string) => `Foto von ${tag}: ${was}`,
   },
   nav: { menu: 'Hauptmenü', home: 'Home', plan: 'Plan', post: 'Foto machen', groups: 'Club', account: 'Account' },
-  header: { planTraining: 'Training planen' },
+  header: { planTraining: 'Training planen', neu: 'Neu anlegen', zu: 'Menü schließen' },
   account: {
     admin: 'Admin-Bereich', signOut: 'Abmelden', changePhoto: 'Bild ändern',
     photoFrom: (date: string, title: string) => `Foto vom ${date}: ${title}`,
@@ -222,7 +223,7 @@ export const de = {
       'Was du dem Coach schreibst, versteht er direkt auf deinem Handy. Warum du pausierst oder etwas schonst, wird nicht gespeichert, nur der geänderte Plan.',
       'Deine Gewichte und Wiederholungen sieht niemand außer dir.',
     ],
-    loeschen: 'Konto löschen', loeschenFrage: 'Konto wirklich löschen?', loeschenText: 'Deine Fotos, dein Plan und deine Serie sind dann für immer weg. Deine Clubs bleiben für die anderen bestehen.', loeschenJa: 'Für immer löschen',
+    loeschen: 'Konto löschen', loeschenFrage: 'Konto wirklich löschen?', loeschenText: 'Deine Fotos, dein Plan und deine Serie sind dann für immer weg. Deine Clubs bleiben für die anderen bestehen.', loeschenJa: 'Zum Löschen halten',
   },
   joker: { nimm: 'Joker nehmen', nimmZurueck: 'Joker zurücknehmen', gesetzt: 'Joker gesetzt. Deine Serie bleibt.', zurueck: 'Joker ist zurück.', limitReached: 'Diesen Monat hast du keine Joker mehr.' },
   push: {

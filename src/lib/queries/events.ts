@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '../supabase'
 import type { Database } from '../database.types'
+import { toast } from '../../ui/toast'
+import { de } from '../../i18n/de'
 import type { ClubEvent, EventKind } from '../../../shared/domain/club.ts'
 
 type EventRow = Database['public']['Tables']['group_events']['Row'] & { event_rsvps: { user_id: string }[] }
@@ -20,7 +22,7 @@ export function useEvents(groupId: string | undefined) {
     queryFn: async (): Promise<ClubEvent[]> => {
       const { data, error } = await supabase.from('group_events').select('*, event_rsvps(user_id)').eq('group_id', groupId!).order('starts_at')
       if (error) throw error
-      return data.map(toEvent)
+      return data.map(toEvent).filter((e) => !geloescht.has(e.id))
     },
   })
 }
@@ -52,9 +54,24 @@ export function useSaveEvent(groupId: string, userId: string) {
   })
 }
 
-export function useDeleteEvent(groupId: string) {
-  return useEventMutation(groupId, async (id: string) => {
+/** Gelöscht, aber noch zurückzuholen: so lange fehlen sie auch in frisch geladenen Listen. */
+const geloescht = new Set<string>()
+
+/** Der Termin ist sofort weg, die Datenbank löscht ihn erst nach fünf Sekunden oder wenn die App in den Hintergrund geht. */
+export function loescheTermin(qc: QueryClient, { id, groupId, title }: ClubEvent): void {
+  const queryKey = ['events', groupId]
+  geloescht.add(id)
+  qc.setQueryData<ClubEvent[]>(queryKey, (l) => l?.filter((e) => e.id !== id))
+  const halt = () => { clearTimeout(uhr); document.removeEventListener('visibilitychange', weg); geloescht.delete(id) }
+  const weg = async (imHintergrund?: Event) => {
+    clearTimeout(uhr); document.removeEventListener('visibilitychange', weg)
+    if (imHintergrund) toast(de.events.geloescht(title)) // ab jetzt ohne Rückgängig
     const { error } = await supabase.from('group_events').delete().eq('id', id)
-    if (error) throw error
-  })
+    halt()
+    if (error) toast(de.common.error)
+    void qc.invalidateQueries({ queryKey })
+  }
+  const uhr = window.setTimeout(() => void weg(), 5000)
+  document.addEventListener('visibilitychange', weg)
+  toast(de.events.geloescht(title), de.common.undo, () => { halt(); void qc.invalidateQueries({ queryKey }) })
 }

@@ -49,7 +49,7 @@ test('too young: no way forward', async () => {
   await weiter()
   for (const [n, v] of [[de.anmeldung.tag, '01'], [de.anmeldung.monatWort, '01'], [de.anmeldung.jahrWort, '2020']]) fireEvent.change(schritt().getByLabelText(n), { target: { value: v } })
   expect(screen.getByText(de.anmeldung.zuJung)).toBeInTheDocument()
-  await weiter()
+  await userEvent.click(knopf(de.anmeldung.fehlt.jung))
   expect(schritt().getByLabelText(de.anmeldung.tag)).toBeInTheDocument()
   expect(ladeAntworten().alt).toBe(false)
 })
@@ -63,7 +63,7 @@ test('answers survive a reload, the birth date is not kept', async () => {
 test('new account needs 8 characters', async () => {
   signUp.mockResolvedValue({ error: null, data: { session: {} } })
   await zumKonto(); await mitMail('neu@test.de', 'kurz')
-  await userEvent.click(knopf(de.login.register))
+  await userEvent.click(knopf(de.passwort.nochZeichen(4)))
   expect(signUp).not.toHaveBeenCalled()
   await userEvent.type(document.querySelector<HTMLInputElement>('#aPass')!, 'erweg')
   await userEvent.click(knopf(de.login.register))

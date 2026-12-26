@@ -1,9 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { gemerkterNutzer } from '../../lib/sitzung'
 import { supabase } from '../../lib/supabase'
 import { Figur } from '../../ui/Figur'
+import { Knopf, wackle } from '../../ui/Knopf'
 import { useTastatur } from '../../ui/tastatur'
 import { isIosBrowser } from '../push/InstallHint'
 import { isStandalone } from '../../lib/platform'
@@ -21,6 +22,7 @@ export function PasswortPage() {
   const [passwort, setPasswort] = useState(''), [zeigen, setZeigen] = useState(false), [busy, setBusy] = useState(false)
   const [fehler, setFehler] = useState(schluessel ? '' : de.passwort.abgelaufen), [fertig, setFertig] = useState(false), mail = useRef<string | null>(null)
   useTastatur(phone)
+  useEffect(() => { if (fehler && !busy) wackle(phone.current?.querySelector('.mitauge')) }, [fehler, busy])
 
   async function speichere(e: FormEvent) {
     e.preventDefault()
@@ -57,7 +59,7 @@ export function PasswortPage() {
             <button type="button" aria-label={zeigen ? de.login.hidePassword : de.login.showPassword} onClick={() => setZeigen(!zeigen)}><EyeIcon off={zeigen} /></button>
           </div>
           {fehler && <p className="error" role="alert">{fehler}</p>}
-          <button type="submit" className="haupt" disabled={busy || passwort.length < 8}>{busy ? de.common.loading : de.common.save}</button>
+          {schluessel && <Knopf type="submit" className="haupt" laeuft={busy} fehlt={passwort.length < 8 && de.passwort.nochZeichen(8 - passwort.length)}>{de.common.save}</Knopf>}
         </form>
       )}
     </div>

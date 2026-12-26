@@ -233,7 +233,7 @@ test('neues Passwort: der Admin schickt einen Link, er gilt nur einmal', async (
   await a.addInitScript((s) => { localStorage.setItem('sb-localhost-auth-token', s); Object.defineProperty(navigator, 'share', { value: undefined }) }, JSON.stringify(chef))
   await a.goto('/admin')
   await a.getByRole('listitem').filter({ hasText: 'Mia' }).getByRole('button', { name: 'Neues Passwort' }).click()
-  await expect(a.getByText('Link kopiert. Er gilt eine Stunde.')).toBeVisible()
+  await expect(a.getByText('Link kopiert')).toBeVisible()
   const link = await a.evaluate(() => navigator.clipboard.readText())
 
   const b = await (await browser.newContext()).newPage(); fehlerFrei(b)
