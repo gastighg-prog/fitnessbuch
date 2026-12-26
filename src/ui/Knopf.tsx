@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { de } from '../i18n/de'
 
 /** Kurzes Vibrieren als Antwort. Auf dem iPhone dürfen Web-Apps das nicht, dort bleibt es bei der Bewegung. */
@@ -23,11 +23,13 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   fehlt?: string | false | null
 }
 
-/** Knopf, der auf jedes Tippen antwortet und sich nicht zweimal drücken lässt. */
+/** Knopf, der auf jedes Tippen antwortet: zieht sich beim Laden zum Kreis zusammen, wird kurz grün und lässt sich nicht zweimal drücken. */
 export function Knopf({ tun, laeuft, fehlt, children, onClick, className = '', ...rest }: Props) {
   const [stand, setStand] = useState<'' | 'laeuft' | 'fertig'>(''), [text, setText] = useState(''), selbst = useRef<HTMLButtonElement>(null), uhr = useRef(0)
   useEffect(() => () => clearTimeout(uhr.current), [])
   const dreht = laeuft || stand === 'laeuft'
+  // der Kreis ist so breit wie der Knopf hoch
+  useLayoutEffect(() => { if (dreht) selbst.current?.style.setProperty('--kh', `${selbst.current.offsetHeight}px`) }, [dreht])
 
   async function tippe(e: React.MouseEvent<HTMLButtonElement>) {
     if (dreht || stand === 'fertig') return e.preventDefault()
@@ -77,7 +79,7 @@ export function HalteKnopf({ tun, laeuft, children, className = '' }: { tun: () 
     <button type="button" ref={selbst} className={`${className} knopf halten${haelt ? ' haelt' : ''}${laeuft ? ' dreht' : ''}`} aria-busy={laeuft || undefined} style={{ '--halten': `${HALTEN}ms` } as React.CSSProperties}
       onPointerDown={(e) => { if (!e.button) los() }} onPointerUp={ab} onPointerLeave={ab} onPointerCancel={ab} onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) los() } }} onKeyUp={(e) => { if (e.key === 'Enter' || e.key === ' ') ab() }} onBlur={ab}>
-      <span className="kn-text">{children}</span>
+      <span className="kn-text">{haelt ? de.common.weiterHalten : children}</span>
       {laeuft && <span className="kn-stand" role="status"><i className="kn-rad" aria-hidden="true" /><span className="visually-hidden">{de.common.loading}</span></span>}
     </button>
   )

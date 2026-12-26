@@ -4,7 +4,7 @@ import { coachSerie, coachVerpasst, stempelSatz } from './mitteilungen.ts'
 export const de = {
   appName: 'Proof',
   common: {
-    save: 'Speichern', cancel: 'Abbrechen', loading: 'Lädt …', error: 'Da ist etwas schiefgelaufen.', back: 'Zurück', next: 'Weiter', ok: 'OK', fertig: 'Fertig', retry: 'Noch einmal versuchen',
+    save: 'Speichern', cancel: 'Abbrechen', loading: 'Lädt …', error: 'Da ist etwas schiefgelaufen.', back: 'Zurück', next: 'Weiter', ok: 'OK', fertig: 'Fertig', weiterHalten: 'Weiter halten …', retry: 'Noch einmal versuchen',
     undo: 'Rückgängig', view: 'Ansehen', you: 'Du', and: 'und', offline: 'Keine Verbindung. Schau kurz, ob du Netz hast.',
   },
   login: {
