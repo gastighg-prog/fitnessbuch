@@ -23,6 +23,9 @@ export function umbau(t:Training,{cali=false,stange=true,wo=null}:Umbau):{t:Trai
   const name=(m:string):string=>{const v=(cali?STANDARD.cali:STANDARD.beides)[m],x=cali&&!stange&&OHNE_STANGE[m]||(Array.isArray(v)?v[1]:v);return sanft&&SANFT[x]||x};
   const bleibt=(z:Uebung)=>!aus.includes(z.m!)&&!(sanft&&SANFT[z.name])&&(!cali||eigenes.has(z.name)&&(stange||!OHNE_STANGE[z.m!]));
   if(t.art!=='kraft'){
+    // Einheiten aus einem Event-Plan: Beine schonen heißt schwimmen, Schulter schonen heißt Rad statt Wasser
+    const beine=wo==='Knie'||wo==='Fuß oder Wade'||wo==='Hüfte oder Leiste',statt=!t.bau?null:beine&&!t.namen.every(n=>n==='Schwimmen')?'Schwimmen':(wo==='Schulter'||wo==='Ellbogen oder Hand')&&t.namen.includes('Schwimmen')?'Radfahren':null;
+    if(statt){const min=Math.min(t.min,45);return{t:{...t,name:statt,namen:[statt],bau:undefined,wochen:undefined,min,dauer:min,zeit:min,bloecke:[[{name:'Ganz locker',saetze:1,wdh:min+' Min.',g:'',tipp:''}]]},liste:[[t.name,statt]]}}
     const neu=wo==='Knie'||wo==='Fuß oder Wade'||wo==='Hüfte oder Leiste'?t.name.replace(/Laufen|Fußball|Seilspringen/g,'Schwimmen'):t.name;
     return{t:{...t,name:neu,bloecke:t.bloecke.map(b=>b.map(z=>({...z})))},liste:neu===t.name?[]:[[t.name,neu]]};
   }

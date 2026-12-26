@@ -16,6 +16,9 @@ export function ablauf(t: Training): Schritt[] {
   return t.bloecke.flatMap((b) => Array.from({ length: Math.max(...b.map((z) => z.saetze)) }, (_, s) => b.filter((z) => s < z.saetze).map((z) => ({ z, s: s + 1 }))).flat())
 }
 
+/** Pause in Sekunden: je schwerer, desto länger */
+export const pauseNach = (wdh: string): number => { const [, oben] = grenzen(wdh); return /Sek/.test(wdh) || oben > 8 ? 75 : oben > 5 ? 120 : 165 }
+
 const grenzen = (wdh: string): [number, number] => { const [u = 10, o] = (wdh.match(/\d+/g) ?? []).map(Number); return [u, o ?? u] }
 
 /** Was beim letzten Mal war und womit es heute losgeht: alle Sätze an der oberen Grenze geschafft heißt mehr Gewicht. */

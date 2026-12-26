@@ -15,7 +15,7 @@ import { LoginPage } from './LoginPage'
 beforeEach(() => { for (const f of [signInWithPassword, signUp, signInWithOAuth]) f.mockReset(); localStorage.clear() })
 
 const renderPage = (state?: object) => zeige(<LoginPage />, { pfad: state ? { pathname: '/login', state } : '/login', profil: null, sitzung: { user: null } })
-const FERTIG = { ...LEER, name: 'Mia', mode: 'studio' as const, fav: ['Bankdrücken'], days: [0, 2], alt: true }
+const FERTIG = { ...LEER, name: 'Mia', ziel: 'muskeln' as const, mode: 'studio' as const, fav: ['Bankdrücken'], days: [0, 2], alt: true }
 const knopf = (name: string) => screen.getByRole('button', { name })
 const weiter = () => userEvent.click(knopf(de.common.next))
 /** Nur der sichtbare Schritt zählt; die anderen sind inert */
@@ -39,7 +39,7 @@ async function zumKonto() {
   fireEvent.change(schritt().getByLabelText(de.anmeldung.tag), { target: { value: '14' } })
   fireEvent.change(schritt().getByLabelText(de.anmeldung.monatWort), { target: { value: '03' } })
   fireEvent.change(schritt().getByLabelText(de.anmeldung.jahrWort), { target: { value: '2008' } })
-  await weiter(); await weiter(); await weiter(); await userEvent.click(knopf(de.anmeldung.ohneExtras)); await weiter()
+  await weiter(); await weiter(); await weiter(); await weiter(); await userEvent.click(knopf(de.anmeldung.ohneExtras)); await weiter()
 }
 
 test('too young: no way forward', async () => {
@@ -58,6 +58,26 @@ test('answers survive a reload, the birth date is not kept', async () => {
   await zumKonto()
   expect(ladeAntworten()).toMatchObject({ name: 'Mia', mode: 'studio', days: [0, 2], alt: true })
   expect(JSON.stringify({ ...localStorage })).not.toContain('2008')
+})
+
+test('event: too long a race is locked by age, a sport is asked, a past day does not count', async () => {
+  renderPage()
+  await userEvent.click(knopf(de.anmeldung.los))
+  await userEvent.type(schritt().getByLabelText(de.profile.dein), 'Mia'); await weiter()
+  for (const [n, v] of [[de.anmeldung.tag, '14'], [de.anmeldung.monatWort, '03'], [de.anmeldung.jahrWort, String(new Date().getFullYear() - 15)]]) fireEvent.change(schritt().getByLabelText(n), { target: { value: v } })
+  await weiter()
+  await userEvent.click(schritt().getByRole('button', { name: /^Ein Event/ })); await weiter()
+  expect(schritt().getByRole('button', { name: /^Marathon/ })).toBeDisabled()
+  expect(schritt().getByRole('button', { name: '10 km' })).toBeEnabled()
+  await userEvent.click(schritt().getByRole('button', { name: de.ziel.events.sport })); await weiter()
+  await userEvent.click(schritt().getByRole('button', { name: 'Handball' })); await weiter()
+  fireEvent.change(schritt().getByLabelText(de.ziel.datum), { target: { value: '2020-01-01' } })
+  await userEvent.click(knopf(de.ziel.fehlt.wann))
+  expect(schritt().getByLabelText(de.ziel.datum)).toBeInTheDocument()
+  fireEvent.change(schritt().getByLabelText(de.ziel.datum), { target: { value: `${new Date().getFullYear() + 1}-12-01` } }); await weiter()
+  // bei einem Turnier fragt niemand nach der Ausdauer
+  expect(schritt().getByRole('button', { name: /^Fitnessstudio/ })).toBeInTheDocument()
+  expect(ladeAntworten()).toMatchObject({ ziel: 'event', event: 'sport', sportart: 'Handball' })
 })
 
 test('new account needs 8 characters', async () => {
@@ -130,9 +150,9 @@ test('questions already answered: continues at the account, going back works wit
   merkeAntworten(FERTIG)
   renderPage()
   expect(schritt().getByRole('button', { name: de.login.withEmail })).toBeInTheDocument()
-  for (let i = 0; i < 5; i++) await userEvent.click(knopf(de.common.back))
+  for (let i = 0; i < 6; i++) await userEvent.click(knopf(de.common.back))
   await weiter()
-  expect(schritt().getByRole('button', { name: /^Fitnessstudio/ })).toBeInTheDocument()
+  expect(schritt().getByRole('button', { name: /^Muskeln aufbauen/ })).toBeInTheDocument()
 })
 
 test('cancelled at Google: says so and stays at the sign-in choice', async () => {

@@ -7,6 +7,7 @@ import { useTemplates } from '../../lib/queries/plan'
 import { speichereVorlieben, type Vorlieben } from '../../lib/queries/vorlieben'
 import { supabase } from '../../lib/supabase'
 import { useLicht } from '../../lib/thema'
+import { EVENT_NAMEN } from '../../../shared/training/event.ts'
 import { alsEinheit } from '../../../shared/training/plan.ts'
 import { useSession } from '../auth/useSession'
 import { InstallHint } from '../push/InstallHint'
@@ -47,6 +48,8 @@ export function Einstellungen() {
   return <><Voll name={de.settings.titel} ziel="/account"><Haupt /></Voll><Outlet /></>
 }
 
+const zielName = (z: Vorlieben['ziel']) => (!z ? de.ziel.festlegen : z.event ? z.event.name || EVENT_NAMEN[z.event.art] : de.ziel.arten[z.art][0])
+
 function Haupt() {
   const { profile } = useSession(), { m } = useMeine(), licht = useLicht(), navigate = useNavigate(), abmelden = useAbmelden()
   const vorlagen = useTemplates().data ?? [], [offen, setOffen] = useState(false), qc = useQueryClient()
@@ -62,6 +65,7 @@ function Haupt() {
       </div>
       <h2>{de.settings.training}</h2>
       <div className="grup">
+        {m && <Zeile icon="fahne" titel={de.ziel.titel} unter={zielName(m.vorlieben.ziel)} onClick={() => void navigate(m.vorlieben.ziel?.event ? '/ziel' : '/account/einstellungen/plan')} />}
         <Zeile icon="hantel" titel={de.settings.woWieLange} unter={m ? de.settings.ort[m.vorlieben.mode] : undefined} onClick={geh('plan')} />
         {vorlagen.length > 0 && <Zeile icon="plan" titel={de.plan.template} onClick={() => setOffen(true)} />}
       </div>

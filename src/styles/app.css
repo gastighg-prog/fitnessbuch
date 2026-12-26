@@ -574,3 +574,28 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 [role=switch]:active>.schalt::after{width:32px}[role=switch][aria-checked=true]:active>.schalt::after{transform:translateX(16px)}.schalt::after{transition:transform .38s var(--spring),width .2s var(--ease),background .2s}
 /* Bewegung reduziert: das Rad darf sich nicht drehen, dann blinkt nichts, es steht nur da */
 @media(prefers-reduced-motion:reduce){.kn-rad{border-right-color:currentColor;border-style:dotted}.halten.haelt::before{transition-duration:var(--halten)!important}}
+
+/* Ziel: Karte auf Home und eigene Seite */
+.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.ring circle{fill:none;stroke:color-mix(in srgb,var(--ink) 13%,transparent);stroke-width:7}.ring circle+circle{stroke:var(--ink);stroke-linecap:round;transition:stroke-dashoffset .9s var(--ease)}
+.zielk{display:flex;align-items:center;gap:16px;width:calc(100% - 40px);margin:22px 20px 0;padding:14px 16px 14px 14px;border-radius:26px;background:var(--field);text-align:left;transition:transform .16s var(--ease)}.zielk:active{transform:scale(.98)}.zielk>svg{flex:none;width:20px;height:20px;color:var(--soft)}
+.zring{position:relative;flex:none;width:74px;height:74px;display:grid;place-items:center}.zring b{font-weight:800;font-size:25px;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.ztext{flex:1;display:block}.ztext strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere}.ztext small{display:block;font-size:15px;line-height:1.35;color:var(--soft)}
+.zetappen{display:flex;gap:3px;margin-top:10px}.zetappen i{flex-basis:0;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 15%,transparent)}.zetappen .da{background:color-mix(in srgb,var(--ink) 45%,transparent)}.zetappen .jetzt{background:var(--ink)}
+.zielk.faellig{background:var(--brand);color:var(--on-brand)}.zielk.faellig small,.zielk.faellig>svg{color:inherit}.zielk.faellig :is(.ring circle+circle){stroke:currentColor}.zielk.faellig .zetappen .jetzt{background:currentColor}
+.zielseite{padding-bottom:20px}.zielseite section{margin-top:34px}.zielseite h3{font-size:20px;font-weight:700;letter-spacing:-.03em}
+.zielseite .zheld{margin-top:14px;text-align:center}.zrund{position:relative;width:206px;height:206px;margin:0 auto;display:grid;place-items:center}.zrund .ring circle{stroke-width:4.5}
+.ztage{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:20px;font-weight:800;font-size:92px;line-height:.9;letter-spacing:-.07em;color:var(--glut)}.ztage>span:last-child{font-size:26px;letter-spacing:-.03em;color:var(--ink)}
+.ztage b{font-weight:800;animation:plopp .6s .1s var(--spring) backwards}
+.zielseite .zheld h2{color:var(--ink);font:italic 400 34px/1.1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em;margin-top:6px;text-wrap:balance;overflow-wrap:anywhere}
+.zneu{padding:22px 20px 20px;border-radius:28px;background:var(--field)}.zneu p{color:var(--soft);font-size:15px;line-height:1.4;margin-top:4px}.zneu .haupt{margin-top:16px}
+.zneu ul{margin-top:12px}.zneu li{display:flex;align-items:center;gap:12px;min-height:46px;border-top:1px solid var(--line)}.zneu li:first-child{border:0}.zneu li i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--base);display:grid;place-items:center;font:700 13px/1 "Plus Jakarta Sans Variable",sans-serif}.zneu li b{flex:1;font-weight:600}.zneu li span{color:var(--soft);font-size:14px;text-align:right}
+.zwachs .reihe{margin:0 0 14px}.zwachs .reihe p{font-size:15px;color:var(--soft)}.zwachs .reihe b{color:var(--ink);font-weight:700}
+.zbalken{display:flex;align-items:flex-end;gap:3px;height:112px}.zbalken i{flex:1;border-radius:4px 4px 2px 2px;background:color-mix(in srgb,var(--ink) 16%,transparent);transform-origin:50% 100%;animation:zhoch .5s calc(var(--i)*18ms + 120ms) var(--ease) backwards}@keyframes zhoch{from{transform:scaleY(0)}}.zbalken .da{background:color-mix(in srgb,var(--ink) 55%,transparent)}.zbalken .jetzt{background:var(--glut)}
+.zunter{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}
+.zweg{margin-top:12px}.zweg li{position:relative;padding:9px 0 9px 34px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}.zweg strong{font-weight:600;font-size:17px;letter-spacing:-.01em}.zweg span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}.zweg p{flex:1 0 100%;font-size:15px;line-height:1.4;color:var(--soft);margin-top:3px}
+.zweg li::before{content:"";position:absolute;left:4px;top:15px;width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 2.5px var(--line);background:var(--base);z-index:1}.zweg li:not(:last-child)::after{content:"";position:absolute;left:9.5px;top:22px;bottom:-15px;width:2.5px;background:var(--line)}
+.zweg .da::before{background:var(--soft);box-shadow:none}.zweg .da::after{background:var(--soft)!important}.zweg .jetzt strong{font-weight:800}.zweg .jetzt::before{background:var(--glut);box-shadow:0 0 0 4px color-mix(in srgb,var(--glut) 24%,transparent)}
+.zweg .fahne strong{font-weight:800}.zweg .fahne::before{border-radius:4px;background:var(--ink);box-shadow:none;rotate:45deg}
+.zielseite>.breit{margin-top:30px}
+.tm-dauer{font-weight:800;font-size:54px;letter-spacing:-.05em;line-height:1.1;margin-top:18px}
+.liste2 .zeile small{display:block;font-size:14px;font-weight:500;line-height:1.35;color:var(--soft);margin-top:2px}.liste2 .warm small{display:block;font-size:14px;margin-top:2px}

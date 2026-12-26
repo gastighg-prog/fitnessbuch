@@ -2,7 +2,8 @@ import { flach, mitZeit, neuesTraining, SPORTARTEN, zeitAusUebungen } from '../.
 import { vorgabe } from '../../../shared/training/ablauf.ts'
 import { SCHONT, stufeAendern, tauschGeraet, umbau, type Wechsel } from '../../../shared/training/anpassen.ts'
 import { KATALOG } from '../../../shared/training/katalog.ts'
-import { buildPlan, dauerText, MUSKELN } from '../../../shared/training/planer.ts'
+import { fuerTag, planFuer } from '../../../shared/training/event.ts'
+import { dauerText, MUSKELN } from '../../../shared/training/planer.ts'
 import { alsEinheit, type Einheit } from '../../../shared/training/plan.ts'
 import type { PlanWunsch, Training } from '../../../shared/training/typen.ts'
 import { saubern, verstehe, type Verstanden } from '../../../shared/training/verstehen.ts'
@@ -122,11 +123,11 @@ export class Gespraech {
   private tagName(d: number) { return d === this.heute ? 'heute' : d === this.heute + 1 ? 'morgen' : LANG[d] }
   private am(d: number) { return d === this.heute ? 'heute' : d === this.heute + 1 ? 'morgen' : 'am ' + LANG[d] }
   /** alle Trainings, die diese Woche wirklich gelten, auch verpasste */
-  private dieseWoche(): Einheit[] { return this.m.tage.flatMap((t) => (t.slot ? [alsEinheit(t.slot.session)] : [])) }
+  private dieseWoche(): Einheit[] { return this.m.tage.flatMap((t) => (t.slot ? [fuerTag(alsEinheit(t.slot.session), t.date)] : [])) }
   /** nur diese Woche: das Training am Tag d ersetzen */
   private nurDiesesMal(d: number, neu: Einheit) { return this.b.handlung().woche(this.dieseWoche().map((t) => (t.d === d ? neu : t))) }
 
-  private locker(t: Einheit): Einheit { const q = als(t, stufeAendern(kopie(t), false).t); q.min = q.zeit = q.dauer = Math.max(20, Math.round((t.min * 0.7) / 5) * 5); return q }
+  private locker(t: Einheit): Einheit { if (t.bau) return als(t, mitZeit(t, Math.max(15, Math.round((t.min * 0.7) / 5) * 5), this.m.vorlieben)); const q = als(t, stufeAendern(kopie(t), false).t); q.min = q.zeit = q.dauer = Math.max(20, Math.round((t.min * 0.7) / 5) * 5); return q }
   // die ersten zwei Übungen, je zwei Sätze: genug, damit es zählt
   private kurzform(t: Einheit): Einheit {
     const q = kopie(t)
@@ -252,7 +253,7 @@ export class Gespraech {
     if (await this.sag(!ok ? 'Das hat nicht geklappt. Schau kurz, ob du Netz hast.' : text ?? (da ? `Getauscht: ${t.name} ist jetzt ${this.tagName(nach)}, ${da.name} ${this.tagName(t.d)}.` : `Erledigt. ${t.name} ist jetzt ${this.am(nach)}.`))) this.frag(...this.ENDE)
   }
   private async schieben({ von, nach }: { von?: number | null; nach?: number | null }): Promise<void> {
-    const offen = (d: number) => { const x = this.m.tage[d]; return x.slot && (x.stand === 'offen' || x.stand === 'verpasst') ? alsEinheit(x.slot.session) : undefined }
+    const offen = (d: number) => { const x = this.m.tage[d]; return x.slot && (x.stand === 'offen' || x.stand === 'verpasst') ? fuerTag(alsEinheit(x.slot.session), x.date) : undefined }
     if (von != null) {
       const x = this.m.tage[von]
       if (!offen(von)) { if (await this.sag(x.stand === 'fertig' ? `${LANG[von]} hast du doch schon trainiert. Mehr geht nicht.` : `Am ${LANG[von]} steht gar kein Training an. Problem gelöst.`)) this.frag(...this.ENDE); return }
@@ -289,10 +290,10 @@ export class Gespraech {
   /* Plan auf Dauer umbauen */
   private wunsch(o: Partial<PlanWunsch> = {}): PlanWunsch {
     const v = this.m.vorlieben, b = this.basis
-    return { mode: v.mode, fav: v.fav, stufe: v.stufe, min: v.min, days: b.length ? b.map((t) => t.d) : v.days, extra: b.length ? b.filter((t) => t.art === 'extra').map((t) => t.name) : v.extra, ...o }
+    return { mode: v.mode, fav: v.fav, stufe: v.stufe, min: v.min, ziel: v.ziel, days: b.length ? b.map((t) => t.d) : v.days, extra: b.length && v.ziel?.art !== 'event' ? b.filter((t) => t.art === 'extra').map((t) => t.name) : v.extra, ...o }
   }
   private neuBauen(w: PlanWunsch, neueZeit: boolean): Einheit[] {
-    return buildPlan(w).map((t) => {
+    return planFuer(w, this.m.heute).map((t) => {
       const alt = this.basis.find((x) => x.d === t.d)
       // was gleich bleibt, behält auch seine von Hand gewählten Übungen
       return alt && alt.name === t.name && !neueZeit ? alt : { ...t, zeit: t.art === 'kraft' ? w.min : t.min, mit: alt?.mit ?? [] }

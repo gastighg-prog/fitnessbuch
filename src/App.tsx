@@ -24,6 +24,7 @@ const ProfilSeite = lazy(() => einst().then((m) => ({ default: m.ProfilSeite }))
 const MitteilungenSeite = lazy(() => einst().then((m) => ({ default: m.MitteilungenSeite })))
 const DatenschutzSeite = lazy(() => einst().then((m) => ({ default: m.DatenschutzSeite })))
 const AussehenSeite = lazy(() => import('./features/settings/Aussehen').then((m) => ({ default: m.AussehenSeite })))
+const ZielPage = lazy(() => import('./features/ziel/ZielPage').then((m) => ({ default: m.ZielPage })))
 const PasswortPage = lazy(() => import('./features/auth/PasswortPage').then((m) => ({ default: m.PasswortPage })))
 const PlanNeuSeite = lazy(() => import('./features/auth/Einrichten').then((m) => ({ default: m.PlanNeuSeite })))
 
@@ -50,6 +51,7 @@ export function AppRoutes() {
           <Route path="/post" element={<PostPage />} />
           <Route path="/training" element={<TrainingPage />} />
           <Route path="/coach" element={<CoachPage />} />
+          <Route path="/ziel" element={<ZielPage />} />
           <Route path="/buch/:groupId" element={<BookPage />} />
           <Route path="/gruppen/neu" element={<ClubSeite />} />
           <Route path="/gruppen/:groupId/bearbeiten" element={<ClubSeite />} />
