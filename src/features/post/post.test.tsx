@@ -5,32 +5,37 @@ import { CameraScreen } from './CameraScreen'
 import type { SessionSlot, PlanSession } from '../../../shared/domain/types.ts'
 import { de } from '../../i18n/de'
 
-const s = (id: string, weekday: 1 | 3 | 4, name: string): PlanSession => ({ id, userId: 'u', weekday, sport: 'kraft', name, partnerIds: [], validFrom: '2026-01-01', validTo: null })
-const slots: SessionSlot[] = [
-  { session: s('do', 4, 'Beine'), date: '2026-12-17', state: 'offen' },
-  { session: s('mo', 1, 'Push'), date: '2026-12-14', state: 'verpasst' },
-]
+const s = (id: string, weekday: 1 | 4 | 5, name: string): PlanSession => ({ id, userId: 'u', weekday, sport: 'kraft', name, partnerIds: [], validFrom: '2026-01-01', validTo: null })
+const heute: SessionSlot = { session: s('do', 4, 'Beine'), date: '2026-12-17', state: 'offen' }
+const verpasst: SessionSlot = { session: s('mo', 1, 'Push'), date: '2026-12-14', state: 'verpasst' }
+const morgen: SessionSlot = { session: s('fr', 5, 'Pull'), date: '2026-12-18', state: 'offen' }
+const form = (slots: SessionSlot[]) => { const onSubmit = vi.fn(); render(<PostForm slots={slots} today="2026-12-17" onSubmit={onSubmit} onRetake={() => {}} busy={false} />); return onSubmit }
 
-test('slot label marks Ausweichtermin for other days', () => {
-  expect(slotLabel(slots[0], '2026-12-17')).toBe('Do · Beine')
-  expect(slotLabel(slots[1], '2026-12-17')).toBe('Ausweichtermin für Mo · Push')
+test('label tells today, missed and early trainings apart', () => {
+  expect([heute, verpasst, morgen].map((x) => slotLabel(x, '2026-12-17'))).toEqual(['Beine', de.post.nachholen('Push', 'Montag'), de.post.vorziehen('Pull', 'Freitag')])
 })
 
-test('form offers open slots and Extra-Training, today preselected', async () => {
-  const onSubmit = vi.fn()
-  render(<PostForm slots={slots} today="2026-12-17" onSubmit={onSubmit} busy={false} />)
-  expect(screen.getByRole('option', { name: 'Ausweichtermin für Mo · Push' })).toBeInTheDocument()
-  expect(screen.getByRole('option', { name: de.post.extra })).toBeInTheDocument()
+test("today's training is preselected, the caption is sent along", async () => {
+  const onSubmit = form([heute, verpasst])
+  expect(screen.getByRole('button', { name: 'Beine' })).toHaveAttribute('aria-pressed', 'true')
   await userEvent.type(screen.getByLabelText(de.post.caption), 'Hart heute')
   await userEvent.click(screen.getByRole('button', { name: de.post.send }))
   expect(onSubmit).toHaveBeenCalledWith({ planSessionId: 'do', forDate: '2026-12-17', caption: 'Hart heute' })
 })
 
-test('choosing extra training sends nulls', async () => {
-  const onSubmit = vi.fn()
-  render(<PostForm slots={[]} today="2026-12-17" onSubmit={onSubmit} busy={false} />)
+test('on a rest day a missed training is suggested, a future one never', async () => {
+  const onSubmit = form([verpasst, morgen])
   await userEvent.click(screen.getByRole('button', { name: de.post.send }))
-  expect(onSubmit).toHaveBeenCalledWith({ planSessionId: null, forDate: null, caption: null })
+  expect(onSubmit).toHaveBeenLastCalledWith({ planSessionId: 'mo', forDate: '2026-12-14', caption: null })
+})
+
+test('only future trainings left: counts as extra unless chosen', async () => {
+  const onSubmit = form([morgen])
+  await userEvent.click(screen.getByRole('button', { name: de.post.send }))
+  expect(onSubmit).toHaveBeenLastCalledWith({ planSessionId: null, forDate: null, caption: null })
+  await userEvent.click(screen.getByRole('button', { name: de.post.vorziehen('Pull', 'Freitag') }))
+  await userEvent.click(screen.getByRole('button', { name: de.post.send }))
+  expect(onSubmit).toHaveBeenLastCalledWith({ planSessionId: 'fr', forDate: '2026-12-18', caption: null })
 })
 
 test('camera permission denied shows help, no file input anywhere', async () => {

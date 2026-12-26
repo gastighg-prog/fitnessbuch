@@ -20,7 +20,7 @@ import { de } from '../../i18n/de'
 
 /** Alles, was von diesem Konto auf dem Gerät liegt; das Aussehen bleibt. */
 function raeumeAuf() {
-  for (const k of ['fitnessbuch.cache', 'proof.training', 'proof.club', 'proof.antworten', 'proof.push']) localStorage.removeItem(k)
+  for (const k of ['fitnessbuch.cache', 'proof.training', 'proof.club', 'proof.antworten', 'proof.profil']) localStorage.removeItem(k)
 }
 
 export function useAbmelden() {

@@ -1,19 +1,37 @@
 // Deno-Implementierung der Abhängigkeiten (Supabase Edge Runtime)
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.50.0'
 import webpush from 'npm:web-push@3.6.7'
-import type { Deps } from './logic.ts'
+import type { Deps, Schalter } from './logic.ts'
 import { addDays } from '../../../shared/domain/week.ts'
 
 const url = Deno.env.get('SUPABASE_URL')!
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
-webpush.setVapidDetails(
-  Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@example.com',
-  Deno.env.get('VAPID_PUBLIC_KEY')!,
-  Deno.env.get('VAPID_PRIVATE_KEY')!,
-)
-
 export const admin: SupabaseClient = createClient(url, serviceKey, { auth: { persistSession: false } })
+
+/** Geheimes des Servers. Die Tabelle ist für alle außer der Service-Rolle gesperrt. */
+export async function geheim(key: string): Promise<string | null> {
+  const { data, error } = await admin.from('server_secrets').select('value').eq('key', key).maybeSingle()
+  if (error) throw error
+  return data?.value ?? null
+}
+
+/**
+ * Schlüsselpaar für Mitteilungen: beim ersten Mal erzeugt der Server es selbst, der private Teil verlässt ihn nie.
+ * Der öffentliche Teil steht in app_settings, damit die App damit Mitteilungen einschalten kann.
+ */
+export async function richteMitteilungenEin(): Promise<void> {
+  let paar = await geheim('vapid')
+  if (!paar) {
+    await admin.from('server_secrets').upsert({ key: 'vapid', value: JSON.stringify(webpush.generateVAPIDKeys()) }, { onConflict: 'key', ignoreDuplicates: true })
+    paar = await geheim('vapid') // zwei gleichzeitig: es gilt, was zuerst da war
+  }
+  const { publicKey, privateKey } = JSON.parse(paar!) as { publicKey: string; privateKey: string }
+  await admin.from('app_settings').upsert({ key: 'vapid_public_key', value: publicKey })
+  webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'https://fitnesapp-sigma.vercel.app', publicKey, privateKey)
+}
+let bereit: Promise<void> | null = null
+const eingerichtet = () => (bereit ??= richteMitteilungenEin().catch((e) => { bereit = null; throw e }))
 
 export async function callerId(req: Request): Promise<string | null> {
   const token = req.headers.get('Authorization')?.replace('Bearer ', '')
@@ -40,9 +58,10 @@ export const deps: Deps = {
     const we = addDays(ws, 6)
     const [p, po, j] = await Promise.all([
       admin.from('plan_sessions').select('*').eq('user_id', userId),
-      admin.from('posts').select('*').eq('user_id', userId).gte('for_date', ws).lte('for_date', we),
+      admin.from('posts').select('*').eq('user_id', userId).or(`and(taken_on.gte.${ws},taken_on.lte.${we}),and(for_date.gte.${ws},for_date.lte.${we})`),
       admin.from('jokers').select('*').eq('user_id', userId).gte('for_date', ws).lte('for_date', we),
     ])
+    for (const r of [p, po, j]) if (r.error) throw r.error
     return {
       plans: (p.data ?? []).map((r) => ({ id: r.id, userId: r.user_id, weekday: r.weekday, sport: r.sport, name: r.name, partnerIds: r.partner_ids, validFrom: r.valid_from, validTo: r.valid_to })),
       posts: (po.data ?? []).map((r) => ({ id: r.id, userId: r.user_id, takenOn: r.taken_on, planSessionId: r.plan_session_id, forDate: r.for_date, createdAt: r.created_at })),
@@ -71,19 +90,38 @@ export const deps: Deps = {
     const { data } = await admin.from('plan_sessions').select('name').eq('id', id).maybeSingle()
     return data?.name ?? 'Training'
   },
-  async sendPush(userId, title, body, kind) {
+  async stampOf(postId, userId) {
+    const { data } = await admin.from('stamps').select('kind').eq('post_id', postId).eq('user_id', userId).maybeSingle()
+    return data?.kind ?? null
+  },
+  async prefs(userId) {
+    const { data } = await admin.from('training_prefs').select('data').eq('user_id', userId).maybeSingle()
+    return (data?.data ?? {}) as Schalter
+  },
+  async subscribers() {
+    const { data, error } = await admin.from('push_subscriptions').select('user_id')
+    if (error) throw error
+    return [...new Set((data ?? []).map((s) => s.user_id as string))]
+  },
+  async once(userId, key) {
+    const { error } = await admin.from('push_sent').insert({ user_id: userId, key })
+    if (error?.code === '23505') return false
+    if (error) throw error
+    return true
+  },
+  async sendPush(userId, title, body, kind, url = '/') {
     let q = admin.from('push_subscriptions').select('*').eq('user_id', userId)
     if (kind === 'post') q = q.eq('notify_posts', true)
     const { data } = await q
-    for (const s of data ?? []) {
+    if (!data?.length) return
+    await eingerichtet()
+    for (const s of data) {
       try {
-        await webpush.sendNotification(
-          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify({ title, body, url: '/' }),
-        )
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, url }))
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode
         if (code === 404 || code === 410) await admin.from('push_subscriptions').delete().eq('id', s.id)
+        else console.error('Mitteilung', code, (e as Error).message)
       }
     }
   },

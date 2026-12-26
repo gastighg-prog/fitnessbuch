@@ -202,7 +202,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       <div className="head">
         <button className={`back${pfeil ? '' : ' gone'}`} aria-label={de.common.back} onClick={zurueck}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
         <div className={`prog${mitBalken ? '' : ' gone'}`}><div className="bar"><b style={{ transform: `scaleX(${nr / Math.max(1, schritte.length)})` }} /></div><span>{mitBalken ? t.schritt(nr, schritte.length) : ''}</span></div>
-        {hatStart ? <button className={`in${s === 'start' ? '' : ' gone'}`} onClick={() => { setLogin(true); verlauf.current.push('start'); geh('konto') }}>{de.login.signIn}</button>
+        {s === 'start' ? <button className="in" onClick={() => { setLogin(true); verlauf.current.push('start'); geh('konto') }}>{de.login.signIn}</button>
           : raus && s !== 'fertig' ? <button className="in" onClick={raus.tun}>{raus.text}</button> : <span />}
       </div>
 

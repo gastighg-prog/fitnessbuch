@@ -540,3 +540,4 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 .finst .fig{--g:var(--d);--k:calc(var(--gr)/260);display:block}.finst{--gr:128}@media(max-height:700px){.finst{--gr:112}}
 .phone.mitte{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center;font-size:17px;text-wrap:balance}
 .einf .gross2{font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.03em;margin:0}.termine{display:grid;gap:12px}.termine .termin{margin:0}
+.tm-bild{container-type:size}@container(max-height:64px){.ueb-bild{visibility:hidden}}@media(max-height:700px){.tm-saetze span{height:52px}}

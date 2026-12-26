@@ -27,3 +27,12 @@ export async function neueSeite(browser, { breite = 390, hoehe = 844, dunkel = t
   seite.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) seite.fehler.push(m.text().slice(0, 300)) })
   return seite
 }
+
+/** Mit dem Finger ziehen; ms ist die Dauer, danach sofort loslassen */
+export async function wisch(p, [x1, y1], [x2, y2], ms = 160) {
+  const c = await p.context().newCDPSession(p), n = Math.max(4, Math.round(ms / 16)), sende = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  await sende('touchStart', x1, y1)
+  for (let i = 1; i <= n; i++) { await sende('touchMove', x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n); await p.waitForTimeout(12) }
+  await sende('touchEnd')
+  await c.detach()
+}

@@ -317,7 +317,7 @@ export class Gespraech {
   }
   private async anzahl({ n, mehr }: { n?: number | null; mehr?: boolean | null }): Promise<void> {
     const tage = this.wunsch().days
-    if (!n) { const l = (mehr ? [1, 2] : [-1, -2]).map((x) => tage.length + x).filter((x) => x > 0 && x < 8); if (await this.sag(mehr ? this.eine('Ehrgeizig, gefällt mir. Wie oft pro Woche?', 'Sehr gut. Wie oft pro Woche?') : 'Kein Problem, dranbleiben zählt. Wie oft pro Woche?')) this.frag(...l.map((x): Wahl => [`${x}-mal`, () => this.anzahl({ n: x })])); return }
+    if (!n) { const l = (mehr ? [1, 2] : [-1, -2]).map((x) => tage.length + x).filter((x) => x > 0 && x < 8); if (!l.length) { if (await this.sag(mehr ? 'Mehr als jeden Tag geht nicht. Selbst ich mache mal Pause.' : 'Weniger als einmal pro Woche ist keinmal. Einmal schaffst du.')) this.frag(...this.ENDE); return } if (await this.sag(mehr ? this.eine('Ehrgeizig, gefällt mir. Wie oft pro Woche?', 'Sehr gut. Wie oft pro Woche?') : 'Kein Problem, dranbleiben zählt. Wie oft pro Woche?')) this.frag(...l.map((x): Wahl => [`${x}-mal`, () => this.anzahl({ n: x })])); return }
     n = Math.max(1, Math.min(7, Math.round(n)))
     if (n === tage.length) { if (await this.sag(`Das machst du doch schon: ${n}-mal pro Woche.`)) this.frag(...this.ENDE); return }
     // möglichst die gewohnten Tage behalten, Abstand vor Enge

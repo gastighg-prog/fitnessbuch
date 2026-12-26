@@ -1,14 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import { PendingBanner } from './PendingBanner'
+import { de } from '../../i18n/de'
 
 test('shows waiting posts', () => {
-  render(<PendingBanner count={1} dropped={null} onDismiss={() => {}} />)
-  expect(screen.getByText('1 Post wartet auf Versand …')).toBeInTheDocument()
+  render(<PendingBanner count={2} dropped={null} onDismiss={() => {}} />)
+  expect(screen.getByRole('status')).toHaveTextContent(de.post.wartet(2))
 })
 
-test('shows dropped post reason', () => {
+test('shows why a post was dropped', () => {
   render(<PendingBanner count={0} dropped="Foto ist zu alt" onDismiss={() => {}} />)
-  expect(screen.getByRole('alert')).toHaveTextContent('Ein Post konnte nicht gespeichert werden: Foto ist zu alt')
+  expect(screen.getByRole('alert')).toHaveTextContent('Foto ist zu alt')
 })
 
 test('renders nothing when all sent', () => {

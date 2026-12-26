@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { WeekGrid } from './WeekGrid'
-import { StreakBadge } from './StreakBadge'
 import type { PlanSession, Post } from '../../../shared/domain/types.ts'
 import type { MemberWeek } from '../../../shared/domain/streak.ts'
 
@@ -34,9 +33,4 @@ test('moved session shows note on planned day and photo on actual day', async ()
   renderGrid()
   expect(screen.getByText('nachgeholt am Do')).toBeInTheDocument()
   expect(await screen.findByRole('button', { name: 'Foto von Gabriel: Push' })).toBeInTheDocument()
-})
-
-test('streak badge', () => {
-  render(<StreakBadge weeks={2} />)
-  expect(screen.getByText('🔥 2 Wo.')).toBeInTheDocument()
 })

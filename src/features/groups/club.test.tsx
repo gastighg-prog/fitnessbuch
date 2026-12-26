@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { SessionContext } from '../auth/useSession'
+import { Route, Routes } from 'react-router-dom'
+import { zeige } from '../../test/hilfe'
 import { de } from '../../i18n/de'
 import type { ClubEvent } from '../../../shared/domain/club.ts'
 import type { SessionSlot } from '../../../shared/domain/types.ts'
@@ -10,20 +10,22 @@ const m = vi.hoisted(() => ({
   groups: vi.fn(), data: vi.fn(), events: vi.fn(),
   create: vi.fn(), update: vi.fn(), save: vi.fn(), remove: vi.fn(), rsvp: vi.fn(), invite: vi.fn(), share: vi.fn(),
 }))
-const mutation = (mutate: unknown) => ({ mutate, isPending: false, isError: false })
+const mutation = (mutate: unknown) => ({ mutate, mutateAsync: mutate, isPending: false, isError: false })
 vi.mock('../../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../../lib/today', () => ({ today: () => '2026-12-22' }))
 vi.mock('../../lib/queries/book', () => ({ usePhotoUrl: () => ({ data: undefined }) }))
 vi.mock('../../lib/queries/groupData', () => ({ useGroupData: m.data }))
 vi.mock('../../lib/queries/groups', () => ({
   useMyGroups: m.groups, useCreateGroup: () => mutation(m.create), useUpdateGroup: () => mutation(m.update),
-  useGroupMembers: () => ({ data: members }), createInvite: m.invite, shareLink: m.share,
+  useGroupMembers: () => ({ data: members }), useAllMembers: () => ({ data: [] }), createInvite: m.invite, shareLink: m.share,
 }))
 vi.mock('../../lib/queries/events', () => ({
   useEvents: m.events, useSaveEvent: () => mutation(m.save), useDeleteEvent: () => mutation(m.remove), useRsvp: () => mutation(m.rsvp),
 }))
 import { GroupsPage } from './GroupsPage'
 import { CalendarPage } from './CalendarPage'
+import { ClubSeite } from './ClubFormular'
+import { ToastEbene } from '../../ui/toast'
 
 const members = [
   { userId: 'u', displayName: 'Gabriel', avatarPath: null, joinedOn: '2026-01-01' },
@@ -40,6 +42,7 @@ const groupData = (slots: Partial<SessionSlot>[] = []) => ({
 
 beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset()
+  localStorage.clear()
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T10:00:00Z') })
   m.groups.mockReturnValue({ data: [group('g', 'Laufrunde')] })
   m.data.mockReturnValue(groupData())
@@ -47,17 +50,13 @@ beforeEach(() => {
 })
 afterEach(() => { vi.useRealTimers() })
 
-function show(path = '/gruppen') {
-  render(
-    <SessionContext.Provider value={{ user: { id: 'u' } as never, profile: null, loading: false, refreshProfile: async () => {} }}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/gruppen" element={<GroupsPage />} />
-          <Route path="/gruppen/:groupId/kalender" element={<CalendarPage />} />
-        </Routes>
-      </MemoryRouter>
-    </SessionContext.Provider>,
-  )
+function show(pfad = '/gruppen') {
+  zeige(<><Routes>
+    <Route path="/gruppen" element={<GroupsPage />} />
+    <Route path="/gruppen/neu" element={<ClubSeite />} />
+    <Route path="/gruppen/:groupId/bearbeiten" element={<ClubSeite />} />
+    <Route path="/gruppen/:groupId/kalender" element={<CalendarPage />} />
+  </Routes><ToastEbene /></>, { pfad, daten: [[['stempel'], []]] })
 }
 
 test('club without event offers to add one and links to the calendar', () => {
@@ -70,36 +69,38 @@ test('club without event offers to add one and links to the calendar', () => {
 test('next event can be joined and left again', async () => {
   m.events.mockReturnValue({ data: [event()] })
   show()
-  expect(screen.getByRole('heading', { name: de.club.next.training })).toBeInTheDocument()
-  expect(screen.getByText(/Do\., 24\. Dezember, 18:00 Uhr/)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Lauf am Fluss' })).toBeInTheDocument()
+  expect(screen.getByText('18:00 Uhr, Brücke')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: de.events.join }))
-  expect(m.rsvp).toHaveBeenCalledWith({ eventId: 'e', going: true })
+  expect(m.rsvp).toHaveBeenCalledWith({ eventId: 'e', going: true }, expect.anything())
 })
 
 test('joined event shows who is in, former members are left out', async () => {
   m.events.mockReturnValue({ data: [event({ going: ['u', 'weg'] })] })
   show()
-  expect(screen.getByText(de.events.going(1))).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: de.events.leave }))
-  expect(m.rsvp).toHaveBeenCalledWith({ eventId: 'e', going: false })
+  expect(screen.getByRole('img', { name: de.events.going('Gabriel', 1) })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: de.events.joined }))
+  expect(m.rsvp).toHaveBeenCalledWith({ eventId: 'e', going: false }, expect.anything())
 })
 
-test('week progress adds up all members, without plans it says so', () => {
-  m.data.mockReturnValue(groupData([{ state: 'erledigt' }, { state: 'offen' }]))
+test('week adds up all members, joker days do not count', () => {
+  m.data.mockReturnValue(groupData([{ state: 'erledigt', date: '2026-12-21' }, { state: 'offen', date: '2026-12-23' }, { state: 'joker', date: '2026-12-24' }]))
   show()
-  expect(screen.getByRole('progressbar', { name: de.home.groupWeek })).toHaveAttribute('aria-valuetext', de.club.progressOf(1, 2))
+  expect(screen.getByLabelText('1')).toBeInTheDocument()
+  expect(screen.getByText(de.home.von(2))).toBeInTheDocument()
+  expect(screen.getByText(de.home.ofPlanned(1, 2))).toBeInTheDocument()
 })
 
-test('week without plans shows a hint instead of 0 of 0', () => {
-  show()
-  expect(screen.getByText(de.club.nothingPlanned)).toBeInTheDocument()
-  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
-})
-
-test('only the founder can change name and crest', async () => {
+test('only the founder can change name and crest', () => {
   m.groups.mockReturnValue({ data: [group('g', 'Laufrunde', 'b')] })
   show()
   expect(screen.queryByRole('button', { name: de.club.edit })).not.toBeInTheDocument()
+})
+
+test('the edit page sends everyone else back', () => {
+  m.groups.mockReturnValue({ data: [group('g', 'Laufrunde', 'b')] })
+  show('/gruppen/g/bearbeiten')
+  expect(screen.queryByLabelText(de.club.name)).not.toBeInTheDocument()
 })
 
 test('founder saves a new name, colour and icon', async () => {
@@ -107,16 +108,28 @@ test('founder saves a new name, colour and icon', async () => {
   await userEvent.click(screen.getByRole('button', { name: de.club.edit }))
   await userEvent.clear(screen.getByLabelText(de.club.name))
   await userEvent.type(screen.getByLabelText(de.club.name), ' Flitzer ')
-  await userEvent.click(screen.getByRole('radio', { name: de.club.colors.blau }))
+  await userEvent.click(screen.getByRole('radio', { name: de.club.colors.gruen }))
   await userEvent.click(screen.getByRole('radio', { name: de.club.icons.berg }))
   await userEvent.click(screen.getByRole('button', { name: de.common.save }))
-  expect(m.update).toHaveBeenCalledWith({ id: 'g', name: 'Flitzer', crestColor: 'blau', crestIcon: 'berg' }, expect.anything())
+  expect(m.update).toHaveBeenCalledWith({ id: 'g', name: 'Flitzer', crestColor: 'gruen', crestIcon: 'berg' })
+  expect(m.create).not.toHaveBeenCalled()
 })
 
-test('several groups can be switched', async () => {
+test('a new club gets its crest and is shown right away', async () => {
+  m.create.mockResolvedValue('h')
+  m.groups.mockReturnValue({ data: [group('g', 'Laufrunde'), group('h', 'Kraftraum')] })
+  show('/gruppen/neu')
+  await userEvent.type(screen.getByLabelText(de.club.name), 'Kraftraum')
+  await userEvent.click(screen.getByRole('button', { name: de.club.found }))
+  expect(m.create).toHaveBeenCalledWith('Kraftraum')
+  expect(m.update).toHaveBeenCalledWith({ id: 'h', name: 'Kraftraum', crestColor: 'blau', crestIcon: 'blitz' })
+  expect(await screen.findByRole('heading', { name: 'Kraftraum' })).toBeInTheDocument()
+})
+
+test('several clubs can be switched', async () => {
   m.groups.mockReturnValue({ data: [group('g', 'Laufrunde'), group('h', 'Kraftraum')] })
   show()
-  await userEvent.selectOptions(screen.getByLabelText(de.groups.title), 'h')
+  await userEvent.click(screen.getByRole('button', { name: 'Kraftraum' }))
   expect(screen.getByRole('heading', { name: 'Kraftraum' })).toBeInTheDocument()
 })
 

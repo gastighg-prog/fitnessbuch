@@ -47,7 +47,7 @@ function Gross({ post, wer, was, kachel }: Ziel) {
     geht.current = true
     const i = bild.current, el = box.current!
     el.querySelectorAll<HTMLElement>('.grund,.info,.rund,.stp,.selfie').forEach((e) => { e.style.transition = 'opacity .2s'; e.style.opacity = '0' })
-    if (i && kachel?.isConnected) {
+    if (i?.animate && kachel?.isConnected) {
       const ab = i.style.transform ? platz(i) : voll()
       i.style.transform = ''
       await i.animate([rahmen(ab, '0px'), rahmen(platz(kachel), getComputedStyle(kachel.parentElement!).borderRadius)], { duration: ruhig() ? 1 : 320, easing: KURVE, fill: 'forwards' }).finished.catch(() => {})
