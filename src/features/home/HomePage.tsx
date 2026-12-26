@@ -13,6 +13,10 @@ import { anlass } from '../coach/anlass'
 import { useFeiert } from '../post/feier'
 import { Figur, type Laune } from '../../ui/Figur'
 import { Linie } from '../../ui/icons'
+import { PlusMenue } from '../../ui/PlusMenue'
+import { toast } from '../../ui/toast'
+import { ladeEin } from '../groups/einladen'
+import { useClub } from '../groups/useClub'
 import { PendingBanner } from './PendingBanner'
 import { ClubHeute } from './ClubHeute'
 import { Film, Rolle } from './Woche'
@@ -36,7 +40,7 @@ function Heute({ m }: { m: Meine }) {
   const start = m.posts.length === 0, letztes = [...m.posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((p) => p.takenOn < m.heute)
   const was = fertig && jetzt.post ? postTitle(jetzt.post, m.plans) : offen && jetzt.t ? jetzt.t.name : de.home.today
   const satz = fertig ? de.home.imKasten : joker ? de.home.hatJoker : !offen ? de.home.pause : start ? de.home.erstesFoto : de.home.wartet
-  const datum = new Date(`${m.heute}T12:00:00`)
+  const datum = new Date(`${m.heute}T12:00:00`), { club } = useClub()
   const uhr = jetzt.post && new Date(jetzt.post.createdAt).toLocaleTimeString('de-DE', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
   const rest = s.planned - s.done, a = m.vorlieben.coachApp ? anlass(m) : null
   const laune: Laune = fertig ? (feiert ? 'jubel' : 'froh') : offen ? '' : 'schlaf'
@@ -54,7 +58,13 @@ function Heute({ m }: { m: Meine }) {
         {fertig && jetzt.post && <StempelAuf postId={jetzt.post.id} />}
         <div className="kopf">
           <p>{datum.toLocaleDateString('de-DE', { weekday: 'long' })}<small>{datum.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}</small></p>
-          <button className="rund" aria-label={de.header.planTraining} onClick={() => zeigBlatt({ art: 'neu' })}><Linie n="plus" /></button>
+          <PlusMenue befehle={[
+            { icon: 'hantel', text: de.header.planTraining, tun: () => zeigBlatt({ art: 'neu' }) },
+            ...(club ? [
+              { icon: 'kalender' as const, text: de.events.add, tun: () => void navigate(`/gruppen/${club.id}/kalender?neu=1`) },
+              { icon: 'teilen' as const, text: de.club.freundeEinladen, tun: () => void ladeEin(club.id, m.uid).then((r) => { if (r) toast(de.invite.copied) }) },
+            ] : [{ icon: 'plus' as const, text: de.club.found, tun: () => void navigate('/gruppen/neu') }]),
+          ]} />
         </div>
         <div className="txt">
           <h1>{was} <em>{satz}</em></h1>

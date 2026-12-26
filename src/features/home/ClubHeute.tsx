@@ -12,6 +12,7 @@ import { EinladungEinfuegen } from '../groups/EinladungEinfuegen'
 import { useClub, waehleClub } from '../groups/useClub'
 import { nudge } from '../push/usePush'
 import { Avatar } from '../../ui/Avatar'
+import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { de } from '../../i18n/de'
 
@@ -45,14 +46,14 @@ export function ClubHeute({ m }: { m: Meine }) {
 }
 
 function Anstupsen({ userId }: { userId: string }) {
-  const [stand, setStand] = useState<'frei' | 'laeuft' | 'fertig'>('frei')
+  const [fertig, setFertig] = useState(false)
+  if (fertig) return <button className="leise zart" disabled>{de.push.nudged}</button>
   return (
-    <button className={`leise${stand === 'fertig' ? ' zart' : ''}`} disabled={stand !== 'frei'} onClick={async () => {
-      setStand('laeuft')
-      const r = await nudge(userId)
-      if (r === 'error') toast(de.push.nudgeFehler)
-      setStand(r === 'error' ? 'frei' : 'fertig')
-    }}>{stand === 'fertig' ? de.push.nudged : de.push.nudge}</button>
+    <Knopf className="leise" tun={async () => {
+      if ((await nudge(userId)) === 'error') { toast(de.push.nudgeFehler); return false }
+      setTimeout(() => setFertig(true), 1200)
+      return true
+    }}>{de.push.nudge}</Knopf>
   )
 }
 

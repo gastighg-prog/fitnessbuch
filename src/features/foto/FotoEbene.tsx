@@ -103,7 +103,7 @@ function Gross({ post, wer, was, kachel }: Ziel) {
         {fremd && (
           <div className="stwahl an" role="group" aria-label={de.stempel.wahl}>
             {STEMPEL.map((k) => (
-              <button key={k} aria-pressed={meiner === k} onClick={() => {
+              <button key={k} className={neu && meiner === k ? 'platzt' : undefined} aria-pressed={meiner === k} onClick={() => {
                 const weg = meiner === k
                 setNeu(!weg)
                 if (!weg) navigator.vibrate?.(18)

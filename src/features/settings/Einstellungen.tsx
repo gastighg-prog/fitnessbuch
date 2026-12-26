@@ -14,6 +14,7 @@ import { usePush } from '../push/usePush'
 import { Avatar } from '../../ui/Avatar'
 import { Blatt } from '../../ui/Blatt'
 import { Linie, type LinieName } from '../../ui/icons'
+import { HalteKnopf, Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { Kopf, Voll } from '../../ui/Voll'
 import { planHandlung } from '../../lib/meine'
@@ -97,7 +98,7 @@ export function MitteilungenSeite() {
   const v = m?.vorlieben, an = push.status === 'on'
   return (
     <Seite titel={de.settings.mitteilungen}>
-      {push.status === 'off' && <section className="hinweis" style={{ margin: '0 0 16px' }}><strong>{de.push.aus}</strong><p>{de.push.ausText}</p><button className="leise" onClick={() => void push.subscribe().then((ok) => { if (!ok) toast(de.push.fehler) })}>{de.push.enable}</button></section>}
+      {push.status === 'off' && <section className="hinweis" style={{ margin: '0 0 16px' }}><strong>{de.push.aus}</strong><p>{de.push.ausText}</p><Knopf className="leise" tun={() => push.subscribe().then((ok) => { if (!ok) toast(de.push.fehler); return !!ok })}>{de.push.enable}</Knopf></section>}
       {(push.status === 'denied' || push.status === 'unsupported') && <section className="hinweis" style={{ margin: '0 0 16px' }}><p>{push.status === 'denied' ? de.push.denied : de.push.unsupported}</p></section>}
       {push.status === 'unsupported' && <div className="randlos"><InstallHint /></div>}
       {v && (
@@ -136,7 +137,7 @@ export function DatenschutzSeite() {
       <button className="textk gefahr" onClick={() => setSicher(true)}>{de.settings.loeschen}</button>
       <Blatt offen={sicher} onZu={() => setSicher(false)} titel={de.settings.loeschen} hoch>
         <h2>{de.settings.loeschenFrage}</h2><p className="unter">{de.settings.loeschenText}</p>
-        <div className="zweier"><button className="leise zart" onClick={() => setSicher(false)}>{de.common.cancel}</button><button className="leise rot" disabled={busy || !m} onClick={() => void loesche()}>{busy ? de.common.loading : de.settings.loeschenJa}</button></div>
+        <div className="zweier" style={{ gridTemplateColumns: '1fr 1.5fr' }}><button className="leise zart" onClick={() => setSicher(false)}>{de.common.cancel}</button>{m && <HalteKnopf className="leise rot" laeuft={busy} tun={() => void loesche()}>{de.settings.loeschenJa}</HalteKnopf>}</div>
       </Blatt>
     </Seite>
   )
@@ -182,7 +183,7 @@ export function Profil() {
       <form onSubmit={submitName}>
         <label className="beschriftung" htmlFor="fName">{de.profile.dein}</label>
         <input className="feld" id="fName" ref={feld} maxLength={40} required autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} />
-        {name.trim() !== profile.display_name && <button type="submit" className="haupt" disabled={busy || !name.trim()}>{de.common.save}</button>}
+        {name.trim() !== profile.display_name && <Knopf type="submit" className="haupt" laeuft={busy} fehlt={!name.trim() && de.profile.fehlt}>{de.common.save}</Knopf>}
       </form>
     </>
   )

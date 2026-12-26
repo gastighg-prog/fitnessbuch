@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useCreateGroup, useUpdateGroup, type Group } from '../../lib/queries/groups'
 import { useSession } from '../auth/useSession'
 import { Kopf, useSchliessen, Voll } from '../../ui/Voll'
+import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { Crest, CREST_COLORS, CREST_ICONS, type CrestColor, type CrestIcon } from './Crest'
 import { EinladungEinfuegen } from './EinladungEinfuegen'
@@ -53,7 +54,7 @@ export function Formular({ club }: { club?: Group }) {
           <label key={i}><input type="radio" name="crest-icon" className="visually-hidden" aria-label={de.club.icons[i]} checked={icon === i} onChange={() => setIcon(i)} /><Crest color={color} icon={i} size={34} /></label>
         ))}
       </fieldset>
-      <button type="submit" className="haupt" style={{ marginTop: 28 }} disabled={!name.trim() || busy}>{club ? de.common.save : de.club.found}</button>
+      <Knopf type="submit" className="haupt" style={{ marginTop: 28 }} laeuft={busy} fehlt={!name.trim() && de.club.nameFehlt}>{club ? de.common.save : de.club.found}</Knopf>
       {!club && <p style={{ textAlign: 'center', marginTop: 10 }}><EinladungEinfuegen /></p>}
     </form>
   )

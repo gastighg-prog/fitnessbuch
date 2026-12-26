@@ -3,6 +3,7 @@ import { AUSWAHL, dauerText, EXTRAS, hinweis, steigern, zeitHinweis } from '../.
 import type { Einheit } from '../../../shared/training/plan.ts'
 import { ruhig } from '../../lib/thema'
 import { figurHtml } from '../../ui/Figur'
+import { Knopf, wackle } from '../../ui/Knopf'
 import { Rad, ZEIT_RAD, type RadArt } from '../../ui/Rad'
 import { toast } from '../../ui/toast'
 import { alsVorlieben, alterPruefen, merkeAntworten, planAus, type Antworten } from './antworten'
@@ -64,7 +65,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   const [a, setA] = useState(start), [bday, setBday] = useState(['', '', '']), [email, setEmail] = useState(''), [passwort, setPasswort] = useState(''), [zeigen, setZeigen] = useState(false)
   // Alle Fragen schon beantwortet, aber noch kein Konto: gleich dort weitermachen, statt von vorn zu fragen
   const bekannt = !!konto && start.alt && !!start.name && !!start.mode && start.days.length > 0
-  const [login, setLogin] = useState(!!konto?.fehler && !bekannt), [fehler, setFehler] = useState(konto?.fehler ?? ''), [busy, setBusy] = useState(false), [kopiert, setKopiert] = useState(false)
+  const [login, setLogin] = useState(!!konto?.fehler && !bekannt), [fehler, setFehler] = useState(konto?.fehler ?? ''), [busy, setBusy] = useState(false), [bei, setBei] = useState<Weg | null>(null), [kopiert, setKopiert] = useState(false)
   const ohne = a.mode === 'ohne'
   const schritte = useMemo<Seite[]>(() => [
     ...(fragen.includes('name') ? ['name' as const] : []), ...(fragen.includes('bday') ? ['bday' as const] : []),
@@ -89,7 +90,6 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     setFehler('')
     setS(nach)
   }, [])
-  const ruckel = (e: Element | null | undefined) => { if (!e) return; e.classList.remove('nudge'); void (e as HTMLElement).offsetWidth; e.classList.add('nudge') }
   const abschnitt = (x: Seite) => box.current?.querySelector<HTMLElement>(`.schritt[data-s=${x}]`)
 
   // Wechsel: der alte Schritt geht zur einen Seite, der neue kommt von der anderen
@@ -166,7 +166,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     if (busy) return
     if (!bereit[s]) {
       if (jung) return
-      ruckel(abschnitt(s))
+      wackle(abschnitt(s))
       const f = [...(abschnitt(s)?.querySelectorAll<HTMLInputElement>('input:not(.own,[type=range])') ?? [])]
       ;(f.find((e) => !e.value) ?? f[0])?.focus({ preventScroll: true })
       return
@@ -180,7 +180,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       setBusy(false)
       if (!f) { localStorage.setItem(ZULETZT, 'mail'); return }
       if (f.gibtEs) setLogin(true)
-      setFehler(f.text); ruckel(abschnitt('pass'))
+      setFehler(f.text); wackle(abschnitt('pass'))
       return
     }
     verlauf.current.push(s)
@@ -200,10 +200,13 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     setFehler('')
     merkeAntworten(a)
     localStorage.setItem(ZULETZT, weg)
-    const f = await konto!.mitAnbieter(weg)
-    if (f && davor.current === 'konto') setFehler(f)
+    setBei(weg)
+    const f = await konto!.mitAnbieter(weg).finally(() => setBei(null))
+    if (f && davor.current === 'konto') { setFehler(f); wackle(abschnitt('konto')) }
   }
 
+  // steht auf dem grauen Knopf, solange etwas fehlt
+  const fehlt = bereit[s] ? '' : s === 'name' ? de.profile.fehlt : jung ? t.fehlt.jung : s === 'pass' && !login ? de.passwort.nochZeichen(8 - passwort.length) : t.fehlt[s as keyof typeof t.fehlt]
   const nr = s === 'mail' || s === 'pass' ? schritte.length : schritte.indexOf(s) + 1, mitBalken = nr > 0 && !login && s !== 'fertig', zuletzt = localStorage.getItem(ZULETZT)
   const alle = [...a.fav, ...a.extra], wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' ? 0 : 3)
   const Schritt = (x: Seite, titel: ReactNode, inhalt: ReactNode) => <section className="schritt" key={x} data-s={x} id={x === 'start' || x === 'ort' ? x : undefined} inert={x !== s}><h2 tabIndex={-1}>{titel}</h2>{inhalt}</section>
@@ -263,7 +266,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       {schritte.includes('fav') && Schritt('fav', <>{t.deineDrei} <em>{t.lieblinge}</em></>, <>
         <p className="sub" role="status">{a.fav.length === 3 ? t.dreiReichen : t.vonDrei(a.fav.length)}</p>
         <Auswahl basis={Object.keys(AUSWAHL[a.mode || 'beides'])} eigene={[...new Set([...a.own, ...a.fav.filter((f) => !AUSWAHL[a.mode || 'beides'][f])])]} liste={a.fav} voll={a.fav.length === 3} feld={t.deineUebung}
-          onWahl={(x) => { const l = wischZahl(a.fav, x, 3); if (l) aendere({ fav: l }); else ruckel(nummer.current) }} onEigene={(x) => aendere({ own: [...a.own, x], fav: a.fav.length < 3 ? [...a.fav, x] : a.fav })} /></>)}
+          onWahl={(x) => { const l = wischZahl(a.fav, x, 3); if (l) aendere({ fav: l }); else wackle(nummer.current) }} onEigene={(x) => aendere({ own: [...a.own, x], fav: a.fav.length < 3 ? [...a.fav, x] : a.fav })} /></>)}
       {schritte.includes('extra') && Schritt('extra', ohne ? <>{t.wasMachst} <em>{t.amLiebsten}</em></> : <>{t.wasNoch} <em>{t.inDenPlan}</em></>, <>
         <p className="sub">{ohne ? t.sovielDuWillst : t.keinMuss}</p>
         <Auswahl basis={EXTRAS} eigene={a.ownX} liste={a.extra} feld={de.plan.deineSportart} onWahl={(x) => { const l = wischZahl(a.extra, x, 9); if (l) aendere({ extra: l }) }} onEigene={(x) => aendere({ ownX: [...a.ownX, x], extra: a.extra.length < 9 ? [...a.extra, x] : a.extra })} /></>)}
@@ -272,8 +275,8 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         <div className="days">{de.plan.weekdaysShort.map((d, i) => <button key={d} aria-label={de.plan.weekdays[i]} aria-pressed={a.days.includes(i)} onClick={() => aendere({ days: a.days.includes(i) ? a.days.filter((x) => x !== i) : [...a.days, i] })}>{d}</button>)}</div>
         <div className="mitrad"><label>{ZEIT_RAD.name}</label><Rad art={ZEIT_RAD} wert={a.min} onWert={(min) => aendere({ min })} /></div></>)}
       {konto && Schritt('konto', login ? <>{t.schoenDich} <em>{t.wiederzusehen}</em></> : <>{t.letzteFrage} <em>{t.womit}</em></>, <div className="ways">
-        {konto.apple && <button className="way top" onClick={() => void anbieter('apple')}>{zuletzt === 'apple' && <span className="last">{t.zuletzt}</span>}<AppleIcon />{de.login.continueWith('Apple')}</button>}
-        <button className={`way${konto.apple ? '' : ' top'}`} onClick={() => void anbieter('google')}>{zuletzt === 'google' && <span className="last">{t.zuletzt}</span>}<GoogleIcon />{de.login.continueWith('Google')}</button>
+        {konto.apple && <Knopf className="way top" laeuft={bei === 'apple'} onClick={() => void anbieter('apple')}>{zuletzt === 'apple' && <span className="last">{t.zuletzt}</span>}<AppleIcon />{de.login.continueWith('Apple')}</Knopf>}
+        <Knopf className={`way${konto.apple ? '' : ' top'}`} laeuft={bei === 'google'} onClick={() => void anbieter('google')}>{zuletzt === 'google' && <span className="last">{t.zuletzt}</span>}<GoogleIcon />{de.login.continueWith('Google')}</Knopf>
         <button className="way calm" onClick={() => { verlauf.current.push('konto'); geh('mail') }}>{zuletzt === 'mail' && <span className="last">{t.zuletzt}</span>}{de.login.withEmail}</button>
         {fehler && s === 'konto' && <p className="sub bad" role="alert">{fehler}</p>}
         {!login && <p className="sub">{t.einverstanden}</p>}
@@ -293,8 +296,9 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         </ul></>)}
 
       <div className={`foot${s === 'konto' || (s === 'holen' && !konto?.einladung) ? ' gone' : ''}`}>
-        <button className="main" aria-disabled={!bereit[s]} aria-busy={busy} onClick={() => void weiter()}>
-          {s === 'holen' ? (kopiert ? de.holen.kopiert : de.holen.kopieren) : s === 'start' ? t.los : s === 'fertig' ? fertigText : s === 'pass' ? (login ? de.login.signIn : de.login.register) : s === 'extra' && !a.extra.length && !ohne ? t.ohneExtras : de.common.next}
+        <button className={`main knopf${busy ? ' dreht' : ''}`} aria-disabled={!bereit[s]} aria-busy={busy} onClick={() => void weiter()}>
+          <span className="kn-text">{fehlt ? fehlt : s === 'holen' ? (kopiert ? <><svg className="haken" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" /></svg>{de.holen.kopiert}</> : de.holen.kopieren) : s === 'start' ? t.los : s === 'fertig' ? fertigText : s === 'pass' ? (login ? de.login.signIn : de.login.register) : s === 'extra' && !a.extra.length && !ohne ? t.ohneExtras : de.common.next}</span>
+          {busy && <span className="kn-stand" role="status"><i className="kn-rad" aria-hidden="true" /><span className="visually-hidden">{de.common.loading}</span></span>}
         </button>
         {s === 'start' && <p className="hint">{t.oderDrehen}</p>}
       </div>

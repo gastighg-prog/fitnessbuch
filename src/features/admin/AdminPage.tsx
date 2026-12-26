@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { shareLink } from '../../lib/queries/groups'
 import { useSettings } from '../../lib/queries/settings'
+import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { Kopf, Voll } from '../../ui/Voll'
 import { SettingsPanel } from './SettingsPanel'
@@ -13,13 +14,13 @@ function useAdminQuery<T>(key: string, fn: () => PromiseLike<{ data: T | null; e
 }
 
 /** Einmal-Link für ein neues Passwort erstellen und selbst verschicken; die App verschickt keine E-Mails. */
-async function neuesPasswort(userId: string, name: string) {
+async function neuesPasswort(userId: string, name: string): Promise<string | false | void> {
   try {
     const { data, error } = await supabase.functions.invoke<{ token: string }>('passwort-link', { body: { userId } })
-    if (error || !data?.token) { toast(de.passwort.fehler); return }
-    if ((await shareLink(`${window.location.origin}/passwort#${data.token}`, navigator, de.passwort.teilen(name))) === 'copied') toast(de.passwort.kopiert)
+    if (error || !data?.token) { toast(de.passwort.fehler); return false }
+    if ((await shareLink(`${window.location.origin}/passwort#${data.token}`, navigator, de.passwort.teilen(name))) === 'copied') return de.passwort.kopiert
   } catch (e) {
-    if ((e as Error).name !== 'AbortError') toast(de.passwort.fehler)
+    if ((e as Error).name !== 'AbortError') { toast(de.passwort.fehler); return false }
   }
 }
 
@@ -42,7 +43,7 @@ export function PeoplePanel() {
             {g.group_members.map((m) => (
               <li key={m.user_id}>
                 <p>{m.profiles?.display_name ?? m.user_id} <span className="muted">seit {m.joined_on}</span></p>
-                <button className="leise zart" onClick={() => void neuesPasswort(m.user_id, m.profiles?.display_name ?? '')}>{de.passwort.neu}</button>
+                <Knopf className="leise zart" tun={() => neuesPasswort(m.user_id, m.profiles?.display_name ?? '')}>{de.passwort.neu}</Knopf>
                 <button className="leise zart" onClick={() => remove(g.id, m.user_id)}>{de.admin.removeMember}</button>
               </li>
             ))}

@@ -4,6 +4,7 @@ import type { Member } from '../../lib/queries/groups'
 import { upcomingEvents, type ClubEvent } from '../../../shared/domain/club.ts'
 import { TIME_ZONE } from '../../../shared/domain/types.ts'
 import { Avatar } from '../../ui/Avatar'
+import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { de } from '../../i18n/de'
 
@@ -27,8 +28,8 @@ export function EventCard({ event, members, userId, onEdit, mehr }: { event: Clu
             {going.slice(0, 5).map((m) => <Avatar key={m.userId} path={m.avatarPath} name={m.displayName} size={30} />)}{going.length > 5 && <span className="plus">+{going.length - 5}</span>}
           </span>
           {open && (
-            <button className={`leise${joined ? ' ja' : ''}`} aria-pressed={joined} disabled={rsvp.isPending}
-              onClick={() => rsvp.mutate({ eventId: event.id, going: !joined }, { onError: () => toast(de.common.error) })}>{joined ? de.events.joined : de.events.join}</button>
+            <Knopf className={`leise${joined ? ' ja' : ''}`} aria-pressed={joined}
+              tun={() => rsvp.mutateAsync({ eventId: event.id, going: !joined }).then(() => (joined ? undefined : true), () => { toast(de.common.error); return false })}>{joined ? de.events.joined : de.events.join}</Knopf>
           )}
         </div>
       </div>

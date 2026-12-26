@@ -543,3 +543,31 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 .einf .gross2{font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.03em;margin:0}.termine{display:grid;gap:12px}.termine .termin{margin:0}
 .tm-bild{container-type:size}@container(max-height:64px){.ueb-bild{visibility:hidden}}@media(max-height:700px){.tm-saetze span{height:52px}}
 .randlos>.hinweis{margin:0 0 16px}
+
+/* Knöpfe, die antworten (ui/Knopf.tsx): drehen, Haken, wackeln, füllen */
+.nudge{animation:nudge .34s}@keyframes nudge{20%{translate:-7px}45%{translate:6px}70%{translate:-4px}88%{translate:2px}}
+.knopf{position:relative}
+.kn-text{display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:opacity .16s,transform .22s var(--ease)}
+.dreht .kn-text,.fertig>.kn-text{opacity:0;transform:scale(.9)}
+.kn-stand{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;animation:kn-da .24s var(--ease)}@keyframes kn-da{from{opacity:0;scale:.8}}
+/* längerer Text am Ende: der Knopf wird so breit, wie er ihn braucht */
+.mittext>.kn-text{position:absolute;inset:0}.mittext>.kn-stand{position:static}
+.kn-rad{width:20px;height:20px;border-radius:50%;border:2.5px solid;border-right-color:transparent;animation:dreh .7s linear infinite}
+.kn-stand svg,.haken{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:kn-haken .32s .08s var(--ease) backwards}@keyframes kn-haken{from{stroke-dashoffset:1}}
+.haupt[aria-disabled=true]:not(.dreht){background:color-mix(in srgb,var(--ink) 11%,var(--base));color:var(--soft)}
+.halten{overflow:hidden;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.halten>span{z-index:1}.halten>.kn-text{position:relative}
+.halten::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,#000 34%,transparent);transform:scaleX(0);transform-origin:0 0;transition:transform .22s var(--ease)}
+.halten.haelt::before{transform:none;transition:transform var(--halten) linear}
+/* Stempel gedrückt: der Knopf federt und spritzt ein bisschen Farbe */
+.platzt{position:relative;animation:platzt .42s var(--spring)}@keyframes platzt{0%{scale:.86}55%{scale:1.08}}
+.platzt::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;pointer-events:none;opacity:0;box-shadow:-46px -34px #fff,-14px -44px var(--brand),20px -42px #fff,50px -30px var(--brand),-50px 26px var(--brand),-18px 40px #fff,22px 42px var(--brand),48px 28px #fff;animation:spritzt .5s ease-out}@keyframes spritzt{0%{opacity:1;scale:.35}70%{opacity:1}100%{opacity:0;scale:1.15}}
+/* Plus wird zum Menü */
+.plusm{position:relative}.plusm>.rund svg{transition:rotate .3s var(--spring)}.plusm.on>.rund svg{rotate:45deg}
+.plusm>div{position:absolute;right:0;top:52px;width:max-content;min-width:212px;padding:6px;border-radius:24px;background:var(--base);color:var(--ink);box-shadow:0 18px 40px -10px #0009,inset 0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent);transform-origin:calc(100% - 22px) -30px;scale:.6;opacity:0;visibility:hidden;transition:scale .2s var(--ease),opacity .14s,visibility 0s .2s}
+.plusm.on>div{scale:1;opacity:1;visibility:visible;transition:scale .34s var(--spring),opacity .14s}
+.plusm [role=menuitem]{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px 0 14px;border-radius:18px;font-weight:600;font-size:16px;text-align:left;transition:background .15s}.plusm [role=menuitem]:active,.plusm [role=menuitem]:focus-visible{background:var(--field)}
+/* Schalter: der Knopf wird beim Drücken breiter und federt hinüber */
+[role=switch]:active>.schalt::after{width:32px}[role=switch][aria-checked=true]:active>.schalt::after{transform:translateX(16px)}.schalt::after{transition:transform .38s var(--spring),width .2s var(--ease),background .2s}
+/* Bewegung reduziert: das Rad darf sich nicht drehen, dann blinkt nichts, es steht nur da */
+@media(prefers-reduced-motion:reduce){.kn-rad{border-right-color:currentColor;border-style:dotted}.halten.haelt::before{transition-duration:var(--halten)!important}}
