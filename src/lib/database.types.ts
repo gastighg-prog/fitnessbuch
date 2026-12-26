@@ -37,6 +37,62 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"coach_sentences": {
+                  Row: {
+                    "id": number,"on_date": string,"sentence": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"on_date"?: string,"sentence": string
+                  }
+                  Update: {
+                    "id"?: never,"on_date"?: string,"sentence"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"stamps": {
+                  Row: {
+                    "created_at": string,"kind": string,"post_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"kind": string,"post_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"kind"?: string,"post_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"training_logs": {
+                  Row: {
+                    "created_at": string,"id": string,"kg": number,"name": string,"on_date": string,"seconds": number,"sets": NonNullable<Json>,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"kg"?: number,"name": string,"on_date": string,"seconds"?: number,"sets": NonNullable<Json>,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kg"?: number,"name"?: string,"on_date"?: string,"seconds"?: number,"sets"?: NonNullable<Json>,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"training_prefs": {
+                  Row: {
+                    "data": NonNullable<Json>,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "data"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "data"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"error_log": {
                   Row: {
                     "created_at": string,"id": number,"message": string,"stack": string | null,"url": string | null,"user_agent": string | null,"user_id": string | null
@@ -229,14 +285,14 @@ isOneToOne: false
                   ]
                 },"plan_sessions": {
                   Row: {
-                    "id": string,"name": string,"partner_ids": (string)[],"sport": string,"user_id": string,"valid_from": string,"valid_to": string | null,"weekday": number
+                    "details": NonNullable<Json>,"id": string,"name": string,"partner_ids": (string)[],"sport": string,"user_id": string,"valid_from": string,"valid_to": string | null,"weekday": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"name": string,"partner_ids"?: (string)[],"sport": string,"user_id": string,"valid_from": string,"valid_to"?: string | null,"weekday": number
+                    "details"?: NonNullable<Json>,"id"?: string,"name": string,"partner_ids"?: (string)[],"sport": string,"user_id": string,"valid_from": string,"valid_to"?: string | null,"weekday": number
                   }
                   Update: {
-                    "id"?: string,"name"?: string,"partner_ids"?: (string)[],"sport"?: string,"user_id"?: string,"valid_from"?: string,"valid_to"?: string | null,"weekday"?: number
+                    "details"?: NonNullable<Json>,"id"?: string,"name"?: string,"partner_ids"?: (string)[],"sport"?: string,"user_id"?: string,"valid_from"?: string,"valid_to"?: string | null,"weekday"?: number
                   }
                   Relationships: [
                     {
@@ -327,7 +383,13 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_group":
+            "change_plan":
+{ Args: { "close_ids": string[],"close_on": string,"new_rows": Json,"remove_ids": string[] }; Returns: undefined
+                           },
+"delete_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"create_group":
 { Args: { "name": string }; Returns: string
                            },
 "is_admin":

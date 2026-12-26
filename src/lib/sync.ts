@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flush, pending } from './outbox'
 import { sendPost } from './queries/posts'
 import { supabase } from './supabase'
@@ -24,12 +24,16 @@ export function startSync(): void {
   run()
 }
 
+/** Wartende Posts; beim normalen Hochladen meldet es sich nicht, erst nach zehn Sekunden oder ohne Netz. */
 export function useOutboxStatus() {
-  const [count, setCount] = useState(0)
+  const [count, setCount] = useState(0), seit = useRef(0)
   const [dropped, setDropped] = useState<string | null>(localStorage.getItem(DROPPED_KEY))
   useEffect(() => {
     const refresh = async () => {
-      setCount((await pending()).length)
+      const n = (await pending()).length
+      if (!n) seit.current = 0
+      else seit.current ||= Date.now()
+      setCount(!navigator.onLine || Date.now() - seit.current > 10_000 ? n : 0)
       setDropped(localStorage.getItem(DROPPED_KEY))
     }
     listeners.add(refresh)

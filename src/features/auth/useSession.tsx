@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 
@@ -27,16 +27,23 @@ export function useSession(): SessionState {
   return useContext(SessionContext)
 }
 
+const KEY = 'proof.profil'
+const gemerkt = (uid: string): Profile | null => {
+  try { const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Profile | null; return p?.id === uid ? p : null } catch { return null }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
+  const wer = useRef<string | null>(null) // zu wem das geladene Profil gehört
 
   const loadProfile = useCallback(async (u: User | null) => {
     if (!u) { setProfile(null); return }
     const { data, error } = await supabase.from('profiles').select('id, display_name, avatar_path, is_admin').eq('id', u.id).single()
-    // Neuladen ohne Netz darf das schon geladene Profil nicht löschen
-    setProfile((old) => (error ? (old?.id === u.id ? old : null) : data))
+    if (data) localStorage.setItem(KEY, JSON.stringify(data))
+    // Ohne Netz gilt das zuletzt geladene Profil weiter
+    setProfile((old) => (error ? (old?.id === u.id ? old : gemerkt(u.id)) : data))
   }, [])
 
   useEffect(() => {
@@ -46,8 +53,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setLoading(false)
     })
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      setUser(session?.user ?? null)
-      void loadProfile(session?.user ?? null)
+      const u = session?.user ?? null
+      // gleiche Person (neues Token): nichts neu zeichnen, Profil still auffrischen
+      setUser((alt) => (alt?.id === u?.id ? alt : u))
+      if (!u) { wer.current = null; setProfile(null); return }
+      if (wer.current !== u.id) { wer.current = u.id; setProfile(null); setLoading(true) }
+      void loadProfile(u).finally(() => setLoading(false))
     })
     return () => sub.subscription.unsubscribe()
   }, [loadProfile])

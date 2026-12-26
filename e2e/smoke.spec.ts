@@ -1,64 +1,123 @@
-import { test, expect, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { aufrufe, db, konto, lege, leeren, tag, wisch, wochentag } from './hilfe.mjs'
 
-// Voraussetzung: lokales Supabase läuft (npx supabase start)
+const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+const heute = tag(0), heuteName = TAGE[wochentag(heute) - 1]
+const fehlerFrei = (p: Page) => p.on('pageerror', (e) => { throw e })
+/** Nur der sichtbare Schritt der Anmeldung */
+const schritt = (p: Page) => p.locator('.schritt:not([inert])')
+const weiter = (p: Page) => p.getByRole('button', { name: 'Weiter', exact: true }).click()
+const bereich = (p: Page, name: string) => p.locator('.nav').getByRole('link', { name, exact: true }).click()
 
-async function login(page: Page, email: string, name: string, path = '/') {
-  await page.goto(path)
-  await page.getByRole('button', { name: 'Weiter mit E-Mail' }).click()
-  await page.getByRole('tab', { name: 'Registrieren' }).click()
-  await page.getByLabel('E-Mail').fill(email)
-  await page.getByLabel('Passwort', { exact: true }).fill('training123')
-  await page.getByRole('button', { name: 'Konto erstellen' }).click()
-  await page.getByLabel('Name').fill(name)
-  await page.getByRole('button', { name: 'Speichern' }).click()
+async function neuDabei(p: Page, name: string, mail: string, pfad = '/') {
+  fehlerFrei(p)
+  await p.goto(pfad)
+  await p.getByRole('button', { name: 'Los geht’s' }).click()
+  await schritt(p).getByLabel('Dein Name').fill(name); await weiter(p)
+  await schritt(p).getByLabel('Tag').fill('14'); await schritt(p).getByLabel('Monat').fill('03'); await schritt(p).getByLabel('Jahr').fill('2008'); await weiter(p)
+  await schritt(p).getByRole('button', { name: /^Calisthenics/ }).click(); await weiter(p)
+  await schritt(p).getByRole('button', { name: 'Dips', exact: true }).click(); await weiter(p)
+  await p.getByRole('button', { name: 'Ohne Extras weiter' }).click()
+  await schritt(p).getByRole('button', { name: heuteName }).click(); await weiter(p)
+  await p.getByRole('button', { name: 'Weiter mit E-Mail' }).click()
+  await schritt(p).getByLabel('E-Mail').fill(mail); await weiter(p)
+  await schritt(p).getByLabel('Mindestens 8 Zeichen').fill('training123')
+  await p.getByRole('button', { name: 'Konto erstellen' }).click()
+  await p.getByRole('button', { name: 'Proof öffnen' }).click()
 }
 
-test('two friends: plan, post, see photo in the shared book', async ({ browser }) => {
-  const stamp = Date.now()
+test.beforeEach(() => leeren())
+
+test('zwei Freunde: anmelden, Club, Training, Foto, Stempel', async ({ browser }) => {
   const a = await (await browser.newContext()).newPage()
-  page_errors(a)
-  await login(a, `anna${stamp}@test.de`, 'Anna')
+  // ohne Teilen-Menü des Systems landet der Link in der Zwischenablage
+  await a.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'share', { value: undefined }) })
+  await neuDabei(a, 'Anna', 'anna@test.de')
+  await expect(a.getByText('wird dein erstes Foto.')).toBeVisible()
 
-  // Gruppe anlegen und Einladungslink kopieren
-  await a.getByRole('link', { name: 'Gruppen' }).click()
-  await a.getByLabel('Name der neuen Gruppe').fill('Laufrunde')
-  await a.getByRole('button', { name: 'Gruppe anlegen' }).click()
-  await a.getByRole('button', { name: 'Einladen' }).click()
-  await expect(a.getByText('Link kopiert')).toBeVisible()
-  const invite = await a.evaluate(() => navigator.clipboard.readText())
-  expect(invite).toMatch(/\/einladung\/[0-9a-f]{32}$/)
+  await bereich(a, 'Club')
+  await a.locator('#club').getByRole('button', { name: 'Club gründen' }).click()
+  await a.getByLabel('Name des Clubs').fill('Laufrunde')
+  await a.getByRole('dialog').getByRole('button', { name: 'Club gründen' }).click()
+  await a.locator('#club').getByRole('button', { name: 'Einladen' }).click()
+  await expect(a.getByText(/Link kopiert/)).toBeVisible()
+  const einladung = await a.evaluate(() => navigator.clipboard.readText())
+  expect(einladung).toMatch(/\/einladung\/[0-9a-f]{32}$/)
 
-  // Plan: heute eine Einheit
-  await a.getByRole('link', { name: 'Plan' }).click()
-  const weekdayRaw = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long' }).format(new Date())
-  const day = a.locator('section', { has: a.getByRole('heading', { name: weekdayRaw, exact: true }) })
-  await day.getByRole('button', { name: '+ Einheit' }).click()
-  await day.getByLabel('Name der Einheit').fill('Push')
-  await a.getByRole('button', { name: 'Speichern' }).click()
-  await expect(a.getByText('Plan gespeichert. Gilt ab heute.')).toBeVisible()
-
-  // Posten mit Fake-Kamera
-  await a.getByRole('link', { name: 'Start' }).click()
-  await a.getByRole('button', { name: '📷 Training posten' }).click()
+  // Trainings-Modus: ein Satz, dann alles überspringen
+  await bereich(a, 'Home')
+  await a.locator('#home').getByRole('button', { name: 'Starten' }).click()
+  await a.getByRole('button', { name: 'Satz geschafft' }).click()
+  await a.getByRole('button', { name: 'Pause beenden' }).click()
+  const foto = a.locator('#tm').getByRole('button', { name: 'Foto machen' })
+  while (!(await foto.isVisible())) await a.locator('#tm').getByRole('button', { name: /^(Übung überspringen|Erledigt)$/ }).click()
+  await foto.click()
   await a.getByRole('button', { name: 'Foto aufnehmen' }).click()
-  await expect(a.getByLabel('Welche Einheit war das?')).toHaveValue(/\|/)
-  await a.getByLabel('Bildunterschrift (optional)').fill('Erster Post')
+  await a.getByLabel('Schreib was dazu').fill('Erster Post')
   await a.getByRole('button', { name: 'Posten' }).click()
-  await expect(a.getByRole('button', { name: 'Foto von Anna: Push' })).toBeVisible()
+  await expect(a.getByText('ist im Kasten.').first()).toBeVisible()
+  await expect(a.getByText('Woche geschafft.')).toBeVisible()
+  await expect.poll(async () => (await db()).posts.length).toBe(1)
+  expect((await db()).training_logs[0].sets).toHaveLength(1)
 
-  // Freund tritt über den Link bei und sieht das Foto
+  // Freund kommt über den Link, sieht das Foto und stempelt
   const b = await (await browser.newContext()).newPage()
-  page_errors(b)
-  await login(b, `ben${stamp}@test.de`, 'Ben', new URL(invite).pathname)
-  await expect(b.getByRole('button', { name: 'Foto von Anna: Push' })).toBeVisible()
-  await b.waitForTimeout(500)
-  await b.screenshot({ path: 'test-results/screens/home-ben.png', fullPage: true })
-  await b.getByRole('button', { name: 'Foto von Anna: Push' }).click()
-  await expect(b.getByText('Erster Post')).toBeVisible()
-  await expect(b.getByRole('dialog').locator('img').first()).toHaveJSProperty('complete', true)
-  await b.screenshot({ path: 'test-results/screens/photo-ben.png' })
+  await neuDabei(b, 'Ben', 'ben@test.de', new URL(einladung).pathname)
+  await b.getByRole('button', { name: /^Foto von Anna/ }).first().click()
+  await expect(b.getByRole('dialog', { name: 'Foto' }).getByText('Erster Post')).toBeVisible()
+  await b.getByRole('button', { name: 'RESPEKT' }).click()
+  await expect.poll(async () => (await db()).stamps.map((s: { kind: string }) => s.kind)).toEqual(['respekt'])
+  expect((await aufrufe()).map((x: { art: string }) => x.art)).toEqual(['foto', 'stempel'])
+
+  await a.reload()
+  await expect(a.getByText('Ben findet, dein Foto verdient Respekt.')).toBeAttached()
 })
 
-function page_errors(p: Page) {
-  p.on('pageerror', (e) => { throw e })
-}
+test('Konto von früher ohne Plan: Fragen kommen einmal, Später überspringt sie', async ({ page }) => {
+  fehlerFrei(page)
+  const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Gabriel' })
+  await page.addInitScript((s) => localStorage.setItem('sb-localhost-auth-token', s), JSON.stringify(sitzung))
+  await page.goto('/')
+  await expect(page.getByText('trainierst du?')).toBeVisible()
+  await page.getByRole('button', { name: 'Später' }).click()
+  await expect(page.locator('#home').getByText('ist Pause.')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('#home').getByText('ist Pause.')).toBeVisible()
+})
+
+test('ohne Netz: Foto bleibt sichtbar und geht später raus', async ({ page, context }) => {
+  fehlerFrei(page)
+  const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Gabriel' }), uid = sitzung.user.id
+  await lege({ plan_sessions: [{ id: 'p', user_id: uid, weekday: wochentag(heute), sport: 'kraft', name: 'Push', partner_ids: [], valid_from: tag(-7), valid_to: null, details: {} }], training_prefs: [{ user_id: uid, data: {} }] })
+  await page.addInitScript((s) => localStorage.setItem('sb-localhost-auth-token', s), JSON.stringify(sitzung))
+  await page.goto('/')
+  await expect(page.locator('#home').getByText('Push')).toBeVisible()
+  await bereich(page, 'Foto machen')
+  await page.getByRole('button', { name: 'Foto aufnehmen' }).click()
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Posten' }).click()
+  await expect(page.locator('#home').getByText('ist im Kasten.')).toBeVisible()
+  expect((await db()).posts).toHaveLength(0)
+  await context.setOffline(false)
+  await page.evaluate(() => dispatchEvent(new Event('online')))
+  await expect.poll(async () => (await db()).posts.length).toBe(1)
+  await expect(page.locator('#home').getByText('ist im Kasten.')).toBeVisible()
+})
+
+test('wischen: Bereiche, Tage und zurück aus den Einstellungen', async ({ page }) => {
+  fehlerFrei(page)
+  const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Gabriel' })
+  await lege({ training_prefs: [{ user_id: sitzung.user.id, data: {} }] })
+  await page.addInitScript((s) => localStorage.setItem('sb-localhost-auth-token', s), JSON.stringify(sitzung))
+  await page.goto('/')
+  await expect(page.locator('#home h1')).toBeVisible()
+  await wisch(page, [330, 480], [60, 485])
+  await expect(page).toHaveURL(/\/plan$/)
+  await wisch(page, [60, 700], [330, 700])
+  await expect(page).toHaveURL(/:5190\/$/)
+  await page.goto('/account/einstellungen/datenschutz')
+  await expect(page.getByRole('dialog', { name: 'Datenschutz' })).toBeVisible()
+  await page.waitForTimeout(450)
+  await wisch(page, [40, 400], [330, 400])
+  await expect(page).toHaveURL(/\/account\/einstellungen$/)
+})

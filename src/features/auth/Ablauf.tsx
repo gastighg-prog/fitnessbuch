@@ -1,0 +1,320 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AUSWAHL, dauerText, EXTRAS, hinweis, steigern, zeitHinweis } from '../../../shared/training/planer.ts'
+import type { Einheit } from '../../../shared/training/plan.ts'
+import { ruhig } from '../../lib/thema'
+import { figurHtml } from '../../ui/Figur'
+import { Rad, ZEIT_RAD, type RadArt } from '../../ui/Rad'
+import { toast } from '../../ui/toast'
+import { alsVorlieben, alterPruefen, merkeAntworten, planAus, type Antworten } from './antworten'
+import { AppleIcon, EyeIcon, GoogleIcon } from './icons'
+import { de } from '../../i18n/de'
+
+type Seite = 'start' | 'name' | 'bday' | 'ort' | 'fav' | 'extra' | 'days' | 'konto' | 'mail' | 'pass' | 'fertig'
+export type Weg = 'apple' | 'google'
+export interface Konto {
+  apple: boolean
+  mitAnbieter: (weg: Weg) => Promise<string | null>
+  /** Fehlertext oder null; bei "gibt es schon" wechselt der Ablauf zur Anmeldung */
+  mitMail: (art: 'anmelden' | 'neu', email: string, passwort: string) => Promise<{ text: string; gibtEs?: boolean } | null>
+}
+interface Props {
+  start: Antworten
+  /** Fragen, die gestellt werden; ohne Konto kommt am Ende die Anmeldung */
+  fragen: ('name' | 'bday' | 'plan')[]
+  konto?: Konto
+  /** letzter Knopf und was er tut */
+  fertigText: string
+  onFertig: (a: Antworten, plan: Einheit[]) => Promise<void>
+  /** oben rechts oder Pfeil am Anfang: überspringen, schließen */
+  raus?: { text: string; tun: () => void }
+  alterPlan?: Einheit[]
+}
+
+const t = de.anmeldung
+const ORTE = ['studio', 'cali', 'beides', 'ohne'] as const
+const SEIT: Record<'monate' | 'jahre', RadArt> = {
+  monate: { min: 1, max: 11, px: 30, marken: { 1: '1', 3: '3', 6: '6', 9: '9', 11: '11' }, name: t.monate, zahl: (v) => v, wort: (v) => (v > 1 ? t.monate : t.monat), text: (v) => `${v} ${v > 1 ? t.monate : t.monat}` },
+  jahre: { min: 1, max: 20, px: 20, marken: { 1: '1', 5: '5', 10: '10', 15: '15', 20: '20+' }, name: t.jahre, zahl: (v) => (v > 19 ? '20+' : v), wort: (v) => (v > 1 ? t.jahre : t.jahr), text: (v) => (v > 19 ? `20+ ${t.jahre}` : `${v} ${v > 1 ? t.jahre : t.jahr}`) },
+}
+const ZULETZT = 'proof.zuletzt'
+
+// Scheibe mit Blende und Blitz: beim Fertigwerden macht sie ein Foto
+const LAMELLEN = Array.from({ length: 7 }, (_, i) => `<g transform="rotate(${(i * 360) / 7})"><g clip-path="url(#keil)"><rect class="lam" x="0" y="-70" width="140" height="140"/></g><path d="M0 0Q20 -2 41 -20" fill="none"/></g>`).join('')
+const SCHEIBE = figurHtml('anm').replace(/^<div class="figur"><div class="plate">|<\/div><\/div>$/g, '')
+  .replace('<div class="face">', `<svg viewBox="-41 -41 82 82" style="position:absolute;inset:0;width:100%;height:100%"><defs><clipPath id="keil"><path d="M0 0 140 -67.4V67.4z"/></clipPath></defs><g id="iris">${LAMELLEN}</g></svg><div class="face">`)
+const PLATTE = { __html: `<div class="halo"></div><div class="halo"></div>${SCHEIBE}<div class="flash"></div>` }
+
+function typVon(a: Antworten): string {
+  const ohne = a.mode === 'ohne'
+  if (a.days.every((d) => d > 4)) return t.typ.wochenende
+  if (a.days.length > 5) return t.typ.taeglich
+  if (ohne) return a.extra.every((x) => x === 'Schwimmen') ? t.typ.wasser : t.typ.ausdauer
+  if (a.extra.length > 1 || a.mode === 'beides') return t.typ.vielseitig
+  return a.mode === 'cali' ? t.typ.cali : t.typ.studio
+}
+
+/** Eine Frage pro Bildschirm, begleitet von der Hantelscheibe; am Ende steht der Wochenplan. */
+export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alterPlan }: Props) {
+  const [a, setA] = useState(start), [bday, setBday] = useState(['', '', '']), [email, setEmail] = useState(''), [passwort, setPasswort] = useState(''), [zeigen, setZeigen] = useState(false)
+  const [login, setLogin] = useState(false), [fehler, setFehler] = useState(''), [busy, setBusy] = useState(false)
+  const ohne = a.mode === 'ohne'
+  const schritte = useMemo<Seite[]>(() => [
+    ...(fragen.includes('name') ? ['name' as const] : []), ...(fragen.includes('bday') ? ['bday' as const] : []),
+    ...(fragen.includes('plan') ? ['ort' as const, ...(ohne ? [] : ['fav' as const]), 'extra' as const, 'days' as const] : []), ...(konto ? ['konto' as const] : []),
+  ], [fragen, ohne, konto])
+  const [s, setS] = useState<Seite>(konto ? 'start' : schritte[0] ?? 'fertig'), verlauf = useRef<Seite[]>([])
+  const box = useRef<HTMLDivElement>(null), scheibe = useRef<HTMLDivElement>(null), nummer = useRef<HTMLDivElement>(null), dreh = useRef({ ang: -8, vel: 300 }), davor = useRef<Seite | null>(null)
+  const alter = alterPruefen(bday), jung = s === 'bday' && alter === 'jung'
+  const v = useMemo(() => alsVorlieben(a), [a]), plan = useMemo(() => (s === 'fertig' ? planAus(v, alterPlan) : []), [s, v, alterPlan])
+  const aendere = (teil: Partial<Antworten>) => setA((x) => ({ ...x, ...teil }))
+  useEffect(() => { if (konto) merkeAntworten(a) }, [a, konto])
+
+  const bereit: Record<Seite, boolean> = {
+    start: true, name: !!a.name.trim(), bday: alter === 'ok', ort: !!a.mode, fav: a.fav.length > 0, extra: !ohne || a.extra.length > 0, days: a.days.length > 0, konto: true,
+    mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : passwort.length > 7, fertig: true,
+  }
+
+  const geh = useCallback((nach: Seite, richtung = 1) => {
+    box.current!.style.setProperty('--dir', String(richtung))
+    dreh.current.vel += richtung * 620
+    setFehler('')
+    setS(nach)
+  }, [])
+  const ruckel = (e: Element | null | undefined) => { if (!e) return; e.classList.remove('nudge'); void (e as HTMLElement).offsetWidth; e.classList.add('nudge') }
+  const abschnitt = (x: Seite) => box.current?.querySelector<HTMLElement>(`.schritt[data-s=${x}]`)
+
+  // Wechsel: der alte Schritt geht zur einen Seite, der neue kommt von der anderen
+  useLayoutEffect(() => {
+    const neu = abschnitt(s), alt = davor.current ? abschnitt(davor.current) : null, erstes = davor.current === null
+    if (alt && alt !== neu) alt.classList.remove('on')
+    neu?.classList.add('pre'); void neu?.offsetWidth; neu?.classList.remove('pre'); neu?.classList.add('on')
+    davor.current = s
+    if (erstes) return
+    if (s === 'fertig') setTimeout(() => { box.current?.classList.add('snap'); setTimeout(() => box.current?.classList.remove('snap'), 230) }, 620)
+    neu?.querySelector<HTMLElement>('input:not(.own,[type=range]),h2')?.focus({ preventScroll: true })
+  }, [s])
+
+  // Scheibe und Startnummer sitzen immer im freien Platz über der Frage
+  const stelle = useCallback(() => {
+    const b = box.current, sec = abschnitt(davor.current ?? s)
+    if (!b || !sec) return
+    const seite = davor.current ?? s, fuss = seite === 'konto' ? 0 : b.querySelector<HTMLElement>('.foot')!.offsetHeight + 26, unten = seite === 'konto' ? 34 : fuss + (seite === 'start' ? 34 : 22)
+    sec.style.bottom = `${unten}px`
+    const kopf = b.querySelector<HTMLElement>('.head')!.offsetTop + 60, platz = b.clientHeight - unten - sec.offsetHeight - kopf - 18, mitte = kopf + platz / 2, bib = seite === 'fav' || seite === 'extra' || seite === 'days'
+    const setze = (el: HTMLElement | null, groesse: number, max: number, zeig: boolean, rot: number) => {
+      if (!el) return
+      const k = Math.min(max, platz / groesse), da = zeig && platz > 70
+      el.style.transform = `translateY(${mitte - groesse / 2}px) scale(${da ? Math.max(k, 0.2) : 0.35}) rotate(${da ? rot : rot - 14}deg)`
+      el.style.opacity = da ? '1' : '0'; el.style.pointerEvents = da ? '' : 'none'
+    }
+    setze(scheibe.current, 260, seite === 'start' ? 1 : seite === 'fertig' ? 0.72 : 0.62, !bib, 0)
+    setze(nummer.current, nummer.current?.offsetHeight ?? 1, 1, bib, { fav: -2.5, extra: -1, days: 1.5 }[seite as string] ?? 0)
+    const i = Math.max(0, ['start', 'name', 'bday', 'ort', 'fav', 'extra', 'days', 'konto', 'fertig'].indexOf(seite === 'mail' || seite === 'pass' ? 'konto' : seite)), w = [[0, 0], [40, -30], [110, 40], [60, 110], [-20, 130], [70, -90], [130, 50], [90, -40], [20, -140]][i]
+    b.querySelectorAll<HTMLElement>('.sky i').forEach((e, j) => { e.style.transform = `translate(${j ? -w[0] : w[0]}px,${w[1 - j]}px)` })
+  }, [s])
+  useLayoutEffect(stelle)
+  useEffect(() => {
+    if (typeof ResizeObserver !== 'function') return
+    const beob = new ResizeObserver(stelle)
+    beob.observe(box.current!)
+    box.current!.querySelectorAll('.schritt').forEach((e) => beob.observe(e))
+    void document.fonts?.ready.then(stelle)
+    return () => beob.disconnect()
+  }, [stelle])
+
+  // die Scheibe dreht sich von selbst und lässt sich drehen; einmal herum heißt los
+  const weiterRef = useRef<() => void>(() => {}), zug = useRef<{ a: number; t: number; weit: number } | null>(null)
+  useEffect(() => {
+    let f = 0, letzt = performance.now()
+    const svg = scheibe.current?.querySelector<SVGElement>('svg.spin'), still = ruhig()
+    const tick = (jetzt: number) => {
+      const d = Math.min((jetzt - letzt) / 1000, 0.05), r = dreh.current
+      letzt = jetzt
+      if (!zug.current) { const ziel = box.current?.classList.contains('young') || still ? 0 : 16; r.vel += (ziel - r.vel) * Math.min(1, d * (ziel ? 1.7 : 4)); if (still) r.vel = 0; r.ang += r.vel * d }
+      if (svg) svg.style.transform = `rotate(${r.ang}deg)`
+      f = requestAnimationFrame(tick)
+    }
+    f = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(f)
+  }, [])
+  const winkel = (e: React.PointerEvent) => { const r = scheibe.current!.getBoundingClientRect(); return (Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180) / Math.PI }
+  const zieh = {
+    onPointerDown: (e: React.PointerEvent) => { scheibe.current!.setPointerCapture(e.pointerId); zug.current = { a: winkel(e), t: e.timeStamp, weit: 0 }; dreh.current.vel = 0 },
+    onPointerMove: (e: React.PointerEvent) => {
+      const z = zug.current
+      if (!z || jung) return
+      const w = winkel(e), d = ((((w - z.a + 540) % 360) + 360) % 360) - 180, dt = Math.max(e.timeStamp - z.t, 1)
+      dreh.current.ang += d; dreh.current.vel = 0.6 * dreh.current.vel + ((0.4 * d) / dt) * 1000
+      zug.current = { a: w, t: e.timeStamp, weit: z.weit + Math.abs(d) }
+      if (zug.current.weit > 300 && s === 'start') { zug.current = null; weiterRef.current() }
+    },
+    onPointerUp: () => { if (zug.current && zug.current.weit < 4 && !jung) dreh.current.vel = 700; zug.current = null },
+  }
+
+  async function weiter() {
+    if (busy) return
+    if (!bereit[s]) {
+      if (jung) return
+      ruckel(abschnitt(s))
+      const f = [...(abschnitt(s)?.querySelectorAll<HTMLInputElement>('input:not(.own,[type=range])') ?? [])]
+      ;(f.find((e) => !e.value) ?? f[0])?.focus({ preventScroll: true })
+      return
+    }
+    if (s === 'bday') aendere({ alt: true })
+    if (s === 'fertig') { setBusy(true); try { await onFertig(a, plan) } finally { setBusy(false) } return }
+    if (s === 'pass') {
+      setBusy(true)
+      const f = await konto!.mitMail(login ? 'anmelden' : 'neu', email.trim(), passwort)
+      setBusy(false)
+      if (!f) { localStorage.setItem(ZULETZT, 'mail'); return }
+      if (f.gibtEs) setLogin(true)
+      setFehler(f.text); ruckel(abschnitt('pass'))
+      return
+    }
+    verlauf.current.push(s)
+    if (s === 'mail') return geh('pass')
+    geh(s === 'start' ? schritte[0] : schritte[schritte.indexOf(s) + 1] ?? 'fertig')
+  }
+  weiterRef.current = () => void weiter()
+  function zurueck() {
+    const p = verlauf.current.pop()
+    if (!p) return raus?.tun()
+    if (p === 'start') setLogin(false)
+    geh(p, -1)
+  }
+  async function anbieter(weg: Weg) {
+    setFehler('')
+    merkeAntworten(a)
+    localStorage.setItem(ZULETZT, weg)
+    const f = await konto!.mitAnbieter(weg)
+    if (f) setFehler(f)
+  }
+
+  const nr = s === 'mail' || s === 'pass' ? schritte.length : schritte.indexOf(s) + 1, mitBalken = nr > 0 && !login && s !== 'fertig', zuletzt = localStorage.getItem(ZULETZT)
+  const alle = [...a.fav, ...a.extra], wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' ? 0 : 3)
+  const Schritt = (x: Seite, titel: ReactNode, inhalt: ReactNode) => <section className="schritt" key={x} data-s={x} id={x === 'start' || x === 'ort' ? x : undefined} inert={x !== s}><h2 tabIndex={-1}>{titel}</h2>{inhalt}</section>
+  const hatStart = !!konto, pfeil = s !== 'start' && s !== 'fertig' && (verlauf.current.length > 0 || !!raus) || (s === 'fertig' && !konto && verlauf.current.length > 0)
+  const wischZahl = (l: string[], x: string, max: number) => (l.includes(x) ? l.filter((y) => y !== x) : l.length < max ? [...l, x] : null)
+
+  return (
+    <div className={`anm${jung ? ' young' : ''}${login ? ' login' : ''}`} data-s={s} ref={box}
+      onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT' && !(e.target as HTMLElement).classList.contains('own')) { e.preventDefault(); void weiter() } }}>
+      <div className="sky" aria-hidden="true"><i /><i /></div>
+      <div className="head">
+        <button className={`back${pfeil ? '' : ' gone'}`} aria-label={de.common.back} onClick={zurueck}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+        <div className={`prog${mitBalken ? '' : ' gone'}`}><div className="bar"><b style={{ transform: `scaleX(${nr / Math.max(1, schritte.length)})` }} /></div><span>{mitBalken ? t.schritt(nr, schritte.length) : ''}</span></div>
+        {s === 'start' ? <button className="in" onClick={() => { setLogin(true); verlauf.current.push('start'); geh('konto') }}>{de.login.signIn}</button>
+          : raus && s !== 'fertig' ? <button className="in" onClick={raus.tun}>{raus.text}</button> : <span />}
+      </div>
+
+      <div className="obj plate" ref={scheibe} aria-hidden="true" {...zieh} onPointerCancel={zieh.onPointerUp} dangerouslySetInnerHTML={PLATTE} />
+      <div className="obj bib" ref={nummer} aria-hidden="true"><u /><u />
+        <div className="band">PROOF</div>
+        <div className="row"><div className="who" style={{ fontSize: Math.max(22, Math.min(46, 300 / wer.length)) }}>{wer}</div>
+          <div className={`cnt${s === 'days' && a.days.length ? ' on' : ''}`}><span className="roll"><span style={{ transform: `translateY(${-52 * a.days.length}px)` }}>{[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <b key={n}>{n}</b>)}</span></span><small>×</small></div></div>
+        <div className="slots">{Array.from({ length: felder }, (_, i) => <span key={i} className={alle[i] ? 'full' : ''}><em>{alle[i] ?? i + 1}</em></span>)}</div>
+        <div className="pins">{de.plan.weekdaysShort.map((d, i) => <i key={d} className={a.days.includes(i) ? 'on' : ''}>{d}</i>)}</div>
+      </div>
+
+      {hatStart && Schritt('start', <em>{t.hey}</em>, <p className="sub">{t.heyText}</p>)}
+      {schritte.includes('name') && Schritt('name', <>{t.schoen} <em>{t.wieHeisst}</em></>, <div><label htmlFor="aName">{de.profile.dein}</label><input id="aName" maxLength={40} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" placeholder={t.vorname} value={a.name} onChange={(e) => aendere({ name: e.target.value })} /></div>)}
+      {schritte.includes('bday') && Schritt('bday', <>{t.hi(a.name.trim())} <em>{t.geburtstag}</em></>, <>
+        <div><div className="date" style={{ marginTop: 18 }}>
+          {([['TT', t.tag], ['MM', t.monatWort], ['JJJJ', t.jahrWort]] as const).map(([p, n], i) => (
+            <input key={p} inputMode="numeric" maxLength={i < 2 ? 2 : 4} placeholder={p} aria-label={n} autoComplete="off" value={bday[i]}
+              onChange={(e) => {
+                let w = e.target.value.replace(/\D/g, '')
+                if (i < 2 && w.length === 1 && +w > (i ? 1 : 3)) w = '0' + w
+                setBday(bday.map((x, k) => (k === i ? w : x)))
+                if (i < 2 && w.length === 2) (e.target.nextElementSibling as HTMLElement | null)?.focus({ preventScroll: true })
+              }}
+              onKeyDown={(e) => { if (e.key === 'Backspace' && !bday[i] && i) (e.currentTarget.previousElementSibling as HTMLElement).focus({ preventScroll: true }) }} />
+          ))}
+        </div></div>
+        <p className={`sub${alter === 'jung' || alter === 'falsch' ? ' bad' : ''}`} role="status">{alter === 'jung' ? t.zuJung : alter === 'falsch' ? t.datumFalsch : t.warumAlter}</p></>)}
+      {schritte.includes('ort') && Schritt('ort', <>{t.undWo} <em>{t.trainierstDu}</em></>, <>
+        <div className="orte">{ORTE.map((m) => (
+          <button key={m} aria-pressed={a.mode === m} onClick={() => aendere({ mode: m, fav: a.fav.filter((f) => AUSWAHL[m][f] || (m !== 'ohne' && a.own.includes(f))) })}><span><strong>{t.orte[m][0]}</strong><small>{t.orte[m][1]}</small></span><i /></button>
+        ))}</div>
+        <div><label id="sLabel">{t.wieLange}</label>
+          <div className="zeit" role="group" aria-labelledby="sLabel">{(['neu', 'monate', 'jahre'] as const).map((x) => <button key={x} aria-pressed={a.seit === x} onClick={() => aendere({ seit: x })}>{t.seit[x]}</button>)}</div>
+          <div className={`auf${a.seit !== 'neu' ? ' on' : ''}`} inert={a.seit === 'neu'}><div>{a.seit === 'jahre' ? <Rad key="j" art={SEIT.jahre} wert={a.jahre} onWert={(jahre) => aendere({ jahre })} /> : <Rad key="m" art={SEIT.monate} wert={a.monate} onWert={(monate) => aendere({ monate })} />}</div></div>
+        </div></>)}
+      {schritte.includes('fav') && Schritt('fav', <>{t.deineDrei} <em>{t.lieblinge}</em></>, <>
+        <p className="sub" role="status">{a.fav.length === 3 ? t.dreiReichen : t.vonDrei(a.fav.length)}</p>
+        <Auswahl basis={Object.keys(AUSWAHL[a.mode || 'beides'])} eigene={[...new Set([...a.own, ...a.fav.filter((f) => !AUSWAHL[a.mode || 'beides'][f])])]} liste={a.fav} voll={a.fav.length === 3} feld={t.deineUebung}
+          onWahl={(x) => { const l = wischZahl(a.fav, x, 3); if (l) aendere({ fav: l }); else ruckel(nummer.current) }} onEigene={(x) => aendere({ own: [...a.own, x], fav: a.fav.length < 3 ? [...a.fav, x] : a.fav })} /></>)}
+      {schritte.includes('extra') && Schritt('extra', ohne ? <>{t.wasMachst} <em>{t.amLiebsten}</em></> : <>{t.wasNoch} <em>{t.inDenPlan}</em></>, <>
+        <p className="sub">{ohne ? t.sovielDuWillst : t.keinMuss}</p>
+        <Auswahl basis={EXTRAS} eigene={a.ownX} liste={a.extra} feld={de.plan.deineSportart} onWahl={(x) => { const l = wischZahl(a.extra, x, 9); if (l) aendere({ extra: l }) }} onEigene={(x) => aendere({ ownX: [...a.ownX, x], extra: a.extra.length < 9 ? [...a.extra, x] : a.extra })} /></>)}
+      {schritte.includes('days') && Schritt('days', <>{t.anWelchen} <em>{t.legstDuLos}</em></>, <>
+        <p className="sub" role="status">{a.days.length === 7 ? t.sieben : a.days.length ? t.proWoche(a.days.length) : t.jederzeit}</p>
+        <div className="days">{de.plan.weekdaysShort.map((d, i) => <button key={d} aria-label={de.plan.weekdays[i]} aria-pressed={a.days.includes(i)} onClick={() => aendere({ days: a.days.includes(i) ? a.days.filter((x) => x !== i) : [...a.days, i] })}>{d}</button>)}</div>
+        <div className="mitrad"><label>{ZEIT_RAD.name}</label><Rad art={ZEIT_RAD} wert={a.min} onWert={(min) => aendere({ min })} /></div></>)}
+      {konto && Schritt('konto', login ? <>{t.schoenDich} <em>{t.wiederzusehen}</em></> : <>{t.letzteFrage} <em>{t.womit}</em></>, <div className="ways">
+        {konto.apple && <button className="way top" onClick={() => void anbieter('apple')}>{zuletzt === 'apple' && <span className="last">{t.zuletzt}</span>}<AppleIcon />{de.login.continueWith('Apple')}</button>}
+        <button className={`way${konto.apple ? '' : ' top'}`} onClick={() => void anbieter('google')}>{zuletzt === 'google' && <span className="last">{t.zuletzt}</span>}<GoogleIcon />{de.login.continueWith('Google')}</button>
+        <button className="way calm" onClick={() => { verlauf.current.push('konto'); geh('mail') }}>{zuletzt === 'mail' && <span className="last">{t.zuletzt}</span>}{de.login.withEmail}</button>
+        {fehler && s === 'konto' && <p className="sub bad" role="alert">{fehler}</p>}
+        {!login && <p className="sub">{t.einverstanden}</p>}
+      </div>)}
+      {hatStart && Schritt('mail', <>{t.allesKlar} <em>{t.wieMail}</em></>, <div><label htmlFor="aMail">{de.login.email}</label><input id="aMail" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" placeholder={de.login.emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} /></div>)}
+      {hatStart && Schritt('pass', login ? <>{t.undDein} <em>{t.passwort}</em></> : <>{t.undNoch} <em>{t.einPasswort}</em></>, <>
+        <div className="passwort"><label htmlFor="aPass">{login ? de.login.password : de.login.passwordHint}</label>
+          <input id="aPass" type={zeigen ? 'text' : 'password'} autoComplete={login ? 'current-password' : 'new-password'} enterKeyHint="done" value={passwort} onChange={(e) => { setPasswort(e.target.value); setFehler('') }} />
+          <button type="button" aria-label={zeigen ? de.login.hidePassword : de.login.showPassword} onClick={() => setZeigen(!zeigen)}><EyeIcon off={zeigen} /></button></div>
+        {fehler && s === 'pass' ? <p className="sub bad" role="alert">{fehler}</p> : login && <p className="sub">{de.login.forgot}</p>}</>)}
+      {Schritt('fertig', <>{t.duBist(a.name.trim())} <em>{s === 'fertig' ? typVon(a) : ''}</em></>, <>
+        <p className="sub">{t.fertigText}</p>
+        <ul className="plan">
+          {plan.map((x) => <li key={x.d}><Tagesplan t={x} onOffen={stelle} /></li>)}
+          {s === 'fertig' && <li className="rat">{[hinweis(v, plan), zeitHinweis(v, plan), steigern(v)].filter(Boolean).join(' ')}</li>}
+        </ul></>)}
+
+      <div className={`foot${s === 'konto' ? ' gone' : ''}`}>
+        <button className="main" aria-disabled={!bereit[s]} aria-busy={busy} onClick={() => void weiter()}>
+          {s === 'start' ? t.los : s === 'fertig' ? fertigText : s === 'pass' ? (login ? de.login.signIn : de.login.register) : s === 'extra' && !a.extra.length && !ohne ? t.ohneExtras : de.common.next}
+        </button>
+        {s === 'start' && <p className="hint">{t.oderDrehen}</p>}
+      </div>
+    </div>
+  )
+}
+
+function Tagesplan({ t: x, onOffen }: { t: Einheit; onOffen: () => void }) {
+  return (
+    <details name="tag" onToggle={(e) => { onOffen(); if (e.currentTarget.open) e.currentTarget.scrollIntoView?.({ block: 'nearest', behavior: ruhig() ? 'auto' : 'smooth' }) }}>
+      <summary><i>{de.plan.weekdaysShort[x.d]}</i><div><strong>{x.name}</strong><span>{x.art === 'kraft' ? de.plan.caMitUebungen(dauerText(x.min), x.zahl ?? 0) : dauerText(x.min)}</span></div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
+      <div className="ueb">
+        {x.art === 'kraft' && <p className="warm">{de.plan.aufwaermen(x.warm ?? 0)}</p>}
+        {x.bloecke.map((b, i) => (
+          <div key={i} className={b.length > 1 ? 'paar' : undefined}>
+            {b.map((z) => <div key={z.name} className="zeile"><b>{z.name}{z.tipp && <small>{z.tipp}</small>}</b><span>{z.saetze > 1 ? `${z.saetze} × ` : ''}{z.wdh}</span></div>)}
+            {b.length > 1 && <em>{de.plan.imWechsel}</em>}
+          </div>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+/** Knöpfe zum Auswählen, dazu ein Feld für Eigenes. */
+function Auswahl({ basis, eigene, liste, voll, feld, onWahl, onEigene }: { basis: string[]; eigene: string[]; liste: string[]; voll?: boolean; feld: string; onWahl: (x: string) => void; onEigene: (x: string) => void }) {
+  const [auf, setAuf] = useState(false), alle = [...basis, ...eigene], zu = useRef(false)
+  const fertig = (w: string) => {
+    if (zu.current) return
+    zu.current = true
+    const x = w.trim().replace(/\s+/g, ' ')
+    setAuf(false)
+    if (x && alle.some((y) => y.toLowerCase() === x.toLowerCase())) toast(t.schonDa)
+    else if (x) onEigene(x)
+  }
+  return (
+    <div className={`chips${voll ? ' genug' : ''}`}>
+      {alle.map((x) => <button key={x} className="chip" aria-pressed={liste.includes(x)} onClick={() => onWahl(x)}>{x}</button>)}
+      {auf ? <input className="own" autoFocus maxLength={24} placeholder={feld} aria-label={feld} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); fertig(e.currentTarget.value) } }} onBlur={(e) => fertig(e.target.value)} />
+        : <button className="chip" onClick={() => { zu.current = false; setAuf(true) }}>{t.eigene}</button>}
+    </div>
+  )
+}

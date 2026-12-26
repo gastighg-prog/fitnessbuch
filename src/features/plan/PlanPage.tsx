@@ -1,95 +1,152 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { useSession } from '../auth/useSession'
-import { currentSessions, usePlansOf, useSavePlan, useTemplates } from '../../lib/queries/plan'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useMeine, usePlanHandlung, type Meine } from '../../lib/meine'
+import { useEvents } from '../../lib/queries/events'
+import { TIME_ZONE, type Post } from '../../../shared/domain/types.ts'
+import type { ClubEvent } from '../../../shared/domain/club.ts'
+import type { Tag } from '../../../shared/domain/tage.ts'
+import { toLocalDate } from '../../../shared/domain/week.ts'
+import { hinweis } from '../../../shared/training/planer.ts'
+import { postTitle } from '../book/titel'
+import { Bild, StempelAuf } from '../foto/Bild'
+import { zeigFoto } from '../foto/FotoEbene'
+import { useClub } from '../groups/useClub'
 import { useAllMembers } from '../../lib/queries/groups'
-import { templateToDrafts, type SessionDraft } from '../../../shared/domain/plan.ts'
-import type { Weekday } from '../../../shared/domain/types.ts'
-import { today } from '../../lib/today'
-import { weekdayOf } from '../../../shared/domain/week.ts'
-import { PageHeader } from '../../ui/PageHeader'
-import { SessionEditor } from './SessionEditor'
+import { Lade, Sucher } from '../home/HomePage'
+import { laeuftGerade } from '../training/stand'
+import { Figur } from '../../ui/Figur'
+import { toast } from '../../ui/toast'
+import { gleite } from '../../ui/wischen'
+import { zeigBlatt } from './blattStore'
+import { kurz } from './texte'
+import { Uebungsliste } from './Uebungsliste'
 import { de } from '../../i18n/de'
 
-const DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7]
-
 export function PlanPage() {
-  const { user } = useSession()
-  const uid = user!.id
-  const plans = usePlansOf([uid])
-  const templates = useTemplates()
-  const members = useAllMembers()
-  const save = useSavePlan(uid)
-  const t = today()
-  const current = useMemo(() => currentSessions(plans.data ?? [], uid, t), [plans.data, uid, t])
-  const [drafts, setDrafts] = useState<SessionDraft[] | null>(null)
-  const [saved, setSaved] = useState(false)
-  const [params, setParams] = useSearchParams()
-  const [focusIdx, setFocusIdx] = useState<number | null>(null)
+  const { m, fehler } = useMeine()
+  return m ? <Woche m={m} /> : <Lade fehler={fehler} />
+}
 
+const uhrzeit = (min: number): [string, string] => (min < 60 ? [String(min), de.plan.minuten] : [`${Math.floor(min / 60)}${min % 60 ? ':' + String(min % 60).padStart(2, '0') : ''}`, min > 60 ? de.plan.stunden : de.plan.stunde])
+
+/** Lange Namen: die Scheibe rückt über die Überschrift statt darauf. Nur die Buchstaben zählen. */
+function platz(band: HTMLElement) {
+  for (const c of band.querySelectorAll<HTMLElement>('.szene>.co-disk')) {
+    c.style.bottom = ''
+    const text = c.parentElement!.querySelector<HTMLElement>('.bt')!, h = text.querySelector('h1')!, r = document.createRange(), k = c.getBoundingClientRect()
+    r.selectNodeContents(h)
+    if (!r.getClientRects || !k.width) continue
+    const zeilen = [h.firstChild, h.querySelector('em')?.firstChild].flatMap((n) => { if (!n) return []; r.selectNodeContents(n); return [...r.getClientRects()] })
+    if (zeilen.some((z) => z.right > k.left + 6 && z.bottom > k.top + 6 && z.top < k.bottom - 6)) c.style.bottom = `${text.offsetHeight + 34}px`
+  }
+}
+
+function Woche({ m }: { m: Meine }) {
+  const band = useRef<HTMLDivElement>(null), mark = useRef<HTMLSpanElement>(null), [tag, setTag] = useState(m.jetzt.d)
+  const navigate = useNavigate(), handlung = usePlanHandlung(m)!
+  const { club } = useClub(), events = useEvents(club?.id), leute = useAllMembers().data
+  const termine = useMemo(() => (events.data ?? []).filter((e) => e.going.includes(m.uid)), [events.data, m.uid])
+  // letztes Foto zu diesem Training, abgedunkelt, bis das neue da ist
+  const letztes = useMemo(() => {
+    const neu = [...m.posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    return (name: string) => neu.find((p) => postTitle(p, m.plans) === name) ?? neu[0]
+  }, [m.posts, m.plans])
+  const partner = (ids: string[]) => ids.map((id) => leute?.find((x) => x.userId === id)?.displayName).filter(Boolean).join(` ${de.common.and} `)
+
+  useLayoutEffect(() => {
+    const b = band.current!, stell = () => { b.scrollLeft = tag * b.clientWidth; platz(b) }
+    b.scrollLeft = m.jetzt.d * b.clientWidth
+    void document.fonts?.ready.then(() => platz(b))
+    addEventListener('resize', stell)
+    return () => removeEventListener('resize', stell)
+    // nur beim ersten Zeichnen und bei neuer Breite
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => platz(band.current!), [m])
+
+  // Touchpad: klar quer heißt ein Tag weiter, das Nachlaufen zählt nicht noch mal
   useEffect(() => {
-    if (plans.data && drafts === null) {
-      setDrafts(current.map((s) => ({ id: s.id, weekday: s.weekday, sport: s.sport, name: s.name, partnerIds: s.partnerIds })))
+    const b = band.current!
+    let zuletzt = -1e3, wechsel = -1e3
+    const rad = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 2) return
+      e.preventDefault()
+      if (e.timeStamp - zuletzt > 180 && e.timeStamp - wechsel > 600) { wechsel = e.timeStamp; gleite(b, Math.round(b.scrollLeft / b.clientWidth) + Math.sign(e.deltaX)) }
+      zuletzt = e.timeStamp
     }
-  }, [plans.data, current, drafts])
+    b.addEventListener('wheel', rad, { passive: false })
+    return () => b.removeEventListener('wheel', rad)
+  }, [])
 
-  // Plus-Button: einmal eine leere Einheit für heute anlegen, dann den Parameter entfernen.
-  // Der Merker verhindert Mehrfach-Anlage, solange die Navigation (Transition) noch aussteht.
-  const neuHandled = useRef(false)
-  useEffect(() => {
-    if (params.get('neu') !== '1') { neuHandled.current = false; return }
-    if (!drafts || neuHandled.current) return
-    neuHandled.current = true
-    setFocusIdx(drafts.length)
-    setDrafts([...drafts, { weekday: weekdayOf(t), sport: 'kraft', name: '', partnerIds: [] }])
-    setParams({}, { replace: true })
-  }, [drafts, params, setParams, t])
-
-  const partners = useMemo(() => {
-    const seen = new Map<string, string>()
-    for (const m of members.data ?? []) if (m.userId !== uid) seen.set(m.userId, m.displayName)
-    return [...seen].map(([userId, displayName]) => ({ userId, displayName }))
-  }, [members.data, uid])
-
-  if (!drafts) return <p className="page muted">{de.common.loading}</p>
-
-  const update = (i: number, d: SessionDraft) => { setSaved(false); setDrafts(drafts.map((x, j) => (j === i ? d : x))) }
-  const remove = (i: number) => { setSaved(false); setDrafts(drafts.filter((_, j) => j !== i)) }
-  const add = (weekday: Weekday) => { setSaved(false); setDrafts([...drafts, { weekday, sport: 'kraft', name: '', partnerIds: [] }]) }
-
-  function applyTemplate(id: string) {
-    const tpl = templates.data?.find((x) => x.id === id)
-    if (tpl && window.confirm(de.plan.templateConfirm)) setDrafts(templateToDrafts(tpl.sessions))
+  function scrollt() {
+    const b = band.current!, x = b.scrollLeft / (b.clientWidth || 1)
+    mark.current!.style.transform = `translateX(${x * 100}%)`
+    const d = Math.max(0, Math.min(6, Math.round(x)))
+    if (d !== tag) setTag(d)
   }
 
-  const valid = drafts.every((d) => d.name.trim().length > 0)
+  const szenen = m.tage.map((t) => {
+    const termin = t.t || t.post ? undefined : termine.find((e) => toLocalDate(new Date(e.startsAt)) === t.date)
+    return { t, termin, foto: t.post ?? (t.t ? letztes(t.t.name) : undefined) }
+  })
+  const aktiv = szenen[tag], hell = !aktiv.foto
 
   return (
-    <main className="page">
-      <PageHeader title={de.plan.title} plus />
-      <label htmlFor="tpl">{de.plan.template}</label>
-      <select id="tpl" value="" onChange={(e) => applyTemplate(e.target.value)}>
-        <option value="">–</option>
-        {templates.data?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-      </select>
-      {drafts.length === 0 && <p className="muted">{de.plan.empty}</p>}
-      {DAYS.map((wd) => (
-        <section key={wd}>
-          <h3>{de.plan.weekdays[wd - 1]}</h3>
-          {drafts.map((d, i) => d.weekday === wd && (
-            <SessionEditor key={i} draft={d} autoFocus={i === focusIdx} partners={partners} onChange={(nd) => update(i, nd)} onRemove={() => remove(i)} />
+    <>
+      <section className={`bu${hell ? ' hellda' : ''}`} data-bild={hell ? 'hell' : 'dunkel'}>
+        <div className="bu-band" id="buBand" ref={band} onScroll={scrollt}>
+          {szenen.map((s) => <Szene key={s.t.d} m={m} {...s} mit={s.t.t ? partner(s.t.t.mit) : ''} onCoach={() => void navigate('/coach')} onLos={() => void navigate('/training')} />)}
+        </div>
+        <div className="bu-tage" role="group" aria-label={de.plan.tagWaehlen}>
+          <span className="bu-mark" ref={mark} style={{ transform: `translateX(${m.jetzt.d * 100}%)` }} />
+          {szenen.map(({ t, termin }) => (
+            <button key={t.d} className={t.post ? 'da' : t.t ? 'plan' : ''} aria-pressed={t.d === tag} aria-label={`${de.plan.weekdays[t.d]}, ${name(m, t, termin)}`} onClick={() => gleite(band.current!, t.d)}>{de.plan.weekdaysShort[t.d]}</button>
           ))}
-          <button type="button" className="secondary" onClick={() => add(wd)}>{de.plan.add}</button>
+        </div>
+      </section>
+      <div className="pad">
+        {m.sonder && (
+          <div className="sonder">
+            {m.sonder.offen ? m.sonder.name : de.plan.sonderBis(m.sonder.name, tagUndMonat(m.sonder.bis))}
+            <button className="textk" onClick={() => void handlung.beenden().then((ok) => { if (ok) toast(de.plan.normalZurueck) })}>{de.plan.beenden}</button>
+          </div>
+        )}
+        {aktiv.t.t ? <Uebungsliste t={aktiv.t.t} onTechnik={(n) => zeigBlatt({ art: 'technik', name: n })} />
+          : <p className="rat2">{m.basis.length ? hinweis({ ...m.vorlieben, days: m.basis.map((t) => t.d), extra: m.basis.filter((t) => t.art === 'extra').map((t) => t.name) }, m.basis) : de.plan.leer}</p>}
+        <section className="coach2">
+          <button className="rundum" aria-label={de.coach.reden} onClick={() => void navigate('/coach')}><Figur groesse={216} /></button>
+          <h2>{de.coach.passt} <em>{de.coach.geradeNicht}</em></h2><p>{de.coach.passtText}</p>
+          <button className="leise breit" onClick={() => void navigate('/coach')}>{de.coach.reden}</button>
         </section>
-      ))}
-      <p>
-        <button disabled={!valid || save.isPending}
-          onClick={() => save.mutate({ current, next: drafts, today: t }, { onSuccess: () => { setSaved(true); setDrafts(null) } })}>
-          {de.common.save}
-        </button>
-        {saved && <span className="muted"> {de.plan.saved}</span>}
-        {save.isError && <span className="error"> {de.common.error}</span>}
-      </p>
-    </main>
+      </div>
+    </>
+  )
+}
+
+export const tagUndMonat = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+const name = (m: Meine, t: Tag, termin?: ClubEvent) => (t.post && (!t.t || t.stand === 'fertig') ? postTitle(t.post, m.plans) : t.t?.name ?? termin?.title ?? de.plan.pause)
+
+function Szene({ m, t, termin, foto, mit, onCoach, onLos }: { m: Meine; t: Tag; termin?: ClubEvent; foto?: Post; mit: string; onCoach: () => void; onLos: () => void }) {
+  const box = useRef<HTMLElement>(null), fertig = !!t.post && (!t.t || t.stand === 'fertig'), heute = t.date === m.heute, dran = heute && t.stand === 'offen'
+  const tag = de.plan.weekdays[t.d], uhr = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
+  const satz = fertig ? de.home.imKasten : termin ? de.plan.mitDemClub : !t.t ? de.plan.pauseSatz : t.stand === 'joker' ? de.plan.hatJoker : dran ? de.plan.heuteDran : t.date < m.heute ? de.plan.naechsteWoche : de.plan.kommtAm(tag)
+  const unter = fertig ? de.plan.geschafftUm(uhr(t.post!.createdAt)) : termin ? [uhr(termin.startsAt) + ' Uhr', termin.location].filter(Boolean).join(', ') : t.t ? kurz(t.t) + (mit ? `, ${de.plan.mit} ${mit}` : '') : de.plan.nichtsGeplant
+  const [zahl, wort] = uhrzeit(t.t?.min ?? 0)
+  return (
+    <article className={`szene${foto ? '' : ' leer'}`} ref={box}>
+      {foto && <Bild post={foto} className={fertig ? undefined : 'alt'} alt={fertig ? de.foto.deins : ''} />}
+      {t.t && !fertig && <Sucher>{!foto && <span className="min">{zahl}<small>{wort}</small></span>}</Sucher>}
+      {!t.t && !fertig && !termin && <button className="ruhefigur" aria-label={de.coach.reden} onClick={onCoach}><Figur groesse={188} laune="schlaf" /></button>}
+      {t.post && fertig && <StempelAuf postId={t.post.id} />}
+      <div className="bt">
+        <h1>{name(m, t, termin)} <em>{satz}</em></h1>
+        <div className="zeile">
+          <p>{unter}</p>
+          {fertig ? <button className="glas" onClick={() => zeigFoto(t.post!, de.foto.deins, postTitle(t.post!, m.plans), box.current)}>{de.foto.ansehen}</button>
+            : <button className="glas" onClick={() => zeigBlatt(t.t ? { art: 'aendern', t: t.t } : { art: 'neu', d: t.d })}>{t.t ? de.plan.aendern : de.header.planTraining}</button>}
+        </div>
+        {dran && t.t && <button className="los" onClick={onLos}>{laeuftGerade() ? de.training.weiter : de.training.starten}</button>}
+      </div>
+      {t.t && !fertig && <button className={`co-disk${dran ? '' : ' tief'}`} aria-label={de.coach.reden} onClick={onCoach}><Figur groesse={104} /></button>}
+    </article>
   )
 }

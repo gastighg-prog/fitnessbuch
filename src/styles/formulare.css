@@ -1,0 +1,42 @@
+/* Formulare, Kalender, Fitnessbuch, Admin: dieselben Farben und Formen wie im Rest der App */
+.page { padding: 4px 0 24px; user-select: text; -webkit-user-select: text; }
+.view > .page, .voll > .page { padding-left: 20px; padding-right: 20px; }
+.muted { color: var(--soft); font-size: 15px; line-height: 1.4; }
+.error { color: var(--fehler); font-size: 15px; line-height: 1.4; }
+.karteikarte { background: var(--field); border-radius: 24px; padding: 18px; margin-bottom: 12px; }
+.karteikarte h2 { color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -.03em; margin: 0 0 10px; }
+.karteikarte h3 { font-size: 16px; font-weight: 700; margin: 14px 0 6px; }
+.karteikarte .leise, .karteikarte .feld { background-color: var(--base); }
+.karteikarte .leise:not(.zart) { background-color: var(--btn); }
+.karteikarte label, .beschriftung { display: block; font-size: 15px; font-weight: 600; color: var(--soft); margin: 16px 0 6px 2px; }
+.karteikarte table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.karteikarte td { padding: 8px 6px 8px 0; vertical-align: middle; overflow-wrap: anywhere; border-top: 1px solid var(--line); }
+textarea.feld { height: auto; padding: 14px 18px; line-height: 1.4; }
+select.feld { appearance: none; -webkit-appearance: none; padding-right: 44px;
+  background-image: linear-gradient(45deg, #0000 50%, var(--soft) 50%), linear-gradient(-45deg, #0000 50%, var(--soft) 50%); background-position: right 23px center, right 16px center; background-size: 7px 7px; background-repeat: no-repeat; }
+.ankreuz { display: flex !important; align-items: center; gap: 12px; min-height: 44px; color: var(--ink) !important; }
+.ankreuz input { width: 22px; height: 22px; accent-color: var(--ink); flex: none; }
+.zweier { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.zweier > .haupt, .zweier > .leise { margin: 0; min-height: 54px; border-radius: 27px; font-size: 16px; }
+.wappenwahl { display: flex; gap: 6px; border: 0; padding: 0; margin: 18px 0 0; }
+.wappenwahl legend { font-size: 15px; font-weight: 600; color: var(--soft); margin-bottom: 8px; padding: 0; }
+.wappenwahl label { position: relative; flex: 1; display: flex; justify-content: center; margin: 0; padding: 8px 0; border-radius: 14px; }
+.wappenwahl label:has(:checked) { box-shadow: inset 0 0 0 2px var(--ink); }
+.wappenwahl label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Kalender */
+.monat-raster { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.monat-raster span { font-size: 13px; font-weight: 600; color: var(--soft); padding-bottom: 4px; }
+.monat-tag { position: relative; height: 46px; border-radius: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.monat-tag.heute { font-weight: 800; box-shadow: inset 0 0 0 2px var(--ink); }
+.monat-tag.termin-da::after { content: ''; position: absolute; left: 50%; bottom: 6px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: currentColor; }
+.monat-tag[aria-pressed="true"] { background: var(--btn); color: var(--on-btn); }
+
+/* Fitnessbuch */
+.wochenraster { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.wochenraster thead th { font-size: 13px; font-weight: 600; color: var(--soft); padding-bottom: 6px; }
+.wochenraster thead th:first-child { width: 68px; }
+.wochenraster tbody th { text-align: left; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
+.wochenraster td { padding: 2px; vertical-align: top; }
+.wochenraster .bild { margin: 0; border-radius: 7px; }
+.wochenraster small { display: block; font-size: 11px; line-height: 1.2; color: var(--soft); text-align: center; margin-top: 2px; }

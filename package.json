@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/instrument-serif": "^6.0.0",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/query-sync-storage-persister": "^5.108.7",
     "@tanstack/react-query": "^5.108.7",

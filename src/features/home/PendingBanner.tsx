@@ -1,14 +1,15 @@
+import { de } from '../../i18n/de'
+
 export function PendingBanner({ count, dropped, onDismiss }: { count: number; dropped: string | null; onDismiss: () => void }) {
   if (count === 0 && !dropped) return null
   return (
-    <section className="card">
-      {count > 0 && <p style={{ margin: 0 }}>{count === 1 ? '1 Post wartet' : `${count} Posts warten`} auf Versand …</p>}
+    <>
+      {count > 0 && <section className="hinweis" role="status">{de.post.wartet(count)}</section>}
       {dropped && (
-        <p className="error" role="alert" style={{ margin: 0 }}>
-          Ein Post konnte nicht gespeichert werden: {dropped}{' '}
-          <button className="secondary" onClick={onDismiss}>OK</button>
-        </p>
+        <section className="hinweis fehlt2" role="alert">
+          {de.post.verworfen(dropped)}<br /><button className="leise" onClick={onDismiss}>{de.common.ok}</button>
+        </section>
       )}
-    </section>
+    </>
   )
 }

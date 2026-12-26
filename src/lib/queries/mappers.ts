@@ -7,6 +7,7 @@ export function toPlanSession(r: Row<'plan_sessions'>): PlanSession {
   return {
     id: r.id, userId: r.user_id, weekday: r.weekday as Weekday, sport: r.sport as Sport, name: r.name,
     partnerIds: r.partner_ids, validFrom: r.valid_from, validTo: r.valid_to,
+    details: r.details as PlanSession['details'],
   }
 }
 

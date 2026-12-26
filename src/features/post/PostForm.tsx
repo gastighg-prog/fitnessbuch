@@ -4,8 +4,8 @@ import { weekdayOf } from '../../../shared/domain/week.ts'
 import { de } from '../../i18n/de'
 
 export function slotLabel(slot: SessionSlot, today: LocalDate): string {
-  const base = `${de.plan.weekdaysShort[weekdayOf(slot.date) - 1]} · ${slot.session.name}`
-  return slot.date === today ? base : `${de.post.alternate} ${base}`
+  if (slot.date === today) return slot.session.name
+  return (slot.date < today ? de.post.nachholen : de.post.vorziehen)(slot.session.name, de.plan.weekdays[weekdayOf(slot.date) - 1])
 }
 
 export interface PostChoice { planSessionId: string | null; forDate: LocalDate | null; caption: string | null }
@@ -15,35 +15,29 @@ interface Props {
   today: LocalDate
   busy: boolean
   onSubmit: (c: PostChoice) => void
+  onRetake: () => void
 }
 
-const EXTRA = '__extra__'
-
-export function PostForm({ slots, today, busy, onSubmit }: Props) {
-  const key = (s: SessionSlot) => `${s.session.id}|${s.date}`
-  const [choice, setChoice] = useState(slots[0] ? key(slots[0]) : EXTRA)
+/** Wofür das Foto zählt. Vorausgewählt ist, was heute dran ist, sonst Verpasstes; Künftiges muss man selbst wählen. */
+export function PostForm({ slots, today, busy, onSubmit, onRetake }: Props) {
+  const [choice, setChoice] = useState<SessionSlot | null>(slots[0] && slots[0].date <= today ? slots[0] : null)
   const [caption, setCaption] = useState('')
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const slot = slots.find((s) => key(s) === choice)
-    onSubmit({
-      planSessionId: slot?.session.id ?? null,
-      forDate: slot?.date ?? null,
-      caption: caption.trim() || null,
-    })
+    onSubmit({ planSessionId: choice?.session.id ?? null, forDate: choice?.date ?? null, caption: caption.trim() || null })
   }
-
+  const gleich = (s: SessionSlot) => choice?.session.id === s.session.id && choice.date === s.date
   return (
-    <form onSubmit={submit} className="card">
-      <label htmlFor="which">{de.post.which}</label>
-      <select id="which" value={choice} onChange={(e) => setChoice(e.target.value)}>
-        {slots.map((s) => <option key={key(s)} value={key(s)}>{slotLabel(s, today)}</option>)}
-        <option value={EXTRA}>{de.post.extra}</option>
-      </select>
-      <label htmlFor="caption">{de.post.caption}</label>
-      <input id="caption" maxLength={200} value={caption} onChange={(e) => setCaption(e.target.value)} />
-      <p><button type="submit" disabled={busy}>{de.post.send}</button></p>
+    <form onSubmit={submit}>
+      {slots.length > 0 && (
+        <div className="wofuer" role="group" aria-label={de.post.which}>
+          {slots.map((s) => <button type="button" key={s.session.id + s.date} aria-pressed={gleich(s)} onClick={() => setChoice(s)}>{slotLabel(s, today)}</button>)}
+          <button type="button" aria-pressed={choice === null} onClick={() => setChoice(null)}>{de.post.extra}</button>
+        </div>
+      )}
+      <input className="unterschrift" aria-label={de.post.caption} placeholder={de.post.caption} maxLength={200} value={caption} onChange={(e) => setCaption(e.target.value)} enterKeyHint="done" />
+      <div className="wahl"><button type="button" className="glas" onClick={onRetake}>{de.post.retake}</button><button type="submit" className="post" disabled={busy}>{de.post.send}</button></div>
     </form>
   )
 }

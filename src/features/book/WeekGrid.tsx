@@ -1,7 +1,7 @@
 import type { LocalDate, Post, SessionSlot } from '../../../shared/domain/types.ts'
 import type { MemberWeek } from '../../../shared/domain/streak.ts'
 import { weekDays, weekdayOf } from '../../../shared/domain/week.ts'
-import { Photo } from './Photo'
+import { Bild } from '../foto/Bild'
 import { de } from '../../i18n/de'
 
 interface Props {
@@ -9,27 +9,16 @@ interface Props {
   members: { userId: string; displayName: string }[]
   memberWeeks: MemberWeek[]
   posts: Post[]
-  onOpen: (p: Post) => void
+  onOpen: (p: Post, titel: string, kachel: Element) => void
 }
 
 const short = (d: LocalDate) => de.plan.weekdaysShort[weekdayOf(d) - 1]
+const KLASSE: Partial<Record<SessionSlot['state'], string>> = { joker: 'joker', luecke: 'verpasst', verpasst: 'verpasst', offen: 'offen' }
 
 function Mark({ slot }: { slot: SessionSlot }) {
-  const name = slot.session.name
-  switch (slot.state) {
-    case 'erledigt':
-      return null
-    case 'ausgewichen':
-      return <small className="muted" title={name}>{`${de.book.movedTo} ${short(slot.post!.takenOn)}`}</small>
-    case 'joker':
-      return <span aria-label={`Joker: ${name}`} title={`${name} (${slot.joker!.reason})`}>🃏</span>
-    case 'luecke':
-      return <span aria-label={`Lücke: ${name}`} title={name} style={{ display: 'inline-block', width: 20, height: 26, border: '2px dashed #ff6b6b', borderRadius: 4 }} />
-    case 'verpasst':
-      return <span aria-label={`verpasst: ${name}`} title={name} style={{ opacity: 0.5 }}>◌</span>
-    case 'offen':
-      return <span aria-label={`offen: ${name}`} title={name}>○</span>
-  }
+  if (slot.state === 'erledigt') return null
+  if (slot.state === 'ausgewichen') return <small title={slot.session.name}>{`${de.book.movedTo} ${short(slot.post!.takenOn)}`}</small>
+  return <span className={`bild ${KLASSE[slot.state]}`} role="img" aria-label={`${de.book.states[slot.state]}: ${slot.session.name}`} title={slot.session.name} />
 }
 
 export function WeekGrid({ weekStart, members, memberWeeks, posts, onOpen }: Props) {
@@ -39,28 +28,20 @@ export function WeekGrid({ weekStart, members, memberWeeks, posts, onOpen }: Pro
     return de.book.extra
   }
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-      <thead>
-        <tr>
-          <th style={{ width: 64 }} />
-          {days.map((d) => <th key={d} className="muted" style={{ fontWeight: 400 }}>{short(d)}</th>)}
-        </tr>
-      </thead>
+    <table className="wochenraster">
+      <thead><tr><th />{days.map((d) => <th key={d}>{short(d)}</th>)}</tr></thead>
       <tbody>
         {members.map((m) => {
           const slots = memberWeeks.find((w) => w.userId === m.userId)?.slots ?? []
           return (
             <tr key={m.userId}>
-              <th style={{ textAlign: 'left', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.displayName}</th>
+              <th>{m.displayName}</th>
               {days.map((d) => (
-                <td key={d} style={{ verticalAlign: 'top', textAlign: 'center', padding: 2 }}>
+                <td key={d}>
                   {posts.filter((p) => p.userId === m.userId && p.takenOn === d).map((p) => (
-                    <button key={p.id} aria-label={`${de.book.photoOf} ${m.displayName}: ${sessionName(p)}`}
-                      onClick={() => onOpen(p)} style={{ padding: 0, background: 'none' }}>
-                      <Photo post={p} size="thumb" />
-                    </button>
+                    <button key={p.id} className="bild" aria-label={`${de.book.photoOf} ${m.displayName}: ${sessionName(p)}`} onClick={(e) => onOpen(p, sessionName(p), e.currentTarget)}><Bild post={p} /></button>
                   ))}
-                  {slots.filter((s) => s.date === d).map((s) => <div key={s.session.id}><Mark slot={s} /></div>)}
+                  {slots.filter((s) => s.date === d).map((s) => <Mark key={s.session.id} slot={s} />)}
                 </td>
               ))}
             </tr>
