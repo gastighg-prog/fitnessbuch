@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(30);
 
 -- A und B sind im selben Club (A hat ihn gegründet), C ist fremd
 insert into auth.users (id, email) values
@@ -59,10 +59,13 @@ select throws_ok($$ insert into public.stamps (post_id, kind) values ('73000000-
 select lives_ok($$ insert into public.coach_sentences (sentence) values ('was reimt sich auf hantel') $$, 'sentence saved without a person');
 select is((select count(*) from public.coach_sentences), 0::bigint, 'only admins read sentences');
 
--- A löscht das Konto: der Club geht an B, Eigenes ist weg
+-- A löscht das Konto: der Club geht an B, Eigenes ist weg, auch die Fehlermeldungen
+insert into public.error_log (message) values ('von C');
 set local request.jwt.claims = '{"sub":"70000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+insert into public.error_log (message) values ('von A');
 select lives_ok($$ select public.delete_account() $$, 'account deleted');
 reset role;
+select is((select string_agg(message, ',') from public.error_log where message like 'von %'), 'von C', 'errors of the deleted account are gone');
 select is((select created_by from public.groups where id = '71000000-0000-0000-0000-000000000001'), '70000000-0000-0000-0000-00000000000b'::uuid, 'club handed over');
 select is((select count(*) from public.posts where user_id = '70000000-0000-0000-0000-00000000000a') + (select count(*) from public.profiles where id = '70000000-0000-0000-0000-00000000000a'), 0::bigint, 'own data gone');
 
