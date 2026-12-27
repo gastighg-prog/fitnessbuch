@@ -16,7 +16,7 @@ import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { de } from '../../i18n/de'
 
-const uhr = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
+const uhr = (iso: string) => new Date(iso).toLocaleTimeString(de.common.gebiet, { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
 
 /** Auswahl, wenn jemand in mehreren Clubs ist */
 export function ClubWahl() {
@@ -79,7 +79,7 @@ function Drinnen({ m, clubId, clubName }: { m: Meine; clubId: string; clubName: 
             <button key={p.id} className="karte" aria-label={`${de.book.photoOf} ${wer(p.userId)?.displayName}: ${titel(p)}`}
               onClick={(e) => zeigFoto(p, wer(p.userId)?.displayName ?? '?', titel(p), e.currentTarget)}>
               <Bild post={p} />
-              <span><strong>{wer(p.userId)?.displayName}</strong>{titel(p)}, {uhr(p.createdAt)} Uhr</span>
+              <span><strong>{wer(p.userId)?.displayName}</strong>{titel(p)}, {de.common.uhr(uhr(p.createdAt))}</span>
               <StempelAuf postId={p.id} />
             </button>
           ))}

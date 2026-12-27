@@ -11,9 +11,8 @@ import { Linie } from '../../ui/icons'
 import { Kopf, Voll } from '../../ui/Voll'
 import { EventCard } from './EventCard'
 import { EventForm } from './EventForm'
+import { datum as label } from '../../i18n/sprache'
 import { de } from '../../i18n/de'
-
-const label = (d: LocalDate, options: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00`).toLocaleDateString('de-DE', options)
 
 export function CalendarPage() {
   return <Voll name={de.club.calendar} ziel="/gruppen"><Kopf titel={de.club.calendar} /><Kalender /></Voll>

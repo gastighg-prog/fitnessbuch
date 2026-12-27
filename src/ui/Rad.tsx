@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { dauerText } from '../../shared/training/planer.ts'
 import { ruhig } from '../lib/thema'
+import { de } from '../i18n/de'
+import { wort } from '../i18n/sprache'
 
 export interface RadArt {
   min: number; max: number; step?: number; px: number; halb?: number
@@ -97,6 +99,6 @@ export function Rad({ art, wert, onWert, onRuhe, id }: { art: RadArt; wert: numb
 }
 
 export const ZEIT_RAD: RadArt = {
-  min: 30, max: 180, step: 5, px: 12, halb: 15, marken: { 30: '30 Min.', 60: '1 Std.', 90: '1½', 120: '2 Std.', 150: '2½', 180: '3 Std.' }, name: 'Zeit pro Training',
-  zahl: (v) => (v < 60 ? v : `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`), wort: (v) => (v < 60 ? 'Minuten' : v > 60 ? 'Stunden' : 'Stunde'), text: dauerText,
+  min: 30, max: 180, step: 5, px: 12, halb: 15, marken: { 30: wort('30 Min.'), 60: wort('1 Std.'), 90: '1½', 120: wort('2 Std.'), 150: '2½', 180: wort('3 Std.') }, name: de.plan.zeitProTraining,
+  zahl: (v) => (v < 60 ? v : `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`), wort: (v) => (v < 60 ? de.plan.minuten : v > 60 ? de.plan.stunden : de.plan.stunde), text: (v) => wort(dauerText(v)),
 }

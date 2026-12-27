@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { EVENT_NAMEN, pruefe, REZEPT, tageBis } from '../../../shared/training/event.ts'
-import { AUSWAHL, dauerText, EXTRAS, hinweis, steigern, zeitHinweis } from '../../../shared/training/planer.ts'
+import { AUSWAHL, EXTRAS, genugZeit, hinweis } from '../../../shared/training/planer.ts'
 import type { Einheit } from '../../../shared/training/plan.ts'
 import { ruhig } from '../../lib/thema'
 import { today } from '../../lib/today'
@@ -8,11 +8,14 @@ import { ErklaerungKnopf } from '../../ui/Erklaerung'
 import { figurHtml } from '../../ui/Figur'
 import { Knopf, wackle } from '../../ui/Knopf'
 import { Rad, ZEIT_RAD, type RadArt } from '../../ui/Rad'
+import { SprachWahl } from '../../ui/SprachWahl'
 import { toast } from '../../ui/toast'
 import { alsVorlieben, alterPruefen, eventAus, jahreAlt, merkeAntworten, merkeCode, mitAusdauer, planAus, vergissCode, wartetAufCode, type Antworten } from './antworten'
+import { dauer } from '../plan/texte'
 import { EventGenauer, EventKann, EventWahl, EventWann, ZielWahl } from './ZielFragen'
 import { AppleIcon, EyeIcon, GoogleIcon } from './icons'
 import { de } from '../../i18n/de'
+import { datum, wort } from '../../i18n/sprache'
 
 type Seite = 'holen' | 'start' | 'name' | 'bday' | 'ziel' | 'event' | 'genauer' | 'wann' | 'kann' | 'ort' | 'fav' | 'extra' | 'days' | 'konto' | 'mail' | 'pass' | 'code' | 'fertig'
 export type Weg = 'apple' | 'google'
@@ -124,7 +127,9 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     const seite = davor.current ?? s, knopf = b.querySelector<HTMLElement>('.foot')!, rand = b.clientHeight - knopf.offsetTop - knopf.offsetHeight
     const unten = knopf.classList.contains('gone') ? rand + 12 : rand + knopf.offsetHeight + (seite === 'start' ? 38 : 26)
     sec.style.bottom = `${unten}px`
-    const kopf = b.querySelector<HTMLElement>('.head')!.offsetTop + 60, platz = b.clientHeight - unten - sec.offsetHeight - kopf - 18, mitte = kopf + platz / 2, bib = ['fav', 'extra', 'days', 'event', 'genauer', 'wann', 'kann'].includes(seite)
+    const kopf = b.querySelector<HTMLElement>('.head')!.offsetTop + 60
+    sec.style.setProperty('--platz', `${b.clientHeight - unten - kopf}px`)
+    const platz = b.clientHeight - unten - sec.offsetHeight - kopf - 18, mitte = kopf + platz / 2, bib = ['fav', 'extra', 'days', 'event', 'genauer', 'wann', 'kann'].includes(seite)
     const setze = (el: HTMLElement | null, groesse: number, max: number, zeig: boolean, rot: number) => {
       if (!el) return
       const k = Math.min(max, platz / groesse), da = zeig && platz > 70
@@ -247,8 +252,9 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   const fehlt = bereit[s] ? '' : s === 'ziel' || s === 'wann' || s === 'event' ? de.ziel.fehlt[s] : s === 'genauer' ? de.ziel.fehlt[a.event === 'eigen' ? 'fokus' : 'sportart'] : s === 'name' ? de.profile.fehlt : jung ? t.fehlt.jung : s === 'pass' && !login ? de.passwort.nochZeichen(8 - passwort.length) : t.fehlt[s as keyof typeof t.fehlt]
   const nr = s === 'mail' || s === 'pass' || s === 'code' ? schritte.length : schritte.indexOf(s) + 1, mitBalken = nr > 0 && !login && s !== 'fertig', zuletzt = localStorage.getItem(ZULETZT)
   const e = wettkampf ? eventAus(a) : undefined, urteil = e && pruefe(e, a.days.length)
-  const alle = wettkampf ? [a.event && (a.sportart || de.ziel.events[a.event]), a.am && new Date(`${a.am}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }), e && `${tageBis(e, today())} ${de.ziel.tage(tageBis(e, today()))}`].filter((x): x is string => !!x) : [...a.fav, ...a.extra], wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' && !wettkampf ? 0 : 3)
+  const alle = wettkampf ? [a.event && (wort(a.sportart) || de.ziel.events[a.event]), a.am && datum(a.am, { day: 'numeric', month: 'long' }), e && `${tageBis(e, today())} ${de.ziel.tage(tageBis(e, today()))}`].filter((x): x is string => !!x) : [...a.fav, ...a.extra].map((x) => wort(x)), wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' && !wettkampf ? 0 : 3)
   const Schritt = (x: Seite, titel: ReactNode, inhalt: ReactNode) => <section className="schritt" key={x} data-s={x} id={x === 'start' || x === 'ort' ? x : undefined} inert={x !== s}><h2 tabIndex={-1}>{titel}</h2>{inhalt}</section>
+  const genug = s === 'fertig' && !e ? genugZeit(v, plan) : 0
   const hatStart = !!konto, pfeil = s !== 'holen' && s !== 'start' && s !== 'fertig' && (verlauf.current.length > 0 || !!raus) || (s === 'fertig' && !konto && verlauf.current.length > 0)
   const wischZahl = (l: string[], x: string, max: number) => (l.includes(x) ? l.filter((y) => y !== x) : l.length < max ? [...l, x] : null)
 
@@ -257,7 +263,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT' && !(e.target as HTMLElement).classList.contains('own')) { e.preventDefault(); void weiter() } }}>
       <div className="sky" aria-hidden="true"><i /><i /></div>
       <div className="head">
-        <button className={`back${pfeil ? '' : ' gone'}`} aria-label={de.common.back} onClick={zurueck}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+        {s === 'start' || s === 'holen' ? <SprachWahl /> : <button className={`back${pfeil ? '' : ' gone'}`} aria-label={de.common.back} onClick={zurueck}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>}
         <div className={`prog${mitBalken ? '' : ' gone'}`}><div className="bar"><b style={{ transform: `scaleX(${nr / Math.max(1, schritte.length)})` }} /></div><span>{mitBalken ? t.schritt(nr, schritte.length) : ''}</span></div>
         {s === 'holen' ? <button className="in" onClick={() => geh('start')}>{t.spaeter}</button>
           : s === 'start' ? <button className="in" onClick={() => { setLogin(true); nurLogin.current = true; verlauf.current.push('start'); geh('konto') }}>{de.login.signIn}</button>
@@ -282,8 +288,8 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       {schritte.includes('name') && Schritt('name', <>{t.schoen} <em>{t.wieHeisst}</em></>, <div><label htmlFor="aName">{de.profile.dein}</label><input id="aName" maxLength={40} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" placeholder={t.vorname} value={a.name} onChange={(e) => aendere({ name: e.target.value })} /></div>)}
       {schritte.includes('bday') && Schritt('bday', <>{t.hi(a.name.trim())} <em>{t.geburtstag}</em></>, <>
         <div><div className="date" style={{ marginTop: 18 }}>
-          {([['TT', t.tag], ['MM', t.monatWort], ['JJJJ', t.jahrWort]] as const).map(([p, n], i) => (
-            <input key={p} inputMode="numeric" maxLength={i < 2 ? 2 : 4} placeholder={p} aria-label={n} autoComplete="off" value={bday[i]}
+          {[t.tag, t.monatWort, t.jahrWort].map((n, i) => (
+            <input key={n} inputMode="numeric" maxLength={i < 2 ? 2 : 4} placeholder={t.felder[i]} aria-label={n} autoComplete="off" value={bday[i]}
               onChange={(e) => {
                 let w = e.target.value.replace(/\D/g, '')
                 if (i < 2 && w.length === 1 && +w > (i ? 1 : 3)) w = '0' + w
@@ -339,10 +345,10 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         {fehler && s === 'code' && <p className="sub bad" role="alert">{fehler}</p>}
         {s === 'code' && gesendet && <Nochmal key={gesendet.am} ab={gesendet.am + PAUSE * 1000} aus={busy} tun={() => void nochmal()} />}</>)}
       {Schritt('fertig', <>{t.duBist(a.name.trim())} <em>{s === 'fertig' ? typVon(a) : ''}</em></>, <>
-        <p className="sub">{e ? `${e.name || EVENT_NAMEN[e.art]}: ${de.ziel.nochTage(tageBis(e, today()))}` : t.fertigText}</p>
+        <p className="sub">{e ? `${e.name || wort(EVENT_NAMEN[e.art])}: ${de.ziel.nochTage(tageBis(e, today()))}` : t.fertigText}</p>
         <ul className="plan">
           {plan.map((x) => <li key={x.d}><Tagesplan t={x} onOffen={stelle} /></li>)}
-          {s === 'fertig' && <li className="rat">{(e ? [urteil!.zeit !== 'gut' && de.ziel.urteil[urteil!.zeit], de.ziel.hinweis, plan.some((x) => x.wochen) && de.ziel.laenger] : [hinweis(v, plan), zeitHinweis(v, plan), steigern(v)]).filter(Boolean).join(' ')}</li>}
+          {s === 'fertig' && <li className="rat">{(e ? [urteil!.zeit !== 'gut' && de.ziel.urteil[urteil!.zeit], de.ziel.hinweis, plan.some((x) => x.wochen) && de.ziel.laenger] : [de.plan.rat[hinweis(v, plan)], genug > 0 && de.plan.zeitReicht(dauer(genug), v.stufe === 'neu'), !ohne && de.plan.steigern(v.mode === 'cali', v.stufe === 'neu')]).filter(Boolean).join(' ')}</li>}
         </ul></>)}
 
       <div className={`foot${s === 'konto' || (s === 'holen' && !konto?.einladung) ? ' gone' : ''}`}>
@@ -381,13 +387,13 @@ function Nochmal({ ab, aus, tun }: { ab: number; aus: boolean; tun: () => void }
 function Tagesplan({ t: x, onOffen }: { t: Einheit; onOffen: () => void }) {
   return (
     <details name="tag" onToggle={(e) => { onOffen(); if (e.currentTarget.open) e.currentTarget.scrollIntoView?.({ block: 'nearest', behavior: ruhig() ? 'auto' : 'smooth' }) }}>
-      <summary><i>{de.plan.weekdaysShort[x.d]}</i><div><strong>{x.name}</strong><span>{x.art === 'kraft' ? de.plan.caMitUebungen(dauerText(x.min), x.zahl ?? 0) : dauerText(x.min)}</span></div>
+      <summary><i>{de.plan.weekdaysShort[x.d]}</i><div><strong>{wort(x.name)}</strong><span>{x.art === 'kraft' ? de.plan.caMitUebungen(dauer(x.min), x.zahl ?? 0) : dauer(x.min)}</span></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
       <div className="ueb">
         {x.art === 'kraft' && <p className="warm">{de.plan.aufwaermen(x.warm ?? 0)}</p>}
         {x.bloecke.map((b, i) => (
           <div key={i} className={b.length > 1 ? 'paar' : undefined}>
-            {b.map((z) => <div key={z.name} className="zeile"><b>{z.name}{z.tipp && <small>{z.tipp}</small>}</b><span>{z.saetze > 1 ? `${z.saetze} × ` : ''}{z.wdh}</span></div>)}
+            {b.map((z) => <div key={z.name} className="zeile"><b>{wort(z.name)}{z.tipp && <small>{wort(z.tipp)}</small>}</b><span>{z.saetze > 1 ? `${z.saetze} × ` : ''}{wort(z.wdh)}</span></div>)}
             {b.length > 1 && <em>{de.plan.imWechsel}</em>}
           </div>
         ))}
@@ -404,12 +410,12 @@ function Auswahl({ basis, eigene, liste, voll, feld, onWahl, onEigene }: { basis
     zu.current = true
     const x = w.trim().replace(/\s+/g, ' ')
     setAuf(false)
-    if (x && alle.some((y) => y.toLowerCase() === x.toLowerCase())) toast(t.schonDa)
+    if (x && alle.some((y) => [y, wort(y)].some((z) => z.toLowerCase() === x.toLowerCase()))) toast(t.schonDa)
     else if (x) onEigene(x)
   }
   return (
     <div className={`chips${voll ? ' genug' : ''}`}>
-      {alle.map((x) => <button key={x} className="chip" aria-pressed={liste.includes(x)} onClick={() => onWahl(x)}>{x}</button>)}
+      {alle.map((x) => <button key={x} className="chip" aria-pressed={liste.includes(x)} onClick={() => onWahl(x)}>{wort(x)}</button>)}
       {auf ? <input className="own" autoFocus maxLength={24} placeholder={feld} aria-label={feld} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); fertig(e.currentTarget.value) } }} onBlur={(e) => fertig(e.target.value)} />
         : <button className="chip" onClick={() => { zu.current = false; setAuf(true) }}>{t.eigene}</button>}
     </div>

@@ -3,10 +3,11 @@ import type { LocalDate, SessionSlot } from '../../../shared/domain/types.ts'
 import { weekdayOf } from '../../../shared/domain/week.ts'
 import { Knopf } from '../../ui/Knopf'
 import { de } from '../../i18n/de'
+import { wort } from '../../i18n/sprache'
 
 export function slotLabel(slot: SessionSlot, today: LocalDate): string {
-  if (slot.date === today) return slot.session.name
-  return (slot.date < today ? de.post.nachholen : de.post.vorziehen)(slot.session.name, de.plan.weekdays[weekdayOf(slot.date) - 1])
+  if (slot.date === today) return wort(slot.session.name)
+  return (slot.date < today ? de.post.nachholen : de.post.vorziehen)(wort(slot.session.name), de.plan.weekdays[weekdayOf(slot.date) - 1])
 }
 
 export interface PostChoice { planSessionId: string | null; forDate: LocalDate | null; caption: string | null }

@@ -14,7 +14,7 @@ import { Figur, tempo } from '../../ui/Figur'
 import { Linie } from '../../ui/icons'
 import { hatFigur, UebungsKarte } from '../../ui/UebungsFigur'
 import { useSchliessen, Voll } from '../../ui/Voll'
-import { Gespraech } from './gespraech'
+import { Gespraech, UEBERNEHMEN } from './gespraech'
 import type { CoachStart } from './anlass'
 import { de } from '../../i18n/de'
 
@@ -90,13 +90,13 @@ function Chat({ m }: { m: Meine }) {
                 <h3>{e.karte.name}</h3>{e.karte.unter && <p>{e.karte.unter}</p>}
                 <ul>{e.karte.zeilen.slice(0, 6).map(([a, b]) => (b === undefined ? <li key={a} className="eins"><b>{a}</b></li> : <li key={a}><s>{a}</s><Linie n="weiter" /><b>{b}</b></li>))}</ul>
                 {e.karte.zeilen.length > 6 && <p>{de.coach.weitere(e.karte.zeilen.length - 6)}</p>}
-                {e.karte.offen && <button className="haupt" onClick={e.karte.ja}>{de.coach.uebernehmen}</button>}
+                {e.karte.offen && <button className="haupt" onClick={e.karte.ja}>{UEBERNEHMEN}</button>}
               </div>
             ) : <div key={e.id} className={`bl${e.art === 'ich' ? ' ich3' : ''}`}>{e.text}</div>
         ))}
         {g.tippt && <div className="bl tippt" aria-hidden="true"><i /><i /><i /></div>}
       </div>
-      <div className="co-wahl">{g.wahl.filter(([t]) => t !== de.coach.uebernehmen).map(([t], i) => <button key={t} onClick={() => g.waehle(i)}>{t}</button>)}</div>
+      <div className="co-wahl">{g.wahl.filter(([t]) => t !== UEBERNEHMEN).map(([t], i) => <button key={t} onClick={() => g.waehle(i)}>{t}</button>)}</div>
       <form className="co-feld" onSubmit={senden}>
         <input className="feld" value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder={de.coach.feld} aria-label={de.coach.feldName} autoComplete="off" enterKeyHint="send" />
         <button aria-label={de.coach.senden}><Linie n="senden" /></button>

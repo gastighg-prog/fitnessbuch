@@ -2,10 +2,17 @@ import { useEffect, useRef } from 'react'
 import { ausschnitt, BEWEGUNG, figurBild, MNAME, UEBUNG } from '../../shared/training/bewegung.ts'
 import { ruhig } from '../lib/thema'
 import { de } from '../i18n/de'
+import { uebungen, wort } from '../i18n/sprache'
 
 /** "Dips oder Liegestütze" zeigt die erste */
 export const ersteUebung = (name: string) => name.split(' oder ')[0]
 export const hatFigur = (name: string) => ersteUebung(name) in UEBUNG
+
+/** Schritte und häufiger Fehler in der Sprache der App */
+function anleitung(n: string): { s: string[]; f: string } {
+  const x = uebungen[n]?.split('|')
+  return x ? { s: x.slice(0, -1), f: x.at(-1)! } : UEBUNG[n]
+}
 
 const weich = (t: number) => t * t * (3 - 2 * t)
 
@@ -34,7 +41,7 @@ export function UebungsFigur({ name }: { name: string }) {
   }, [n, u])
   if (!u) return null
   return (
-    <div className="ueb-bild" role="img" aria-label={`${n}: ${u.s.join('. ')}.`}>
+    <div className="ueb-bild" role="img" aria-label={`${wort(n)}: ${anleitung(n).s.join('. ')}.`}>
       <svg viewBox={ausschnitt(n).join(' ')} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path className="grund2" d="M-900 173H1100" /><g className="kp" ref={g} /></svg>
     </div>
   )
@@ -43,13 +50,14 @@ export function UebungsFigur({ name }: { name: string }) {
 export function UebungsKarte({ name }: { name: string }) {
   const n = ersteUebung(name), u = UEBUNG[n]
   if (!u) return null
+  const { s, f } = anleitung(n)
   return (
     <div className="uk">
       <UebungsFigur name={n} />
-      <h3>{n}</h3>
-      <p className="uk-m">{u.m.map((m, i) => <span key={m} className={i ? undefined : 'stark'}>{MNAME[m]}</span>)}</p>
-      <ol>{u.s.map((s) => <li key={s}>{s}</li>)}</ol>
-      <p className="uk-f"><b>{de.plan.haeufigerFehler}</b> {u.f}</p>
+      <h3>{wort(n)}</h3>
+      <p className="uk-m">{u.m.map((m, i) => <span key={m} className={i ? undefined : 'stark'}>{wort(MNAME[m])}</span>)}</p>
+      <ol>{s.map((x) => <li key={x}>{x}</li>)}</ol>
+      <p className="uk-f"><b>{de.plan.haeufigerFehler}</b> {f}</p>
     </div>
   )
 }

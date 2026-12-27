@@ -9,7 +9,7 @@ function deps(over: Partial<Deps> = {}): Deps & { sent: { userId: string; title:
   return {
     sent,
     sharesGroup: async () => true,
-    displayName: async (id) => (id === 'a' ? 'Gabriel' : 'Freund'),
+    displayName: async (id) => (id === 'a' ? 'Alex' : 'Freund'),
     weekActivity: async () => ({ plans: plan, posts: [], jokers: [] }),
     insertNudge: async () => true,
     groupMates: async () => ['b', 'c'],
@@ -28,7 +28,15 @@ test('nudge sends push when recipient has open session today', async () => {
   const d = deps()
   const r = await handleNudge(d, 'a', 'b', '2026-12-14')
   expect(r.status).toBe(200)
-  expect(d.sent).toEqual([{ userId: 'b', title: 'Proof', body: 'Gabriel stupst dich an: Push steht noch aus.' }])
+  expect(d.sent).toEqual([{ userId: 'b', title: 'Proof', body: 'Alex stupst dich an: Push steht noch aus.' }])
+})
+
+test('Mitteilungen kommen in der Sprache der Person, die sie bekommt', async () => {
+  const d = deps({ prefs: async (u) => (u === 'b' ? { sprache: 'es' } : u === 'c' ? { sprache: 'xx' } : { sprache: 'fr' }), planName: async () => 'Beine', weekActivity: async () => ({ plans: [{ ...plan[0], name: 'Beine' }], posts: [], jokers: [] }) })
+  await handleNudge(d, 'a', 'b', '2026-12-14')
+  await handleNotifyPost(d, 'a', 'x')
+  await handleStamp(d, 'b', 'x')
+  expect(d.sent.map((s) => s.body)).toEqual(['Alex te da un toque. Te falta: Piernas.', 'Alex ha entrenado: Piernas', 'Alex hat trainiert: Beine', 'Freund trouve ta photo énorme.'])
 })
 
 test('second nudge same day is 429', async () => {
@@ -55,7 +63,7 @@ test('notify-post informs group mates except author', async () => {
   const r = await handleNotifyPost(d, 'a', 'x')
   expect(r.status).toBe(200)
   expect(d.sent.map((s) => s.userId)).toEqual(['b', 'c'])
-  expect(d.sent[0].body).toBe('Gabriel hat trainiert: Push')
+  expect(d.sent[0].body).toBe('Alex hat trainiert: Push')
 })
 
 test('notify-post only for own post', async () => {

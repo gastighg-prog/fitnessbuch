@@ -16,6 +16,10 @@ Design: `docs/superpowers/specs/2026-12-14-fitness-foto-app-design.md` · Baupla
 | `scripts/logo.mjs` | Zeichnet das Logo und legt alle App-Symbole in `public/` ab. |
 | `e2e/` | Durchklick-Tests im echten Browser gegen einen kleinen Nachbau von Supabase (`fake-supabase.mjs`), ohne Docker. |
 
+## Sprachen
+
+Deutsch (`src/i18n/de.ts`) ist die Vorlage, `en.ts`, `es.ts`, `fr.ts` und `pt.ts` haben dieselben Texte. Ein neuer Text muss in alle fünf Dateien, sonst meldet sich TypeScript. Namen von Trainings und Übungen und die Tipps dazu stehen in `woerter.ts`; in der Datenbank bleiben sie deutsch und werden mit `wort()` erst beim Anzeigen übersetzt. Mitteilungen schreibt der Server (`mitteilungen.ts`). Der Coach und der Admin-Bereich sind nur auf Deutsch.
+
 ## Lokal entwickeln
 
 Voraussetzungen: Node 22, Docker.

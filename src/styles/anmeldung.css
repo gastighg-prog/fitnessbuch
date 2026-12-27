@@ -163,6 +163,9 @@
 .anm .ziele [aria-pressed=true] small{color:inherit;opacity:.75}
 .anm .ziele [aria-pressed=true] svg{animation:stups .4s var(--spring)}
 .anm .ziele button:active{transform:scale(.97)}
+/* passt eine lange Auswahl nicht zwischen Kopf und Knopf, scrollt sie */
+.anm .schritt:is([data-s=event],[data-s=fav],[data-s=extra]){display:flex;flex-direction:column;max-height:var(--platz)}
+.anm .schritt>:is(.eventwahl,.chips){min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-inline:-6px;padding:4px 6px}
 .anm .eventwahl{display:grid;gap:12px;margin-top:16px}
 .anm .eventwahl [role=group]>span{display:block;font-size:14px;font-weight:600;color:var(--soft)}
 .anm .eventwahl .chips{margin-top:6px}
@@ -172,4 +175,4 @@
 .anm input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;font-variant-numeric:tabular-nums}
 .anm input[type=date]::-webkit-date-and-time-value{text-align:left}
 .dunkel .anm input[type=date]{color-scheme:dark}
-@media(max-height:700px){.anm .ziele button{min-height:112px;padding:13px}.anm .ziele svg{width:28px;height:28px}.anm .eventwahl{gap:8px;margin-top:10px}.anm .eventwahl .chip{min-height:40px;padding:0 13px}}
+@media(max-height:700px){.anm .ziele button{min-height:112px;padding:13px}.anm .ziele svg{width:28px;height:28px}.anm .eventwahl{gap:8px;margin-top:10px}.anm .chips{gap:7px;margin-top:12px}.anm .eventwahl .chips{margin-top:6px}.anm .chip{min-height:40px;padding:0 13px}}

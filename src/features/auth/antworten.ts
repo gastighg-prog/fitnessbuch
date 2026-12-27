@@ -4,6 +4,7 @@ import type { Einheit } from '../../../shared/training/plan.ts'
 import type { EventArt, EventZiel, Fokus, Ort, ZielArt } from '../../../shared/training/typen.ts'
 import { today } from '../../lib/today'
 import { STANDARD_VORLIEBEN, type Vorlieben } from '../../lib/queries/vorlieben'
+import { sprache } from '../../i18n/sprache'
 
 /** Antworten aus der Anmeldung. Liegen auf dem Gerät, bis das Konto da ist: nach Google oder Apple lädt die Seite neu. */
 export interface Antworten {
@@ -67,7 +68,7 @@ export function ausVorlieben(v: Vorlieben, name: string): Antworten {
 }
 export function alsVorlieben(a: Antworten): Vorlieben {
   const event = eventAus(a)
-  return { ...STANDARD_VORLIEBEN, mode: a.mode || 'beides', fav: a.fav, extra: a.extra, days: [...a.days].sort((x, y) => x - y), min: a.min, stufe: stufeVon(a), sport: a.ownX, ziel: a.ziel ? { art: a.ziel, event } : undefined, etappe: event && etappeAm(event, today()) }
+  return { ...STANDARD_VORLIEBEN, mode: a.mode || 'beides', fav: a.fav, extra: a.extra, days: [...a.days].sort((x, y) => x - y), min: a.min, stufe: stufeVon(a), sport: a.ownX, ziel: a.ziel ? { art: a.ziel, event } : undefined, etappe: event && etappeAm(event, today()), ...(sprache !== 'de' && { sprache }) }
 }
 export function planAus(v: Vorlieben, alt: Einheit[] = []): Einheit[] {
   return planFuer(v, today()).map((t) => ({ ...t, zeit: t.art === 'kraft' && v.ziel?.art !== 'event' ? v.min : t.min, mit: alt.find((x) => x.d === t.d)?.mit ?? [] }))

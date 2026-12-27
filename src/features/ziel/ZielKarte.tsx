@@ -4,6 +4,7 @@ import type { EventZiel } from '../../../shared/training/typen.ts'
 import type { Meine } from '../../lib/meine'
 import { Linie } from '../../ui/icons'
 import { de } from '../../i18n/de'
+import { wort } from '../../i18n/sprache'
 
 const U = 2 * Math.PI * 46
 /** Ring, der sich vom ersten Tag bis zum Event füllt. */
@@ -15,7 +16,7 @@ export const Ring = ({ anteil }: { anteil: number }) => (
 export function stand(m: Pick<Meine, 'heute' | 'vorlieben' | 'sonder'>, e: EventZiel) {
   const l = etappen(e), nr = etappeAm(e, m.heute), tage = tageBis(e, m.heute), alle = Math.max(1, tageBis(e, e.seit))
   return {
-    l, nr, tage, name: e.name || EVENT_NAMEN[e.art], anteil: 1 - tage / alle, woche: wocheNr(e, m.heute),
+    l, nr, tage, name: e.name || wort(EVENT_NAMEN[e.art]), anteil: 1 - tage / alle, woche: wocheNr(e, m.heute),
     // im Urlaub oder bei einer Verletzung fragt niemand nach der nächsten Etappe
     faellig: tage > 0 && nr > (m.vorlieben.etappe ?? 0) && !m.sonder,
   }

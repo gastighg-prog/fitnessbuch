@@ -241,6 +241,38 @@ test('Coach: das Schreibfeld ist auf jedem iPhone zu sehen, auch über der Tasta
   }
 })
 
+test('Sprache: wie das Handy, in den Einstellungen umstellbar, der Plan bleibt in der Datenbank deutsch', async ({ browser }) => {
+  const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Alex' }), uid = sitzung.user.id
+  await lege({ plan_sessions: [{ id: 'p', user_id: uid, weekday: wochentag(heute), sport: 'kraft', name: 'Beine', partner_ids: [], valid_from: tag(-7), valid_to: null, details: {} }], training_prefs: [{ user_id: uid, data: { min: 45 } }] })
+  // gebaute App, damit auch der Start ohne Netz dabei ist
+  const ctx = await browser.newContext({ locale: 'es-ES', baseURL: 'http://localhost:5191' }), p = await ctx.newPage()
+  fehlerFrei(p)
+  await p.goto('/login')
+  await expect(p.getByRole('heading', { name: '¡Ey, hola!' })).toBeVisible()
+  await p.evaluate((s) => localStorage.setItem('sb-localhost-auth-token', s), JSON.stringify(sitzung))
+  await p.goto('/')
+  await expect(p.getByRole('heading', { name: 'Piernas será tu primera foto.' })).toBeVisible()
+  await expect.poll(async () => (await db()).training_prefs[0].data).toEqual(expect.objectContaining({ sprache: 'es', min: 45 }))
+
+  await p.goto('/account/einstellungen')
+  await p.getByLabel('Idioma').selectOption('Français')
+  await expect(p.getByRole('dialog', { name: 'Réglages' })).toBeVisible()
+  await expect.poll(async () => (await db()).training_prefs[0].data.sprache).toBe('fr')
+  await p.goto('/plan')
+  await p.getByRole('button', { name: 'Modifier' }).click()
+  // nur angesehen, nicht umbenannt
+  await p.getByLabel('Nom de la séance').focus(); await p.getByLabel('Nom de la séance').blur()
+  await expect(p.getByLabel('Nom de la séance')).toHaveValue('Jambes')
+  await p.waitForTimeout(900)
+  expect((await db()).plan_sessions.map((x: { name: string }) => x.name)).toEqual(['Beine'])
+
+  await p.evaluate(() => navigator.serviceWorker.ready)
+  await ctx.setOffline(true)
+  await p.reload()
+  await expect(p.getByRole('heading', { name: /^Jambes/ })).toBeVisible()
+  await ctx.close()
+})
+
 test('gebaute App: ohne Netz lässt sich auch eine Unterseite neu laden', async ({ browser }) => {
   const ctx = await browser.newContext({ baseURL: 'http://localhost:5191' }), p = await ctx.newPage()
   await p.goto('/')
