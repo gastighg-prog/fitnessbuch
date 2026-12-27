@@ -2,8 +2,10 @@ import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } fr
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMeine } from '../../lib/meine'
+import { verwirf } from '../../lib/outbox'
 import { saveAvatar, saveName } from '../../lib/queries/profile'
 import { useTemplates } from '../../lib/queries/plan'
+import { verwirfProtokolle } from '../../lib/queries/protokoll'
 import { speichereVorlieben, type Vorlieben } from '../../lib/queries/vorlieben'
 import { supabase } from '../../lib/supabase'
 import { useLicht } from '../../lib/thema'
@@ -14,6 +16,7 @@ import { InstallHint } from '../push/InstallHint'
 import { usePush } from '../push/usePush'
 import { Avatar } from '../../ui/Avatar'
 import { Blatt } from '../../ui/Blatt'
+import { ErklaerungKnopf } from '../../ui/Erklaerung'
 import { Linie, type LinieName } from '../../ui/icons'
 import { HalteKnopf, Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
@@ -75,6 +78,7 @@ function Haupt() {
       <div className="grup">
         {profile?.is_admin && <Zeile icon="frage" titel={de.account.admin} onClick={() => void navigate('/admin')} />}
         <Zeile icon="raus" titel={de.account.signOut} onClick={() => void abmelden()} />
+        <Loeschen />
       </div>
       <Blatt offen={offen} onZu={() => setOffen(false)} titel={de.plan.template} hoch>
         <h2>{de.plan.template}</h2><p className="unter">{de.plan.templateText}</p>
@@ -119,7 +123,19 @@ export function MitteilungenSeite() {
 }
 
 export function DatenschutzSeite() {
-  const { m } = useMeine(), qc = useQueryClient(), abmelden = useAbmelden(), [sicher, setSicher] = useState(false), [busy, setBusy] = useState(false)
+  const { m } = useMeine(), qc = useQueryClient()
+  return (
+    <Seite titel={de.settings.datenschutz}>
+      <div className="grup">{m && <Schalter titel={de.settings.lernen} unter={de.settings.lernenUnter} an={m.vorlieben.lernen} onClick={() => void speichereVorlieben(qc, m.uid, { lernen: !m.vorlieben.lernen }).catch(() => toast(de.common.error))} />}</div>
+      {de.settings.datenText.map((t) => <p key={t} className="rat2">{t}</p>)}
+      <ErklaerungKnopf />
+    </Seite>
+  )
+}
+
+/** Zeile in den Einstellungen, die den Account nach Rückfrage und langem Drücken löscht. */
+function Loeschen() {
+  const { m } = useMeine(), abmelden = useAbmelden(), [sicher, setSicher] = useState(false), [busy, setBusy] = useState(false)
   async function loesche() {
     setBusy(true)
     const uid = m!.uid
@@ -132,18 +148,18 @@ export function DatenschutzSeite() {
     }
     const { error } = await supabase.rpc('delete_account')
     if (error) { setBusy(false); toast(de.common.error); return }
+    verwirfProtokolle(uid)
+    await verwirf(uid).catch(() => {})
     await abmelden()
   }
   return (
-    <Seite titel={de.settings.datenschutz}>
-      <div className="grup">{m && <Schalter titel={de.settings.lernen} unter={de.settings.lernenUnter} an={m.vorlieben.lernen} onClick={() => void speichereVorlieben(qc, m.uid, { lernen: !m.vorlieben.lernen }).catch(() => toast(de.common.error))} />}</div>
-      {de.settings.datenText.map((t) => <p key={t} className="rat2">{t}</p>)}
-      <button className="textk gefahr" onClick={() => setSicher(true)}>{de.settings.loeschen}</button>
+    <>
+      <button className="gefahr" onClick={() => setSicher(true)}><Linie n="muell" /><span><strong>{de.settings.loeschen}</strong><small>{de.settings.loeschenUnter}</small></span><em><Linie n="weiter" /></em></button>
       <Blatt offen={sicher} onZu={() => setSicher(false)} titel={de.settings.loeschen} hoch>
         <h2>{de.settings.loeschenFrage}</h2><p className="unter">{de.settings.loeschenText}</p>
         <div className="zweier" style={{ gridTemplateColumns: '1fr 1.5fr' }}><button className="leise zart" onClick={() => setSicher(false)}>{de.common.cancel}</button>{m && <HalteKnopf className="leise rot" laeuft={busy} tun={() => void loesche()}>{de.settings.loeschenJa}</HalteKnopf>}</div>
       </Blatt>
-    </Seite>
+    </>
   )
 }
 

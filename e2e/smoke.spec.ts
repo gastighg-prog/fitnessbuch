@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { aufrufe, db, konto, lege, leeren, mailcode, tag, wisch, wochentag } from './hilfe.mjs'
+import { aufrufe, datei, DB, db, konto, lege, leeren, mailcode, tag, wisch, wochentag } from './hilfe.mjs'
 
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 const heute = tag(0), heuteName = TAGE[wochentag(heute) - 1]
@@ -145,6 +145,32 @@ test('wischen: Bereiche, Tage und zurück aus den Einstellungen', async ({ page 
   await page.waitForTimeout(450)
   await wisch(page, [40, 400], [330, 400])
   await expect(page).toHaveURL(/\/account\/einstellungen$/)
+})
+
+test('Account löschen: Fotos, Daten und Reste auf dem Handy sind weg, ein anderer bleibt', async ({ page }) => {
+  fehlerFrei(page)
+  const sitzung = await konto({ email: 'weg@test.de', password: 'x', name: 'Wegda' }), uid = sitzung.user.id, bleibt = (await konto({ email: 'da@test.de', password: 'x', name: 'Dada' })).user.id
+  const foto = `${uid}/p1/back.jpg`, post = (id: string, user_id: string, back_path: string) => ({ id, client_id: id, user_id, taken_on: heute, plan_session_id: null, for_date: null, back_path, front_path: null, caption: null, created_at: `${heute}T08:00:00Z` })
+  await datei(foto, Buffer.from('foto')); await datei(`${uid}/avatar/a.jpg`, Buffer.from('bild')); await datei(`${bleibt}/p2/back.jpg`, Buffer.from('foto'))
+  await lege({ training_prefs: [{ user_id: uid, data: {} }], posts: [post('p1', uid, foto), post('p2', bleibt, `${bleibt}/p2/back.jpg`)] })
+  await page.addInitScript(([s, u]) => { if (localStorage.getItem('test.da')) return; localStorage.setItem('test.da', '1'); localStorage.setItem('sb-localhost-auth-token', s); localStorage.setItem('proof.protokolle', JSON.stringify([{ id: 'x', user_id: u }, { id: 'y', user_id: 'jemand' }])) }, [JSON.stringify(sitzung), uid])
+  await page.route('**/rest/v1/training_logs*', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()))
+  await page.goto('/account/einstellungen')
+  await page.getByRole('button', { name: /^Account löschen/ }).click()
+  const halten = page.getByRole('button', { name: 'Zum Löschen halten' })
+  // kurz tippen reicht nicht
+  await halten.click()
+  expect((await db()).posts).toHaveLength(2)
+  await halten.hover(); await page.mouse.down()
+  await expect(page).toHaveURL(/\/login$/)
+  const jetzt = await db(), da = async (p: string) => (await fetch(`${DB}/storage/v1/object/sign/photos/${p}`, { method: 'POST', body: '{}' })).ok
+  expect(jetzt.posts.map((p: { id: string }) => p.id)).toEqual(['p2'])
+  expect(jetzt.profiles.map((p: { id: string }) => p.id)).toEqual([bleibt])
+  expect([await da(foto), await da(`${uid}/avatar/a.jpg`), await da(`${bleibt}/p2/back.jpg`)]).toEqual([false, false, true])
+  expect(await page.evaluate(() => [localStorage.getItem('sb-localhost-auth-token'), localStorage.getItem('proof.protokolle')])).toEqual([null, JSON.stringify([{ id: 'y', user_id: 'jemand' }])])
+  // die Erklärung lässt sich auch ohne Account lesen
+  await page.goto('/datenschutz')
+  await expect(page.getByRole('heading', { name: 'Datenschutzerklärung' })).toBeVisible()
 })
 
 test('iPhone mit Home-Balken: der Knopf liegt nie auf der Frage, Ausgefülltes wird nicht gelb', async ({ page }) => {

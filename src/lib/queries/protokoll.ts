@@ -24,6 +24,9 @@ const KEY = 'proof.protokolle'
 type Wartend = Protokoll & { user_id: string }
 const wartend = (): Wartend[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Wartend[] } catch { return [] } }
 
+/** Account gelöscht: was noch auf dem Gerät wartet, geht mit. */
+export const verwirfProtokolle = (uid: string) => localStorage.setItem(KEY, JSON.stringify(wartend().filter((x) => x.user_id !== uid)))
+
 /** Erst aufs Gerät, dann zum Server: im Gym ohne Netz geht nichts verloren. */
 export async function merkeProtokoll(qc: QueryClient, uid: string, p: Protokoll): Promise<void> {
   localStorage.setItem(KEY, JSON.stringify([...wartend(), { ...p, user_id: uid }]))

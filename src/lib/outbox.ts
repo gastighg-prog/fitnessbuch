@@ -42,6 +42,11 @@ export function pending(): Promise<PendingPost[]> {
   return tx('readonly', (s) => s.getAll() as IDBRequest<PendingPost[]>)
 }
 
+/** Account gelöscht: was noch auf dem Gerät wartet, geht mit. */
+export async function verwirf(userId: string): Promise<void> {
+  for (const p of await pending()) if (p.userId === userId) await tx('readwrite', (s) => s.delete(p.clientId))
+}
+
 /** Fehler, bei dem ein erneuter Versuch nichts bringt (Regelverstoß, fehlende Rechte). */
 export class PermanentError extends Error {}
 

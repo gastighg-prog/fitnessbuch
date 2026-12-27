@@ -536,7 +536,7 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 .mitglieder li{display:flex;align-items:center;gap:12px;padding:6px 0;font-weight:600}.mitglieder>a{margin-right:18px}
 .wappengross{display:grid;place-items:center;padding:10px 0 4px}
 .haupt:disabled,.leise:disabled{opacity:.45}
-.gefahr{color:var(--fehler);margin-top:26px}.leise.rot{background:var(--fehler);color:#fff}html.dunkel .leise.rot{color:#121314}
+.gefahr{color:var(--fehler);margin-top:26px}.grup .gefahr{margin-top:0}.leise.rot{background:var(--fehler);color:#fff}html.dunkel .leise.rot{color:#121314}
 .bildwahl{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 10px;cursor:pointer}.bildwahl .leise{display:inline-flex;align-items:center}.bildwahl:focus-within .leise{outline:2px solid var(--ink);outline-offset:3px}.bildwahl .av{background:var(--shade)}
 .finst .fig{--g:var(--d);--k:calc(var(--gr)/260);display:block}.finst{--gr:128}@media(max-height:700px){.finst{--gr:112}}
 .phone.mitte{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center;font-size:17px;text-wrap:balance}
@@ -609,3 +609,7 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 @keyframes auge-bogen{0%,52%,57.4%,100%{opacity:0;scale:1 .4}52.7%,56.7%{opacity:1;scale:1}}
 @keyframes neigen{0%,51.6%,58.4%,100%{rotate:0deg}53%,56.8%{rotate:7deg}}
 :is(.schlaf,.young,.denkt) .eye:nth-child(2),:is(.schlaf,.young,.denkt) .eye:nth-child(2)::after,.schlaf .face,.denkt .face,.redet .face,.jubel .face,.finst .guckt .face{animation:none}
+
+/* Datenschutzerklärung */
+.erkl{user-select:text;-webkit-user-select:text}.erkl h2{font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--ink);margin:0;hyphens:auto}.erkl .unter{color:var(--soft);font-size:15px;margin-top:6px}
+.erkl h3{font-size:18px;font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:30px 0 0}.erkl section p{font-size:16px;line-height:1.5;margin-top:10px;overflow-wrap:anywhere}.erkl+.leise{margin-top:28px;width:100%}
