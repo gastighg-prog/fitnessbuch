@@ -1,4 +1,4 @@
-# Fitnessbuch
+# Proof App
 
 Installierbare Web-App (PWA) für Trainingspartner: eigener Trainingsplan, nach jedem Training ein Live-Doppelfoto (Rück- + Frontkamera) ins gemeinsame Fitnessbuch, sichtbare Lücken, gemeinsame Wochen-Serie, Joker, Ausweichtermine und Anstupsen. Dazu eine Admin-Seite für den PC.
 
