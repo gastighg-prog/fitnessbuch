@@ -21,6 +21,7 @@ import { zeigBlatt } from './blattStore'
 import { kurz } from './texte'
 import { Uebungsliste } from './Uebungsliste'
 import { de } from '../../i18n/de'
+import { datum, wort } from '../../i18n/sprache'
 
 export function PlanPage() {
   const { m, fehler } = useMeine()
@@ -49,7 +50,7 @@ function Woche({ m }: { m: Meine }) {
   // letztes Foto zu diesem Training, abgedunkelt, bis das neue da ist
   const letztes = useMemo(() => {
     const neu = [...m.posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    return (name: string) => neu.find((p) => postTitle(p, m.plans) === name) ?? neu[0]
+    return (name: string) => neu.find((p) => postTitle(p, m.plans) === wort(name)) ?? neu[0]
   }, [m.posts, m.plans])
   const partner = (ids: string[]) => ids.map((id) => leute?.find((x) => x.userId === id)?.displayName).filter(Boolean).join(` ${de.common.and} `)
 
@@ -106,12 +107,12 @@ function Woche({ m }: { m: Meine }) {
       <div className="pad">
         {m.sonder && (
           <div className="sonder">
-            {m.sonder.offen ? m.sonder.name : de.plan.sonderBis(m.sonder.name, tagUndMonat(m.sonder.bis))}
+            {m.sonder.offen ? wort(m.sonder.name) : de.plan.sonderBis(wort(m.sonder.name), tagUndMonat(m.sonder.bis))}
             <button className="textk" onClick={() => void handlung.beenden().then((ok) => { if (ok) toast(de.plan.normalZurueck) })}>{de.plan.beenden}</button>
           </div>
         )}
         {aktiv.t.t ? <Uebungsliste t={aktiv.t.t} onTechnik={(n) => zeigBlatt({ art: 'technik', name: n })} />
-          : <p className="rat2">{m.vorlieben.ziel?.event ? de.ziel.hinweis : m.basis.length ? hinweis({ ...m.vorlieben, days: m.basis.map((t) => t.d), extra: m.basis.filter((t) => t.art === 'extra').map((t) => t.name) }, m.basis) : de.plan.leer}</p>}
+          : <p className="rat2">{m.vorlieben.ziel?.event ? de.ziel.hinweis : m.basis.length ? de.plan.rat[hinweis({ ...m.vorlieben, days: m.basis.map((t) => t.d), extra: m.basis.filter((t) => t.art === 'extra').map((t) => t.name) }, m.basis)] : de.plan.leer}</p>}
         <section className="coach2">
           <button className="rundum" aria-label={de.coach.reden} onClick={() => void navigate('/coach')}><Figur groesse={216} /></button>
           <h2>{de.coach.passt} <em>{de.coach.geradeNicht}</em></h2><p>{de.coach.passtText}</p>
@@ -122,14 +123,14 @@ function Woche({ m }: { m: Meine }) {
   )
 }
 
-export const tagUndMonat = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
-const name = (m: Meine, t: Tag, termin?: ClubEvent) => (t.post && (!t.t || t.stand === 'fertig') ? postTitle(t.post, m.plans) : t.t?.name ?? termin?.title ?? de.plan.pause)
+export const tagUndMonat = (d: string) => datum(d, { day: 'numeric', month: 'long' })
+const name = (m: Meine, t: Tag, termin?: ClubEvent) => (t.post && (!t.t || t.stand === 'fertig') ? postTitle(t.post, m.plans) : t.t ? wort(t.t.name) : termin?.title ?? de.plan.pause)
 
 function Szene({ m, t, termin, foto, mit, onCoach, onLos }: { m: Meine; t: Tag; termin?: ClubEvent; foto?: Post; mit: string; onCoach: () => void; onLos: () => void }) {
   const box = useRef<HTMLElement>(null), fertig = !!t.post && (!t.t || t.stand === 'fertig'), heute = t.date === m.heute, dran = heute && t.stand === 'offen'
-  const tag = de.plan.weekdays[t.d], uhr = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
+  const tag = de.plan.weekdays[t.d], uhr = (iso: string) => new Date(iso).toLocaleTimeString(de.common.gebiet, { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
   const satz = fertig ? de.home.imKasten : termin ? de.plan.mitDemClub : !t.t ? de.plan.pauseSatz : t.stand === 'joker' ? de.plan.hatJoker : dran ? de.plan.heuteDran : t.date < m.heute ? de.plan.naechsteWoche : de.plan.kommtAm(tag)
-  const unter = fertig ? de.plan.geschafftUm(uhr(t.post!.createdAt)) : termin ? [uhr(termin.startsAt) + ' Uhr', termin.location].filter(Boolean).join(', ') : t.t ? kurz(t.t) + (mit ? `, ${de.plan.mit} ${mit}` : '') : de.plan.nichtsGeplant
+  const unter = fertig ? de.plan.geschafftUm(uhr(t.post!.createdAt)) : termin ? [de.common.uhr(uhr(termin.startsAt)), termin.location].filter(Boolean).join(', ') : t.t ? kurz(t.t) + (mit ? `, ${de.plan.mit} ${mit}` : '') : de.plan.nichtsGeplant
   const [zahl, wort] = uhrzeit(t.t?.min ?? 0)
   return (
     <article className={`szene${foto ? '' : ' leer'}`} ref={box}>

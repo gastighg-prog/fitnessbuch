@@ -3,10 +3,11 @@ import { anlass } from '../../../shared/domain/anlass.ts'
 import { weekSlots } from '../../../shared/domain/status.ts'
 import { wochentage } from '../../../shared/domain/tage.ts'
 import { weekStart } from '../../../shared/domain/week.ts'
-import { coachSerie, coachVerpasst, stempelSatz, wartetHeute } from '../../../src/i18n/mitteilungen.ts'
+import { meldungen, SPRACHEN, type Meldungen, type Sprache } from '../../../src/i18n/mitteilungen.ts'
+import { inSprache } from '../../../src/i18n/woerter.ts'
 
 export type Woche = { plans: PlanSession[]; posts: Post[]; jokers: Joker[] }
-export interface Schalter { erinnern?: boolean; coachPush?: boolean; stempel?: boolean; sonder?: { bis: LocalDate } | null }
+export interface Schalter { erinnern?: boolean; coachPush?: boolean; stempel?: boolean; sonder?: { bis: LocalDate } | null; sprache?: string }
 
 export interface Deps {
   sharesGroup: (a: string, b: string) => Promise<boolean>
@@ -31,6 +32,12 @@ export interface Deps {
 export interface Result { status: number; body: string }
 
 const TITLE = 'Proof'
+/** Texte in der Sprache der Person, die die Mitteilung bekommt; `w` übersetzt den Namen eines Trainings. */
+function texte(p: Schalter): { t: Meldungen; w: (training: string) => string } {
+  const s = p.sprache && Object.hasOwn(SPRACHEN, p.sprache) ? (p.sprache as Sprache) : 'de'
+  return { t: meldungen[s], w: (x) => inSprache(x, s) }
+}
+
 /** Stunde in Berlin, in der die Erinnerung kommt */
 export const ERINNERN_UM = 16
 
@@ -43,8 +50,8 @@ export async function handleNudge(d: Deps, from: string, to: string, today: Loca
     .filter((s) => s.date === today && s.state === 'offen')
   if (open.length === 0) return { status: 400, body: 'nothing open' }
   if (!(await d.insertNudge(from, to, today))) return { status: 429, body: 'already nudged' }
-  const name = await d.displayName(from)
-  await d.sendPush(to, TITLE, `${name} stupst dich an: ${open.map((s) => s.session.name).join(', ')} steht noch aus.`, 'nudge')
+  const [name, { t, w }] = await Promise.all([d.displayName(from), d.prefs(to).then(texte)])
+  await d.sendPush(to, TITLE, t.stupst(name, open.map((s) => w(s.session.name)).join(', ')), 'nudge')
   return { status: 200, body: 'ok' }
 }
 
@@ -54,7 +61,8 @@ export async function handleNotifyPost(d: Deps, caller: string, postId: string):
   if (!(await d.once(caller, `post:${postId}`))) return { status: 200, body: 'already sent' }
   const [name, what, mates] = await Promise.all([d.displayName(caller), d.planName(post.planSessionId), d.groupMates(caller)])
   for (const m of mates.filter((x) => x !== caller)) {
-    await d.sendPush(m, TITLE, `${name} hat trainiert: ${what}`, 'post')
+    const { t, w } = texte(await d.prefs(m))
+    await d.sendPush(m, TITLE, t.trainiert(name, w(what)), 'post')
   }
   return { status: 200, body: 'ok' }
 }
@@ -63,9 +71,10 @@ export async function handleNotifyPost(d: Deps, caller: string, postId: string):
 export async function handleStamp(d: Deps, caller: string, postId: string): Promise<Result> {
   const [post, kind] = await Promise.all([d.getPost(postId), d.stampOf(postId, caller)])
   if (!post || !kind || post.userId === caller) return { status: 403, body: 'no stamp' }
-  if ((await d.prefs(post.userId)).stempel === false) return { status: 200, body: 'off' }
+  const p = await d.prefs(post.userId)
+  if (p.stempel === false) return { status: 200, body: 'off' }
   if (!(await d.once(post.userId, `stempel:${postId}:${caller}`))) return { status: 200, body: 'already sent' }
-  await d.sendPush(post.userId, TITLE, stempelSatz[kind](await d.displayName(caller)), 'andere')
+  await d.sendPush(post.userId, TITLE, texte(p).t.stempel[kind](await d.displayName(caller)), 'andere')
   return { status: 200, body: 'ok' }
 }
 
@@ -78,10 +87,11 @@ export async function handleRemind(d: Deps, today: LocalDate, hour: number): Pro
       const [p, w] = await Promise.all([d.prefs(u), d.weekActivity(u, weekStart(today))])
       const tage = wochentage(w.plans, w.posts, w.jokers, u, today), jetzt = tage.find((t) => t.date === today)!
       const a = p.coachPush === false ? null : anlass(tage, today, !!p.sonder && p.sonder.bis >= today)
-      const text = a ? (a.art === 'verpasst' ? coachVerpasst(a.n) : coachSerie)
-        : p.erinnern !== false && jetzt.stand === 'offen' && jetzt.t ? wartetHeute(jetzt.t.name) : null
+      const { t, w: wort } = texte(p)
+      const text = a ? (a.art === 'verpasst' ? t.verpasst(a.n) : t.serie)
+        : p.erinnern !== false && jetzt.stand === 'offen' && jetzt.t ? t.wartet(wort(jetzt.t.name)) : null
       if (!text || !(await d.once(u, `tag:${today}`))) continue
-      await d.sendPush(u, a ? 'Dein Coach' : TITLE, text, 'andere', a ? '/coach' : '/')
+      await d.sendPush(u, a ? t.coach : TITLE, text, 'andere', a ? '/coach' : '/')
       n++
     } catch (e) { console.error('Erinnerung', u, e) } // einer mit Problem hält die anderen nicht auf
   }

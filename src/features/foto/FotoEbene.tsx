@@ -20,7 +20,7 @@ export function zeigFoto(post: Post, wer: string, was: string, quelle: Element |
   setze({ post, wer, was, kachel: quelle?.querySelector('img') ?? null })
 }
 
-export const wann = (iso: string) => new Date(iso).toLocaleString('de-DE', { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ' Uhr'
+export const wann = (iso: string) => de.common.uhr(new Date(iso).toLocaleString(de.common.gebiet, { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))
 const KURVE = 'cubic-bezier(.32,.72,0,1)'
 const rahmen = (r: { left: number; top: number; width: number; height: number }, rund: string) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: rund })
 

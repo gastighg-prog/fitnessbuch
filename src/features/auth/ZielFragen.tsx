@@ -4,9 +4,10 @@ import type { EventArt, Fokus, ZielArt } from '../../../shared/training/typen.ts
 import { addDays } from '../../../shared/domain/week.ts'
 import { today } from '../../lib/today'
 import { Rad, type RadArt } from '../../ui/Rad'
-import { dauerText } from '../../../shared/training/planer.ts'
+import { dauer } from '../plan/texte'
 import { eventAus, type Antworten } from './antworten'
 import { de } from '../../i18n/de'
+import { wort } from '../../i18n/sprache'
 
 const t = de.ziel
 interface Props { a: Antworten; aendere: (teil: Partial<Antworten>) => void }
@@ -34,7 +35,7 @@ export function ZielWahl({ a, aendere }: Props) {
 }
 
 const GRUPPEN: [string, EventArt[]][] = [[t.gruppen.laufen, ['lauf5', 'lauf10', 'halb', 'marathon']], [t.gruppen.tri, ['tri', 'tri70', 'tri140']], [t.gruppen.kraft, ['hyrox', 'hindernis']], [t.gruppen.anderes, ['sport', 'eigen']]]
-const SPORTARTEN = ['Fußball', 'Basketball', 'Handball', 'Volleyball', 'Tennis', 'Kampfsport']
+export const SPORTARTEN = ['Fußball', 'Basketball', 'Handball', 'Volleyball', 'Tennis', 'Kampfsport']
 
 /** jahre: Alter am heutigen Tag, wenn die Person es gerade angegeben hat */
 export function EventWahl({ a, aendere, jahre }: Props & { jahre: number | null }) {
@@ -61,7 +62,7 @@ export function EventGenauer({ a, aendere }: Props) {
   if (a.event === 'eigen') return <div className="orte">{(['ausdauer', 'kraft', 'beides'] as Fokus[]).map((f) => <button key={f} aria-pressed={a.fokus === f} onClick={() => aendere({ fokus: f })}><span><strong>{t.fokus[f][0]}</strong><small>{t.fokus[f][1]}</small></span><i /></button>)}</div>
   return (
     <div className="chips">
-      {SPORTARTEN.map((s) => <button key={s} className="chip" aria-pressed={a.sportart === s} onClick={() => { setEigen(false); aendere({ sportart: s }) }}>{s}</button>)}
+      {SPORTARTEN.map((s) => <button key={s} className="chip" aria-pressed={a.sportart === s} onClick={() => { setEigen(false); aendere({ sportart: s }) }}>{wort(s)}</button>)}
       {eigen ? <input className="own" autoFocus maxLength={24} aria-label={de.plan.deineSportart} placeholder={de.plan.deineSportart} value={a.sportart} onChange={(e) => aendere({ sportart: e.target.value })} />
         : <button className="chip" onClick={() => { setEigen(true); aendere({ sportart: '' }) }}>{de.anmeldung.eigene}</button>}
     </div>
@@ -72,7 +73,7 @@ export function EventWann({ a, aendere }: Props) {
   const heute = today(), e = eventAus(a), n = e && tageBis(e, heute)
   return (
     <>
-      <div><label htmlFor="eName">{t.wieHeisst}</label><input id="eName" maxLength={40} autoComplete="off" enterKeyHint="next" placeholder={a.event ? EVENT_NAMEN[a.event] : ''} value={a.eventName} onChange={(x) => aendere({ eventName: x.target.value })} /></div>
+      <div><label htmlFor="eName">{t.wieHeisst}</label><input id="eName" maxLength={40} autoComplete="off" enterKeyHint="next" placeholder={a.event ? wort(EVENT_NAMEN[a.event]) : ''} value={a.eventName} onChange={(x) => aendere({ eventName: x.target.value })} /></div>
       <div><label htmlFor="eAm">{t.datum}</label><input id="eAm" type="date" required min={addDays(heute, 1)} max={addDays(heute, 730)} value={a.am} onChange={(x) => aendere({ am: x.target.value })} /></div>
       <p className={`sub${e && pruefe(e).zeit === 'kurz' ? ' bad' : ''}`} role="status">{e && n ? `${t.nochTage(n)} ${t.urteil[pruefe(e).zeit]}` : t.datumText}</p>
     </>
@@ -80,8 +81,8 @@ export function EventWann({ a, aendere }: Props) {
 }
 
 const KANN: RadArt = {
-  min: 0, max: 180, step: 5, px: 13, halb: 15, marken: { 0: '0', 30: '30 Min.', 60: '1 Std.', 90: '1½', 120: '2 Std.', 150: '2½', 180: '3 Std.' }, name: t.kannName,
-  zahl: (v) => (v < 60 ? v : `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`), wort: (v) => (v < 60 ? de.plan.minuten : v > 60 ? de.plan.stunden : de.plan.stunde), text: (v) => (v ? dauerText(v) : t.nochNicht),
+  min: 0, max: 180, step: 5, px: 13, halb: 15, marken: { 0: '0', 30: dauer(30), 60: dauer(60), 90: '1½', 120: dauer(120), 150: '2½', 180: dauer(180) }, name: t.kannName,
+  zahl: (v) => (v < 60 ? v : `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`), wort: (v) => (v < 60 ? de.plan.minuten : v > 60 ? de.plan.stunden : de.plan.stunde), text: (v) => (v ? dauer(v) : t.nochNicht),
 }
 export function EventKann({ a, aendere }: Props) {
   const e = eventAus(a)

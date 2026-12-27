@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import type { Json } from '../database.types'
 import type { PlanWunsch } from '../../../shared/training/typen.ts'
 import type { LocalDate } from '../../../shared/domain/types.ts'
+import type { Sprache } from '../../i18n/mitteilungen'
 
 /** Was die Person beim Einrichten gewählt hat und ihre Schalter. Sieht nur sie selbst. */
 export interface Vorlieben extends PlanWunsch {
@@ -19,6 +20,8 @@ export interface Vorlieben extends PlanWunsch {
   etappe?: number
   /** Sätze, die der Coach nicht versteht, ohne Namen merken */
   lernen: boolean
+  /** Sprache für Mitteilungen; fehlt sie, ist es Deutsch */
+  sprache?: Sprache
 }
 
 export const STANDARD_VORLIEBEN: Vorlieben = {

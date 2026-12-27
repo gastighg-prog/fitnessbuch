@@ -2,7 +2,8 @@
  * Die Datenschutzerklärung. Eigene Datei, weil sie lang ist.
  * Jeder Satz muss zum Code passen: Wer etwas Neues speichert, eine Frist ändert oder einen Dienst dazunimmt, ändert auch hier etwas.
  */
-export const erklaerung = {
+export interface Erklaerung { titel: string; stand: string; teile: { titel: string; text: string[] }[] }
+export const erklaerung: Erklaerung = {
   titel: 'Datenschutzerklärung',
   stand: 'Stand: 27. Dezember 2026',
   teile: [
@@ -17,7 +18,7 @@ export const erklaerung = {
     { titel: 'Was wir speichern', text: [
       'Damit du dich anmelden kannst: deine E-Mail und dein Passwort. Das Passwort ist so verschlüsselt, dass es niemand lesen kann. Dazu, wann, mit welchem Gerät und mit welcher IP-Adresse du dich angemeldet hast.',
       'Wenn du dich mit Google anmeldest: deine E-Mail, deinen Namen und den Link zu deinem Google-Bild. Das bekommen wir von Google. Den Vornamen schlagen wir dir vor, das Bild benutzen wir nicht.',
-      'Dein Profil: deinen Namen und dein Bild, wenn du eins hochlädst.',
+      'Dein Profil: deinen Namen, deine Sprache und dein Bild, wenn du eins hochlädst.',
       'Deine Trainingsfotos: das Foto, das Selfie, das Datum, das Training und deinen Text dazu. Wo du ein Foto gemacht hast, speichern wir nicht.',
       'Dein Training: deinen Plan, dein Ziel, dein Event, deine Joker, deine Gewichte, Wiederholungen und Zeiten.',
       'Deine Clubs: wo du Mitglied bist, Termine, Zusagen, Stempel, Einladungen und wer wen angestupst hat.',

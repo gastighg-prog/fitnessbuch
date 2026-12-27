@@ -1,9 +1,14 @@
-import { coachSerie, coachVerpasst, stempelSatz } from './mitteilungen.ts'
+import { meldungen } from './mitteilungen.ts'
 
-/** Alle Texte der App. Nur die Sätze des Coachs stehen in features/coach/gespraech.ts, weil sie am Ablauf hängen. */
+/**
+ * Alle Texte der App. Nur die Sätze des Coachs stehen in features/coach/gespraech.ts, weil sie am Ablauf hängen.
+ * Deutsch ist die Vorlage für en.ts, es.ts, fr.ts und pt.ts. In einer anderen Sprache tauscht sprache.ts beim Start den Inhalt von `de` aus.
+ */
 export const de = {
   appName: 'Proof',
   common: {
+    /** für Datum, Uhrzeit und Zahlen */
+    gebiet: 'de-DE', uhr: (zeit: string) => `${zeit} Uhr`,
     save: 'Speichern', cancel: 'Abbrechen', loading: 'Lädt …', error: 'Da ist etwas schiefgelaufen.', back: 'Zurück', next: 'Weiter', ok: 'OK', fertig: 'Fertig', weiterHalten: 'Weiter halten …', retry: 'Noch einmal versuchen',
     undo: 'Rückgängig', view: 'Ansehen', you: 'Du', and: 'und', offline: 'Keine Verbindung. Schau kurz, ob du Netz hast.',
   },
@@ -40,7 +45,7 @@ export const de = {
     hey: 'Oh, hey!', heyText: 'Ein paar kurze Fragen, dann steht dein Trainingsplan.', los: 'Los geht’s', oderDrehen: 'Oder dreh die Scheibe',
     schritt: (n: number, von: number) => `Schritt ${n} von ${von}`,
     schoen: 'Schön, dass du da bist.', wieHeisst: 'Wie heißt du?', vorname: 'Vorname reicht',
-    hi: (name: string) => `Hi ${name || 'du'},`, geburtstag: 'wann hast du Geburtstag?', tag: 'Tag', monatWort: 'Monat', jahrWort: 'Jahr',
+    hi: (name: string) => `Hi ${name || 'du'},`, geburtstag: 'wann hast du Geburtstag?', tag: 'Tag', monatWort: 'Monat', jahrWort: 'Jahr', felder: ['TT', 'MM', 'JJJJ'],
     zuJung: 'Proof ist ab 13 Jahren. Komm gern wieder, wenn du 13 bist.', datumFalsch: 'Dieses Datum gibt es nicht. So passt es: 14 03 2008.', warumAlter: 'Nur um dein Alter zu prüfen. Wir speichern es nicht.', eltern: 'Du bist unter 16. Deine Eltern müssen einverstanden sein, frag sie bitte vorher.',
     undWo: 'Und wo', trainierstDu: 'trainierst du?', wieLange: 'Wie lange trainierst du schon?',
     orte: { studio: ['Fitnessstudio', 'Hanteln, Geräte, Langhantel'], cali: ['Calisthenics', 'Klimmzüge, Dips, eigenes Gewicht'], beides: ['Beides', 'Mal Studio, mal Stange'], ohne: ['Kein Krafttraining', 'Laufen, Schwimmen, Rad'] },
@@ -83,7 +88,7 @@ export const de = {
     titel: 'Dein Ziel', aendern: 'Ziel ändern', festlegen: 'Ziel festlegen', wofuerTrainierst: 'Wofür trainierst du?', wofuerText: 'Muskeln, Kraft oder ein Event: Sag es Proof, dann passt sich dein Plan an.',
     tage: (n: number) => (n === 1 ? 'Tag' : 'Tage'), heuteIst: 'Heute', dranbleiben: 'ist dein großer Tag.', vorbei: 'Geschafft.', vorbeiText: (name: string) => `${name} liegt hinter dir. Erhol dich ein paar Tage und such dir dann ein neues Ziel.`,
     phasen: { grundlage: ['Grundlage', 'Ruhig anfangen, der Körper gewöhnt sich daran.'], aufbau: ['Aufbau', 'Jetzt kommt Tempo dazu.'], spitze: ['Spitze', 'Die härtesten Wochen. Üben wie am großen Tag.'], locker: ['Frisch werden', 'Weniger trainieren, damit du frisch am Start stehst.'] },
-    etappe: (n: number, von: number) => `Etappe ${n} von ${von}`, woche: (n: number, von: number) => `Woche ${n} von ${von}`, wochen: (n: number) => (n === 1 ? '1 Woche' : `${n} Wochen`), etappen: 'Deine Etappen', abDatum: (d: string) => `ab ${d}`,
+    etappe: (n: number, von: number) => `Etappe ${n} von ${von}`, woche: (n: number, von: number) => `Woche ${n} von ${von}`, wochen: (n: number) => (n === 1 ? '1 Woche' : `${n} Wochen`), etappen: 'Deine Etappen', abDatum: (d: string) => `ab ${d}`, bis: (a: string, b: string) => `${a} bis ${b}`,
     waechstTitel: { lauf: 'Dein langer Lauf', rad: 'Deine lange Radtour' }, diese: 'Diese Woche', laengste: 'Am längsten',
     neu: 'Zeit für die nächste Etappe', neuText: (name: string) => `${name} beginnt. So sieht deine Woche dann aus:`, starten: 'Etappe starten', gestartet: 'Deine neue Etappe läuft.',
   },
@@ -132,7 +137,7 @@ export const de = {
   },
   stempel: {
     stark: 'STARK', respekt: 'RESPEKT', maschine: 'MASCHINE', wahl: 'Stempel aufdrücken', vonDir: 'von dir',
-    satz: stempelSatz,
+    satz: meldungen.de.stempel,
   },
   foto: { titel: 'Foto', deins: 'Dein Foto', ansehen: 'Foto ansehen', schliessen: 'Foto schließen', tauschen: 'Selfie groß zeigen' },
   events: {
@@ -164,7 +169,7 @@ export const de = {
     template: 'Vorlage verwenden', templateText: 'Die Vorlage ersetzt deinen Plan ab heute.', saved: 'Dein neuer Plan gilt ab jetzt.', nichtGespeichert: 'Nicht gespeichert. Schau kurz, ob du Netz hast.',
     pause: 'Pause', pauseSatz: 'Muskeln wachsen jetzt.', hatJoker: 'hat einen Joker.', heuteDran: 'ist heute dran.', naechsteWoche: 'kommt nächste Woche.', kommtAm: (tag: string) => `kommt am ${tag}.`, mitDemClub: 'mit deinem Club.',
     geschafftUm: (uhr: string) => `Geschafft um ${uhr} Uhr`, nichtsGeplant: 'Kein Training geplant', mit: 'mit',
-    caMitUebungen: (zeit: string, n: number) => `ca. ${zeit}, ${n} ${n === 1 ? 'Übung' : 'Übungen'}`, minuten: 'Minuten', stunde: 'Stunde', stunden: 'Stunden',
+    caMitUebungen: (zeit: string, n: number) => `ca. ${zeit}, ${n} ${n === 1 ? 'Übung' : 'Übungen'}`, minuten: 'Minuten', stunde: 'Stunde', stunden: 'Stunden', zeitProTraining: 'Zeit pro Training',
     leer: 'Tipp auf „Training planen“ und leg los. Oder stell in den Einstellungen einen ganzen Plan zusammen.', ohneUebungen: 'Für dieses Training sind keine Übungen eingetragen.',
     aufwaermen: (min: number) => `${min} Minuten aufwärmen`, aufwaermenWie: 'Erst locker laufen oder Rad fahren, dann Schultern, Hüfte und Knie bewegen. Vor der ersten Übung ein Satz mit wenig Gewicht.', runden: 'Alles nacheinander, dann die nächste Runde', imWechsel: 'im Wechsel', soGeht: (n: string) => `${n}, so geht es`, haeufigerFehler: 'Häufiger Fehler:',
     sonderBis: (name: string, bis: string) => `${name} bis ${bis}`, beenden: 'Beenden', normalZurueck: 'Dein normaler Plan ist zurück.',
@@ -172,6 +177,12 @@ export const de = {
     istRaus: (n: string) => `${n} ist raus.`, istDabei: (n: string) => `${n} ist dabei.`, jetztDrin: (n: string) => `${n} ist jetzt drin.`, istJetztAm: (n: string, tag: string) => `${n} ist jetzt am ${tag}.`, geloescht: (n: string) => `${n} ist gelöscht.`, eineBleibt: 'Eine Übung muss bleiben.',
     verschieben: (n: string) => `${n} verschieben, Pfeil hoch oder runter`, entfernen: (n: string) => `${n} entfernen`, saetze: 'Sätze', satzWeniger: 'Ein Satz weniger', satzMehr: 'Ein Satz mehr', tauschen: 'Gegen eine andere tauschen',
     uebungDazu: 'Übung dazunehmen', wogegen: 'Wogegen tauschen?', suchen: 'Suchen oder eigene eingeben', alle: 'Alle', teil: { push: 'Drücken', pull: 'Ziehen', beine: 'Beine', core: 'Bauch', eigen: 'Eigene' }, alsEigene: (n: string) => `„${n}“ als eigene Übung`, neu: 'Neu', schonDrin: 'Die ist schon in deinem Training.',
+    rat: {
+      ohne: 'Steigere pro Woche nur ein bisschen, dann bleibst du gesund dabei.', anfang: 'Am Anfang reichen drei Krafttage. Muskeln wachsen in der Pause.', einTag: 'Mit einem zweiten Tag wäre jede Muskelgruppe zweimal dran.',
+      gut: 'Jede große Muskelgruppe ist mindestens zweimal dran.', abstand: 'Mit einem Tag Abstand mehr wäre jede Muskelgruppe zweimal dran.',
+    },
+    zeitReicht: (zeit: string, neu: boolean) => (neu ? `Fang mit ${zeit} an, auch wenn du mehr Zeit hast.` : `Nach ${zeit} reicht es, auch wenn du mehr Zeit hast.`),
+    steigern: (cali: boolean, neu: boolean) => `Schaffst du in allen Sätzen die obere Zahl sauber, nimm ${cali ? 'die nächste schwerere Variante' : 'etwas mehr Gewicht'}.${neu ? ' Nach vier Wochen machst du drei Sätze statt zwei.' : ''}`,
     zeitAusUebungen: (zeit: string) => `ca. ${zeit}, ergibt sich aus deinen Übungen.`, automatisch: 'Übungen wieder automatisch wählen', wiederAutomatisch: 'Der Plan wählt wieder für dich.', loeschen: 'Training löschen',
   },
   training: {
@@ -188,7 +199,7 @@ export const de = {
     titel: 'Coach', schliessen: 'Coach schließen', reden: 'Mit dem Coach reden', fragen: 'Coach fragen', hey: (name: string) => `Hey ${name || 'du'},`, wasIstLos: 'was ist los?', unter: 'Ich passe deinen Plan an.',
     feld: 'Schreib, was los ist', feldName: 'Nachricht an den Coach', senden: 'Senden', uebernehmen: 'So übernehmen', weitere: (n: number) => `und ${n} weitere`,
     passt: 'Passt der Plan', geradeNicht: 'gerade nicht?', passtText: 'Keine Lust, Muskelkater, Gerät belegt: Schreib einfach, was los ist.',
-    verpasst: coachVerpasst, serieReisst: coachSerie,
+    verpasst: meldungen.de.verpasst, serieReisst: meldungen.de.serie,
   },
   post: {
     title: 'Training posten',
@@ -240,7 +251,7 @@ export const de = {
   },
   settings: {
     titel: 'Einstellungen', app: 'App', training: 'Training', rechtliches: 'Rechtliches', konto: 'Account', profil: 'Name und Bild', profilUnter: 'Name und Bild ändern', gespeichert: 'Gespeichert.',
-    aussehen: 'Aussehen', licht: { auto: 'Automatisch', hell: 'Hell', dunkel: 'Dunkel', wort: 'Licht', an: 'an.', aus: 'aus.' }, wieHandy: 'So wie dein Handy', dunklesAussehen: 'Dunkles Aussehen', hellMachen: 'Hell machen', dunkelMachen: 'Dunkel machen',
+    sprache: 'Sprache', aussehen: 'Aussehen', licht: { auto: 'Automatisch', hell: 'Hell', dunkel: 'Dunkel', wort: 'Licht', an: 'an.', aus: 'aus.' }, wieHandy: 'So wie dein Handy', dunklesAussehen: 'Dunkles Aussehen', hellMachen: 'Hell machen', dunkelMachen: 'Dunkel machen',
     mitteilungen: 'Mitteilungen', woWieLange: 'Plan neu zusammenstellen', ort: { studio: 'Gerade: Fitnessstudio', cali: 'Gerade: Calisthenics', beides: 'Gerade: Studio und Calisthenics', ohne: 'Gerade: ohne Krafttraining' },
     datenschutz: 'Datenschutz', erklaerung: 'Datenschutzerklärung lesen', lernen: 'Unbekannte Sätze merken', lernenUnter: 'Damit der Coach dazulernt. Ohne deinen Namen und nie, wenn es nach Gesundheit klingt. Nach 90 Tagen weg.',
     datenText: [
@@ -279,3 +290,7 @@ export const de = {
     clearErrors: 'Liste leeren',
   },
 } as const
+
+type Weit<T> = T extends string ? string : T extends (...a: infer A) => string ? (...a: A) => string : { [K in keyof T]: Weit<T[K]> }
+/** Dieselben Texte in einer anderen Sprache: fehlt einer, meldet es TypeScript */
+export type Texte = Weit<typeof de>

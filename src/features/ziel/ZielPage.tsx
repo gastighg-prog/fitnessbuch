@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { fuerTag, laengen, REZEPT } from '../../../shared/training/event.ts'
-import { dauerText } from '../../../shared/training/planer.ts'
 import type { Einheit } from '../../../shared/training/plan.ts'
 import type { EventZiel } from '../../../shared/training/typen.ts'
 import { addDays, weekStart } from '../../../shared/domain/week.ts'
@@ -11,9 +10,10 @@ import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { Kopf, Voll } from '../../ui/Voll'
 import { mitAusdauer, planAus } from '../auth/antworten'
-import { kurz } from '../plan/texte'
+import { dauer, kurz } from '../plan/texte'
 import { Ring, stand } from './ZielKarte'
 import { de } from '../../i18n/de'
+import { datum, wort } from '../../i18n/sprache'
 
 export function ZielPage() {
   const { m } = useMeine(), e = m?.vorlieben.ziel?.event
@@ -22,7 +22,7 @@ export function ZielPage() {
   return <Voll name={de.ziel.titel} ziel="/"><Kopf titel={de.ziel.titel} /><Weg m={m} e={e} /></Voll>
 }
 
-const tag = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })
+const tag = (d: string) => datum(d, { day: 'numeric', month: 'short' })
 
 /** Plan der neuen Etappe. Von Hand zusammengestellte Krafttrainings bleiben, wie sie sind. */
 export function naechsterPlan(m: Pick<Meine, 'vorlieben' | 'basis'>): Einheit[] {
@@ -45,18 +45,18 @@ function Weg({ m, e }: { m: Meine; e: EventZiel }) {
       {s.faellig && (
         <section className="zneu">
           <h3>{t.neu}</h3><p>{t.neuText(t.phasen[jetzt.phase][0])}</p>
-          <ul>{neu.map((x) => <li key={x.d}><i>{de.plan.weekdaysShort[x.d]}</i><b>{x.name}</b><span>{kurz(fuerTag(x, addDays(weekStart(m.heute), x.d)))}</span></li>)}</ul>
+          <ul>{neu.map((x) => <li key={x.d}><i>{de.plan.weekdaysShort[x.d]}</i><b>{wort(x.name)}</b><span>{kurz(fuerTag(x, addDays(weekStart(m.heute), x.d)))}</span></li>)}</ul>
           <Knopf className="haupt" tun={async () => { const ok = await handlung.immer(neu, { etappe: s.nr }); if (ok) toast(t.gestartet); return ok }}>{t.starten}</Knopf>
         </section>
       )}
 
       {wochen.length > 1 && s.tage > 0 && (
         <section className="zwachs">
-          <div className="reihe"><h3>{t.waechstTitel[sport]}</h3><p>{t.diese} <b>{dauerText(wochen[Math.min(s.woche, wochen.length - 1)])}</b></p></div>
-          <div className="zbalken" role="img" aria-label={`${t.waechstTitel[sport]}: ${dauerText(wochen[0])} bis ${dauerText(hoch)}`}>
+          <div className="reihe"><h3>{t.waechstTitel[sport]}</h3><p>{t.diese} <b>{dauer(wochen[Math.min(s.woche, wochen.length - 1)])}</b></p></div>
+          <div className="zbalken" role="img" aria-label={`${t.waechstTitel[sport]}: ${t.bis(dauer(wochen[0]), dauer(hoch))}`}>
             {wochen.map((w, i) => <i key={i} className={i < s.woche ? 'da' : i === s.woche ? 'jetzt' : ''} style={{ height: `${(w / hoch) * 100}%`, '--i': i } as React.CSSProperties} />)}
           </div>
-          <div className="zunter"><span>{tag(e.seit)}</span><span>{t.laengste} {dauerText(hoch)}</span><span>{tag(e.am)}</span></div>
+          <div className="zunter"><span>{tag(e.seit)}</span><span>{t.laengste} {dauer(hoch)}</span><span>{tag(e.am)}</span></div>
         </section>
       )}
 
@@ -65,11 +65,11 @@ function Weg({ m, e }: { m: Meine; e: EventZiel }) {
         <ol className="zweg">
           {s.l.map((x, i) => (
             <li key={x.ab} className={i < s.nr || s.tage < 0 ? 'da' : i === s.nr ? 'jetzt' : ''} aria-current={i === s.nr ? 'step' : undefined}>
-              <strong>{t.phasen[x.phase][0]}</strong><span>{i === s.nr && s.tage >= 0 ? t.woche(Math.min(x.wochen, s.woche - s.l.slice(0, i).reduce((a, y) => a + y.wochen, 0) + 1), x.wochen) : `${tag(x.ab)} bis ${tag(i === s.l.length - 1 ? e.am : addDays(x.ab, x.wochen * 7 - 1))}`}</span>
+              <strong>{t.phasen[x.phase][0]}</strong><span>{i === s.nr && s.tage >= 0 ? t.woche(Math.min(x.wochen, s.woche - s.l.slice(0, i).reduce((a, y) => a + y.wochen, 0) + 1), x.wochen) : t.bis(tag(x.ab), tag(i === s.l.length - 1 ? e.am : addDays(x.ab, x.wochen * 7 - 1)))}</span>
               {i === s.nr && <p>{t.phasen[x.phase][1]}</p>}
             </li>
           ))}
-          <li className="fahne"><strong>{s.name}</strong><span>{new Date(`${e.am}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></li>
+          <li className="fahne"><strong>{s.name}</strong><span>{datum(e.am, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></li>
         </ol>
       </section>
       <button className="leise zart breit" onClick={() => void navigate('/account/einstellungen/plan')}>{t.aendern}</button>

@@ -5,11 +5,13 @@ import type { LocalDate, Post } from '../../../shared/domain/types.ts'
 import { addDays, monthOf, monthRange, weekdayOf } from '../../../shared/domain/week.ts'
 import { useSession } from '../auth/useSession'
 import { postTitle } from '../book/titel'
+import { tagUndMonat } from '../plan/PlanPage'
 import { Bild } from '../foto/Bild'
 import { zeigFoto } from '../foto/FotoEbene'
 import { Lade } from '../home/HomePage'
 import { Linie } from '../../ui/icons'
 import { de } from '../../i18n/de'
+import { datum } from '../../i18n/sprache'
 
 export function AccountPage() {
   const { m, fehler } = useMeine()
@@ -17,7 +19,7 @@ export function AccountPage() {
 }
 
 const Schrift = () => <svg viewBox="0 0 342 78" aria-hidden="true"><text x="-4" y="76" fontFamily="Plus Jakarta Sans Variable,sans-serif" fontWeight="800" fontSize="104" textLength="348" lengthAdjust="spacingAndGlyphs" fill="currentColor">PROOF</text></svg>
-const name = (monat: string, jahr = false) => new Date(`${monat}-15T12:00:00`).toLocaleDateString('de-DE', { month: 'long', ...(jahr ? { year: 'numeric' } : {}) })
+const name = (monat: string, jahr = false) => datum(`${monat}-15`, { month: 'long', ...(jahr ? { year: 'numeric' } : {}) })
 
 /** Der Account als Zeitschrift: jeder Monat eine Ausgabe mit eigenem Cover. */
 function Heft({ m }: { m: Meine }) {
@@ -85,7 +87,7 @@ function Kalender({ m, monat, fotos }: { m: Meine; monat: string; fotos: Post[] 
         const p = fotos.findLast((x) => x.takenOn === d), nr = Number(d.slice(8))
         if (!p) return <span key={d} className={`bild${d === m.heute ? ' heute' : d > m.heute && geplant.has(weekdayOf(d)) ? ' offen' : ''}`}>{nr}</span>
         return (
-          <button key={d} className="bild" aria-label={de.account.photoFrom(`${nr}. ${name(monat)}`, postTitle(p, m.plans))} onClick={(e) => zeigFoto(p, de.foto.deins, postTitle(p, m.plans), e.currentTarget)}>
+          <button key={d} className="bild" aria-label={de.account.photoFrom(tagUndMonat(d), postTitle(p, m.plans))} onClick={(e) => zeigFoto(p, de.foto.deins, postTitle(p, m.plans), e.currentTarget)}>
             <Bild post={p} />
           </button>
         )

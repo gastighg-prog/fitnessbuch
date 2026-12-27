@@ -134,19 +134,16 @@ export function bilanz(plan:Training[]){
   for(const t of plan)for(const g in r){const z=t.bloecke.flat().filter(z=>z.g===g).reduce((a,z)=>a+z.saetze,0);if(z){r[g][0]++;r[g][1]+=z}}
   return r;
 }
-export function zeitHinweis(o:PlanWunsch,plan:Training[]):string{
+/** So viele Minuten reichen, obwohl mehr Zeit da ist; 0 = die Zeit passt */
+export function genugZeit(o:PlanWunsch,plan:Training[]):number{
   const l=Math.max(...plan.map(t=>t.min));
-  return o.min-l<15?'':o.stufe==='neu'?`Fang mit ${dauerText(l)} an, auch wenn du mehr Zeit hast.`:`Nach ${dauerText(l)} reicht es, auch wenn du mehr Zeit hast.`;
+  return o.min-l<15?0:l;
 }
-export function hinweis(o:PlanWunsch,plan:Training[]):string{
+/** Welcher Rat zum Plan passt; die Sätze stehen in de.plan.rat */
+export function hinweis(o:PlanWunsch,plan:Training[]):'ohne'|'anfang'|'einTag'|'gut'|'abstand'{
   const kraft=plan.filter(t=>t.art==='kraft').length;
-  if(o.mode==='ohne')return'Steigere pro Woche nur ein bisschen, dann bleibst du gesund dabei.';
-  if(o.stufe==='neu'&&o.days.length>3+Math.min(o.extra.length,2))return'Am Anfang reichen drei Krafttage. Muskeln wachsen in der Pause.';
-  if(kraft===1)return'Mit einem zweiten Tag wäre jede Muskelgruppe zweimal dran.';
-  return Object.values(bilanz(plan)).every(b=>b[0]>1)?'Jede große Muskelgruppe ist mindestens zweimal dran.':'Mit einem Tag Abstand mehr wäre jede Muskelgruppe zweimal dran.';
-}
-export function steigern(o:PlanWunsch):string{
-  if(o.mode==='ohne')return'';
-  const mehr=o.mode==='cali'?'nimm die nächste schwerere Variante':'nimm etwas mehr Gewicht';
-  return`Schaffst du in allen Sätzen die obere Zahl sauber, ${mehr}.`+(o.stufe==='neu'?' Nach vier Wochen machst du drei Sätze statt zwei.':'');
+  if(o.mode==='ohne')return'ohne';
+  if(o.stufe==='neu'&&o.days.length>3+Math.min(o.extra.length,2))return'anfang';
+  if(kraft===1)return'einTag';
+  return Object.values(bilanz(plan)).every(b=>b[0]>1)?'gut':'abstand';
 }

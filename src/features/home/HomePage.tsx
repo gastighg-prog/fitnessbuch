@@ -22,6 +22,7 @@ import { PendingBanner } from './PendingBanner'
 import { ClubHeute } from './ClubHeute'
 import { Film, Rolle } from './Woche'
 import { de } from '../../i18n/de'
+import { datum as amTag, wort } from '../../i18n/sprache'
 
 /** Ecken eines Suchers: hier fehlt noch ein Foto */
 export const Sucher = ({ children }: { children?: React.ReactNode }) => <span className="sucher" aria-hidden={!children}><i /><i /><i /><i />{children}</span>
@@ -39,10 +40,10 @@ function Heute({ m }: { m: Meine }) {
   const navigate = useNavigate(), outbox = useOutboxStatus(), feiert = useFeiert()
   const { jetzt, fertig, serie: s } = m, joker = jetzt.stand === 'joker', offen = jetzt.stand === 'offen'
   const start = m.posts.length === 0, letztes = [...m.posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((p) => p.takenOn < m.heute)
-  const was = fertig && jetzt.post ? postTitle(jetzt.post, m.plans) : offen && jetzt.t ? jetzt.t.name : de.home.today
+  const was = fertig && jetzt.post ? postTitle(jetzt.post, m.plans) : offen && jetzt.t ? wort(jetzt.t.name) : de.home.today
   const satz = fertig ? de.home.imKasten : joker ? de.home.hatJoker : !offen ? de.home.pause : start ? de.home.erstesFoto : de.home.wartet
-  const datum = new Date(`${m.heute}T12:00:00`), { club } = useClub()
-  const uhr = jetzt.post && new Date(jetzt.post.createdAt).toLocaleTimeString('de-DE', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
+  const { club } = useClub()
+  const uhr = jetzt.post && new Date(jetzt.post.createdAt).toLocaleTimeString(de.common.gebiet, { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
   const rest = s.planned - s.done, a = m.vorlieben.coachApp ? anlass(m) : null
   const laune: Laune = fertig ? (feiert ? 'jubel' : 'froh') : offen ? '' : 'schlaf'
   // zeigt "Weiter", sobald ein Training angefangen ist
@@ -58,7 +59,7 @@ function Heute({ m }: { m: Meine }) {
         <Sucher />
         {fertig && jetzt.post && <StempelAuf postId={jetzt.post.id} />}
         <div className="kopf">
-          <p>{datum.toLocaleDateString('de-DE', { weekday: 'long' })}<small>{datum.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}</small></p>
+          <p>{amTag(m.heute, { weekday: 'long' })}<small>{amTag(m.heute, { day: 'numeric', month: 'long' })}</small></p>
           <PlusMenue befehle={[
             { icon: 'hantel', text: de.header.planTraining, tun: () => zeigBlatt({ art: 'neu' }) },
             ...(club ? [

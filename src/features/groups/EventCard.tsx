@@ -8,7 +8,7 @@ import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { de } from '../../i18n/de'
 
-const teil = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('de-DE', { timeZone: TIME_ZONE, ...o }).replace('.', '')
+const teil = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString(de.common.gebiet, { timeZone: TIME_ZONE, ...o }).replace('.', '')
 
 /** Ein Termin als Startnummer mit Abriss; `onEdit` gibt es nur für den Ersteller. */
 export function EventCard({ event, members, userId, onEdit, mehr }: { event: ClubEvent; members: Member[]; userId: string; onEdit?: () => void; mehr?: ReactNode }) {
@@ -21,7 +21,7 @@ export function EventCard({ event, members, userId, onEdit, mehr }: { event: Clu
       <div className="tag">{teil(event.startsAt, { weekday: 'short' })}<b>{teil(event.startsAt, { day: 'numeric' })}</b>{teil(event.startsAt, { month: 'short' })}</div>
       <div className="was">
         <h3>{event.title}</h3>
-        <p>{[`${teil(event.startsAt, { hour: '2-digit', minute: '2-digit' })} Uhr`, event.location].filter(Boolean).join(', ')}</p>
+        <p>{[de.common.uhr(teil(event.startsAt, { hour: '2-digit', minute: '2-digit' })), event.location].filter(Boolean).join(', ')}</p>
         {event.note && <p className="notiz">{event.note}</p>}
         <div className="dabei">
           <span className="wer" role="img" aria-label={de.events.going(going.map((m) => m.displayName).join(', '), going.length)}>

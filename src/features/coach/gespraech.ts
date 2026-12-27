@@ -14,7 +14,10 @@ import type { Meine, PlanHandlung } from '../../lib/meine'
 import type { jokerHandlung } from '../../lib/queries/jokers'
 import type { Protokoll } from '../../lib/queries/protokoll'
 import type { CoachStart } from './anlass'
-import { kurz } from '../plan/texte'
+
+/** Der Coach spricht nur Deutsch, auch wenn die App in einer anderen Sprache läuft. */
+export const UEBERNEHMEN = 'So übernehmen'
+const kurz = (t: Einheit) => (!t.min ? 'Heute zählt es.' : t.art === 'kraft' && t.zahl ? `ca. ${dauerText(t.min)}, ${t.zahl} ${t.zahl === 1 ? 'Übung' : 'Übungen'}` : dauerText(t.min))
 
 /* ---------- Coach: versteht freien Text, fragt nach und schlägt Änderungen vor ----------
    Am Plan ändert sich nie etwas ohne "So übernehmen" oder einen eindeutigen Knopf.
@@ -93,7 +96,7 @@ export class Gespraech {
   waehle(i: number) { const w = this.wahl[i]; if (!w) return; this.antwort(w[0]); void w[1]() }
 
   private karte({ name, unter, zeilen = [], tun, danach, anders }: { name: string; unter?: string; zeilen?: string[][]; tun: () => Promise<boolean>; danach?: string; anders?: () => unknown }) {
-    const k: Karte = { name, unter, zeilen, offen: true, ja: () => { if (!k.offen) return; this.antwort('So übernehmen'); void los() } }
+    const k: Karte = { name, unter, zeilen, offen: true, ja: () => { if (!k.offen) return; this.antwort(UEBERNEHMEN); void los() } }
     const los = async () => {
       k.offen = false
       const ok = await tun()
@@ -101,7 +104,7 @@ export class Gespraech {
     }
     this.log.push({ id: ++this.nr, art: 'karte', karte: k })
     this.frag(['Lieber anders', async () => { k.offen = false; if (anders) return anders(); if (await this.sag('Klar. Worum geht es?')) this.themen() }])
-    this.wahl.push(['So übernehmen', los])
+    this.wahl.push([UEBERNEHMEN, los])
   }
   private get ENDE(): Wahl[] {
     return [['Zurück zum Plan', () => this.b.geh('plan')], ['Noch was anderes', async () => { if (await this.sag(this.eine('Klar, was gibt es?', 'Schieß los.', 'Ich höre.'))) this.themen() }]]

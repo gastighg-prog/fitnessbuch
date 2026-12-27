@@ -22,7 +22,9 @@ import { HalteKnopf, Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { Kopf, Voll } from '../../ui/Voll'
 import { planHandlung } from '../../lib/meine'
+import { SprachWahl } from '../../ui/SprachWahl'
 import { de } from '../../i18n/de'
+import { wort } from '../../i18n/sprache'
 
 /** Alles, was von diesem Konto auf dem Gerät liegt; das Aussehen bleibt. */
 export function raeumeAuf() {
@@ -51,7 +53,7 @@ export function Einstellungen() {
   return <><Voll name={de.settings.titel} ziel="/account"><Haupt /></Voll><Outlet /></>
 }
 
-const zielName = (z: Vorlieben['ziel']) => (!z ? de.ziel.festlegen : z.event ? z.event.name || EVENT_NAMEN[z.event.art] : de.ziel.arten[z.art][0])
+const zielName = (z: Vorlieben['ziel']) => (!z ? de.ziel.festlegen : z.event ? z.event.name || wort(EVENT_NAMEN[z.event.art]) : de.ziel.arten[z.art][0])
 
 function Haupt() {
   const { profile } = useSession(), { m } = useMeine(), licht = useLicht(), navigate = useNavigate(), abmelden = useAbmelden()
@@ -63,6 +65,7 @@ function Haupt() {
       <button className="profz" onClick={geh('profil')}><Avatar path={profile?.avatar_path} name={profile?.display_name ?? ''} /><span><strong>{profile?.display_name}</strong><small>{de.settings.profilUnter}</small></span><Linie n="weiter" /></button>
       <h2>{de.settings.app}</h2>
       <div className="grup">
+        <SprachWahl />
         <Zeile icon="licht" titel={de.settings.aussehen} wert={de.settings.licht[licht]} onClick={geh('licht')} />
         <Zeile icon="glocke" titel={de.settings.mitteilungen} onClick={geh('mitteilungen')} />
       </div>

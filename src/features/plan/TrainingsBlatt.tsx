@@ -7,7 +7,7 @@ import { useAllMembers } from '../../lib/queries/groups'
 import { istHalten } from '../../../shared/training/ablauf.ts'
 import { aendereUebung, flach, mitZeit, neuesTraining, neueUebung, ordne, SPORTARTEN } from '../../../shared/training/bearbeiten.ts'
 import { KATALOG } from '../../../shared/training/katalog.ts'
-import { GRUPPE, dauerText } from '../../../shared/training/planer.ts'
+import { GRUPPE } from '../../../shared/training/planer.ts'
 import type { Einheit } from '../../../shared/training/plan.ts'
 import type { Uebung } from '../../../shared/training/typen.ts'
 import { addDays } from '../../../shared/domain/week.ts'
@@ -19,15 +19,16 @@ import { toast } from '../../ui/toast'
 import { ersteUebung, hatFigur, UebungsFigur, UebungsKarte } from '../../ui/UebungsFigur'
 import { speichereLauf } from '../training/stand'
 import { useBlatt, zeigBlatt } from './blattStore'
-import { kurz } from './texte'
+import { dauer, kurz } from './texte'
 import { Uebungsliste } from './Uebungsliste'
 import { de } from '../../i18n/de'
+import { sprache, wort } from '../../i18n/sprache'
 
 /** Das Blatt von unten: neues Training, Training ändern, Technik einer Übung. */
 export function TrainingsBlatt() {
   const ziel = useBlatt(), { m } = useMeine(), handlung = usePlanHandlung(m)
   const zu = useCallback(() => zeigBlatt(null), [])
-  const titel = !ziel ? '' : ziel.art === 'neu' ? de.header.planTraining : ziel.art === 'technik' ? ziel.name : de.plan.trainingAendern
+  const titel = !ziel ? '' : ziel.art === 'neu' ? de.header.planTraining : ziel.art === 'technik' ? wort(ziel.name) : de.plan.trainingAendern
   return (
     <Blatt offen={!!ziel && (ziel.art === 'technik' || !!m)} onZu={zu} titel={titel} hoch={ziel?.art === 'technik'}>
       {ziel?.art === 'technik' && <><UebungsKarte name={ziel.name} /><button className="leise breit" onClick={zu}>{de.book.close}</button></>}
@@ -56,7 +57,7 @@ function Neu({ m, handlung, d }: { m: Meine; handlung: PlanHandlung; d?: number 
     e.preventDefault()
     const n = feld.current!.value.trim().replace(/\s+/g, ' ')
     if (!n) return
-    const da = [de.plan.sports.kraft, ...SPORTARTEN, ...sport].find((x) => x.toLowerCase() === n.toLowerCase())
+    const da = [de.plan.sports.kraft, ...SPORTARTEN, ...sport].find((x) => [x, wort(x)].some((y) => y.toLowerCase() === n.toLowerCase()))
     if (!da) void handlung.vorlieben({ sport: [...sport, n] })
     nimm(da === de.plan.sports.kraft ? null : da ?? n)
   }
@@ -65,7 +66,7 @@ function Neu({ m, handlung, d }: { m: Meine; handlung: PlanHandlung; d?: number 
       <h2>{de.plan.wasAm(de.plan.weekdays[tag])}</h2>
       <div className="wahlreihe" style={{ marginTop: 18 }}>
         <button onClick={() => nimm(null)}>{de.plan.sports.kraft}</button>
-        {SPORTARTEN.map((n) => <button key={n} onClick={() => nimm(n)}>{n}</button>)}
+        {SPORTARTEN.map((n) => <button key={n} onClick={() => nimm(n)}>{wort(n)}</button>)}
         {sport.map((n) => (
           <span key={n} className="eig">
             <button onClick={() => nimm(n)}>{n}</button>
@@ -123,7 +124,7 @@ function Aendern({ m, handlung, start }: { m: Meine; handlung: PlanHandlung; sta
     sichern()
     const da = m.tage[ziel].t, alt = t.d, neu = { ...t, d: ziel }
     void handlung.tausche(alt, ziel)
-    if (da) toast(de.plan.istJetztAm(da.name, de.plan.weekdays[alt]))
+    if (da) toast(de.plan.istJetztAm(wort(da.name), de.plan.weekdays[alt]))
     speichereLauf(null)
     tagJetzt.current = ziel
     setT(neu)
@@ -134,7 +135,7 @@ function Aendern({ m, handlung, start }: { m: Meine; handlung: PlanHandlung; sta
     void handlung.tage([{ am, neu: null }])
     if (tag.date === m.heute) speichereLauf(null)
     zeigBlatt(null)
-    toast(de.plan.geloescht(t.name), de.common.undo, () => void h.current.dazu(t, ende))
+    toast(de.plan.geloescht(wort(t.name)), de.common.undo, () => void h.current.dazu(t, ende))
   }
 
   // die Liste über dem Zeit-Rad wird länger oder kürzer: das Rad bleibt dabei stehen
@@ -150,16 +151,16 @@ function Aendern({ m, handlung, start }: { m: Meine; handlung: PlanHandlung; sta
 
   if (sicht.art === 'katalog') return <div ref={kopf}><Katalog t={t} v={v} statt={sicht.statt} onZurueck={() => setSicht({ art: 'training' })} onNimm={(z) => {
     aendere(sicht.statt ? aendereUebung(t, sicht.statt, z) : ordne(t, [...flach(t), z]))
-    toast(sicht.statt ? de.plan.jetztDrin(z.name) : de.plan.istDabei(z.name)); setSicht({ art: 'training' })
+    toast(sicht.statt ? de.plan.jetztDrin(wort(z.name)) : de.plan.istDabei(wort(z.name))); setSicht({ art: 'training' })
   }} /></div>
   if (sicht.art === 'technik') return <div ref={kopf}><Zurueck onZu={() => setSicht({ art: 'training' })} /><UebungsKarte name={sicht.name} /></div>
 
   const setzbar = tag.stand === 'offen' && joker.frei(tag.date), jokerDa = tag.stand === 'joker'
   return (
     <div ref={kopf}>
-      <input className="titelfeld" aria-label={de.plan.name} maxLength={60} defaultValue={t.name} enterKeyHint="done"
+      <input className="titelfeld" aria-label={de.plan.name} maxLength={60} defaultValue={wort(t.name)} enterKeyHint="done"
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-        onBlur={(e) => { const n = e.currentTarget.value.trim(); if (!n) e.currentTarget.value = t.name; else if (n !== t.name) aendere({ ...t, name: n }) }} />
+        onBlur={(e) => { const n = e.currentTarget.value.trim(); if (!n) e.currentTarget.value = wort(t.name); else if (n !== wort(t.name)) aendere({ ...t, name: n }) }} />
       <p className="unter">{tag.date === m.heute ? de.home.today : de.plan.weekdays[t.d]}, {kurz(t)}</p>
 
       {kraft ? (
@@ -176,7 +177,7 @@ function Aendern({ m, handlung, start }: { m: Meine; handlung: PlanHandlung; sta
 
       {t.wochen ? <><h3>{de.plan.zeit}</h3><p className="klar">{de.ziel.waechst}</p></> : t.eigen && kraft ? (
         <>
-          <h3>{de.plan.zeit}</h3><p className="klar">{de.plan.zeitAusUebungen(dauerText(t.min))}</p>
+          <h3>{de.plan.zeit}</h3><p className="klar">{de.plan.zeitAusUebungen(dauer(t.min))}</p>
           <button className="textk" onClick={() => { setOffen(null); aendere(mitZeit(t, Math.max(30, Math.min(180, t.zeit ?? 45)), v)); toast(de.plan.wiederAutomatisch) }}>{de.plan.automatisch}</button>
         </>
       ) : (
@@ -252,21 +253,21 @@ function Liste({ t, offen, setOffen, onAendere, onTausch, onTechnik }: {
         return (
           <div key={z.name} className={`uz${t.bloecke.some((b) => b.length > 1 && b[0] === z) ? ' mit2' : ''}`}>
             <div className="oben2">
-              <button className="griff" aria-label={de.plan.verschieben(z.name)} onPointerDown={(e) => ziehe(e, k)}
+              <button className="griff" aria-label={de.plan.verschieben(wort(z.name))} onPointerDown={(e) => ziehe(e, k)}
                 onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); schieb(k, k + (e.key === 'ArrowUp' ? -1 : 1)) } }}><Linie n="griff" /></button>
-              <button className="nam" aria-expanded={auf} onClick={() => setOffen(auf ? null : z.name)}><strong>{z.name}</strong><span>{z.saetze} × {z.wdh}{imWechsel ? `, ${de.plan.imWechsel}` : ''}</span></button>
-              <button className="x" aria-label={de.plan.entfernen(z.name)} onClick={() => {
+              <button className="nam" aria-expanded={auf} onClick={() => setOffen(auf ? null : z.name)}><strong>{wort(z.name)}</strong><span>{z.saetze} × {wort(z.wdh)}{imWechsel ? `, ${de.plan.imWechsel}` : ''}</span></button>
+              <button className="x" aria-label={de.plan.entfernen(wort(z.name))} onClick={() => {
                 if (alle.length < 2) return toast(de.plan.eineBleibt)
                 const vorher = t
                 onAendere(ordne(t, alle.filter((y) => y !== z)))
-                toast(de.plan.istRaus(z.name), de.common.undo, () => onAendere(vorher))
+                toast(de.plan.istRaus(wort(z.name)), de.common.undo, () => onAendere(vorher))
               }}><Linie n="kreuz" /></button>
             </div>
             {auf && (
               <div className="fein">
-                {hatFigur(z.name) && <button className="bildknopf" aria-label={de.plan.soGeht(z.name)} onClick={() => onTechnik(ersteUebung(z.name))}><UebungsFigur name={z.name} /></button>}
+                {hatFigur(z.name) && <button className="bildknopf" aria-label={de.plan.soGeht(wort(z.name))} onClick={() => onTechnik(ersteUebung(z.name))}><UebungsFigur name={z.name} /></button>}
                 <div>{de.plan.saetze}<span className="zaehl"><button aria-label={de.plan.satzWeniger} onClick={() => saetze(z.saetze - 1)}>−</button><b>{z.saetze}</b><button aria-label={de.plan.satzMehr} onClick={() => saetze(z.saetze + 1)}>+</button></span></div>
-                <div className="wahlreihe">{(halt ? HALTEZEIT : WDH).map((r) => <button key={r} aria-pressed={z.wdh === r} onClick={() => onAendere(aendereUebung(t, z, { ...z, wdh: r }))}>{r}</button>)}</div>
+                <div className="wahlreihe">{(halt ? HALTEZEIT : WDH).map((r) => <button key={r} aria-pressed={z.wdh === r} onClick={() => onAendere(aendereUebung(t, z, { ...z, wdh: r }))}>{wort(r)}</button>)}</div>
                 <button className="textk" style={{ justifySelf: 'start' }} onClick={() => onTausch(z)}>{de.plan.tauschen}</button>
               </div>
             )}
@@ -283,8 +284,8 @@ const FILTER: [string, string | null][] = [[de.plan.alle, null], [de.plan.teil.p
 function Katalog({ t, v, statt, onZurueck, onNimm }: { t: Einheit; v: Meine['vorlieben']; statt?: Uebung; onZurueck: () => void; onNimm: (z: Uebung) => void }) {
   const [q, setQ] = useState(''), [filter, setFilter] = useState<string | null>(statt?.m && GRUPPE[statt.m] ? GRUPPE[statt.m] : null)
   const da = new Set(flach(t).map((z) => z.name)), suche = q.trim().replace(/\s+/g, ' ')
-  const liste = [...KATALOG].filter(([n, x]) => !da.has(n) && (!filter || GRUPPE[x] === filter) && n.toLowerCase().includes(suche.toLowerCase())).sort((a, b) => a[0].localeCompare(b[0], 'de'))
-  const bekannt = [...KATALOG.keys(), ...da].some((n) => n.toLowerCase() === suche.toLowerCase())
+  const liste = [...KATALOG].filter(([n, x]) => !da.has(n) && (!filter || GRUPPE[x] === filter) && wort(n).toLowerCase().includes(suche.toLowerCase())).sort((a, b) => wort(a[0]).localeCompare(wort(b[0]), sprache))
+  const bekannt = [...KATALOG.keys(), ...da].some((n) => wort(n).toLowerCase() === suche.toLowerCase())
   return (
     <>
       <Zurueck onZu={onZurueck} />
@@ -292,7 +293,7 @@ function Katalog({ t, v, statt, onZurueck, onNimm }: { t: Einheit; v: Meine['vor
       <input className="feld" aria-label={de.plan.suchen} placeholder={de.plan.suchen} maxLength={32} autoComplete="off" style={{ marginTop: 14 }} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="wahlreihe" id="kFilter" style={{ marginTop: 12 }}>{FILTER.map(([n, g]) => <button key={n} aria-pressed={filter === g} onClick={() => setFilter(g)}>{n}</button>)}</div>
       <div className="kat">
-        {liste.map(([n, x]) => <button key={n} onClick={() => onNimm(neueUebung(n, x, v, statt?.saetze))}>{n}<span>{de.plan.teil[GRUPPE[x] as keyof typeof de.plan.teil]}</span></button>)}
+        {liste.map(([n, x]) => <button key={n} onClick={() => onNimm(neueUebung(n, x, v, statt?.saetze))}>{wort(n)}<span>{de.plan.teil[GRUPPE[x] as keyof typeof de.plan.teil]}</span></button>)}
         {suche && !bekannt && <button onClick={() => onNimm(neueUebung(suche, 'eigen', v, statt?.saetze))}>{de.plan.alsEigene(suche)}<span>{de.plan.neu}</span></button>}
         {!liste.length && (!suche || bekannt) && <p className="warm">{de.plan.schonDrin}</p>}
       </div>

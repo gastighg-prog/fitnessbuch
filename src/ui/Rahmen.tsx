@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { sendPending } from '../lib/sync'
 import { sendeProtokolle } from '../lib/queries/protokoll'
 import { useMeine } from '../lib/meine'
+import { speichereVorlieben, useVorlieben } from '../lib/queries/vorlieben'
 import { istDunkel, wechsleLicht } from '../lib/thema'
 import { useSession } from '../features/auth/useSession'
 import { HomePage } from '../features/home/HomePage'
@@ -25,6 +26,7 @@ import { useTastatur } from './tastatur'
 import { toast, ToastEbene } from './toast'
 import { BEREICHE, starteWischen, type Bereich } from './wischen'
 import { de } from '../i18n/de'
+import { sprache } from '../i18n/sprache'
 
 const INHALT: Record<Bereich, () => React.ReactNode> = { home: () => <HomePage />, plan: () => <PlanPage />, club: () => <GroupsPage />, konto: () => <AccountPage /> }
 const VON: [string, Bereich][] = [['/plan', 'plan'], ['/gruppen', 'club'], ['/buch', 'club'], ['/account', 'konto'], ['/admin', 'konto']]
@@ -39,6 +41,10 @@ export function Rahmen() {
 
   // nach dem Login Liegengebliebenes senden
   useEffect(() => { void sendPending(); void sendeProtokolle(uid) }, [uid])
+
+  // Mitteilungen schreibt der Server, also muss er die Sprache kennen. Erst vergleichen, wenn der Stand frisch ist: gespeichert wird immer alles
+  const v = useVorlieben(uid), andere = v.isFetchedAfterMount && !!v.data && (v.data.sprache ?? 'de') !== sprache
+  useEffect(() => { if (andere) void speichereVorlieben(qc, uid!, { sprache }).catch(() => {}) }, [andere, qc, uid])
 
   const geh = useRef(navigate)
   geh.current = navigate
