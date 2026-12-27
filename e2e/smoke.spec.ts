@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { aufrufe, db, konto, lege, leeren, tag, wisch, wochentag } from './hilfe.mjs'
+import { aufrufe, db, konto, lege, leeren, mailcode, tag, wisch, wochentag } from './hilfe.mjs'
 
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 const heute = tag(0), heuteName = TAGE[wochentag(heute) - 1]
@@ -9,7 +9,7 @@ const schritt = (p: Page) => p.locator('.schritt:not([inert])')
 const weiter = (p: Page) => p.getByRole('button', { name: 'Weiter', exact: true }).click()
 const bereich = (p: Page, name: string) => p.locator('.nav').getByRole('link', { name, exact: true }).click()
 
-async function neuDabei(p: Page, name: string, mail: string, pfad = '/') {
+async function neuesKonto(p: Page, name: string, mail: string, pfad = '/') {
   fehlerFrei(p)
   await p.goto(pfad)
   await p.getByRole('button', { name: 'Los geht’s' }).click()
@@ -24,7 +24,10 @@ async function neuDabei(p: Page, name: string, mail: string, pfad = '/') {
   await schritt(p).getByLabel('E-Mail').fill(mail); await weiter(p)
   await schritt(p).getByLabel('Mindestens 8 Zeichen').fill('training123')
   await p.getByRole('button', { name: 'Konto erstellen' }).click()
-  await p.getByRole('button', { name: 'Proof öffnen' }).click()
+}
+async function neuDabei(...a: Parameters<typeof neuesKonto>) {
+  await neuesKonto(...a)
+  await a[0].getByRole('button', { name: 'Proof öffnen' }).click()
 }
 
 test.beforeEach(() => leeren())
@@ -72,6 +75,27 @@ test('zwei Freunde: anmelden, Club, Training, Foto, Stempel', async ({ browser }
 
   await a.reload()
   await expect(a.getByText('Ben findet, dein Foto verdient Respekt.')).toBeAttached()
+})
+
+test('Code per Mail: App zwischendurch neu geladen, falscher und richtiger Code, danach normal anmelden', async ({ page: p }) => {
+  await mailcode()
+  await neuesKonto(p, 'Mia', 'mia@test.de')
+  await expect(schritt(p).getByText('mia@test.de')).toBeVisible()
+  await p.reload()
+  await schritt(p).getByLabel('Code aus der Mail').pressSequentially('999999')
+  await expect(p.getByRole('alert')).toHaveText('Der Code stimmt nicht oder ist abgelaufen.')
+  await schritt(p).getByLabel('Code aus der Mail').pressSequentially('123456')
+  await p.getByRole('button', { name: 'Proof öffnen' }).click()
+  await expect(p.getByText('wird dein erstes Foto.')).toBeVisible()
+
+  await p.evaluate(() => localStorage.clear())
+  await p.goto('/')
+  await p.getByRole('button', { name: 'Anmelden' }).click()
+  await p.getByRole('button', { name: 'Weiter mit E-Mail' }).click()
+  await schritt(p).getByLabel('E-Mail').fill('mia@test.de'); await weiter(p)
+  await schritt(p).getByLabel('Passwort', { exact: true }).fill('training123')
+  await p.getByRole('button', { name: 'Anmelden', exact: true }).click()
+  await expect(p.getByText('wird dein erstes Foto.')).toBeVisible()
 })
 
 test('Konto von früher ohne Plan: Fragen kommen einmal, Später überspringt sie', async ({ page }) => {

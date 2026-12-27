@@ -48,7 +48,12 @@ npm run check:functions  # Edge Functions gegen lokales Supabase (SERVICE_ROLE_K
    npx supabase functions deploy mitteilungen --no-verify-jwt
    npx supabase functions deploy passwort-link --no-verify-jwt
    ```
-2. **Login einstellen**: Im Supabase-Dashboard unter *Authentication → Sign In / Providers → Email* den Schalter **„Confirm email“ ausschalten** und die minimale Passwortlänge auf 8 setzen. Es werden dann keine Mails verschickt. Unter *Authentication → URL Configuration* die Vercel-Adresse als Site URL eintragen.
+2. **Login einstellen**: Im Supabase-Dashboard unter *Authentication → Sign In / Providers → Email* die minimale Passwortlänge auf 8 setzen. Unter *Authentication → URL Configuration* die Vercel-Adresse als Site URL eintragen.
+   **Code per Mail** bei der Anmeldung mit E-Mail (ohne diesen Teil bleibt „Confirm email“ aus, dann fragt die App auch keinen Code ab). Der eingebaute Versand von Supabase schickt nur an Teammitglieder, deshalb in dieser Reihenfolge:
+   1. *Authentication → Emails → SMTP Settings*: eigenen Mailversand eintragen, zum Beispiel ein Gmail-Konto nur für die App mit Host `smtp.gmail.com`, Port `465` und einem App-Passwort.
+   2. *Authentication → Emails → Templates → Confirm sign up*: Betreff `{{ .Token }} ist dein Proof-Code`, Inhalt aus `supabase/templates/code.html`. Kein Link in die Mail: manche Postfächer rufen ihn zur Prüfung auf und verbrauchen damit den Code.
+   3. *Authentication → Sign In / Providers → Email*: *Email OTP Length* auf 6 (die App zeigt sechs Kästchen), dann **„Confirm email“ einschalten**, erst jetzt.
+
    Passwort vergessen? In der App unter *Account → Einstellungen → Admin-Bereich → Personen und Gruppen* auf **„Neues Passwort“** tippen und den Link verschicken (gilt eine Stunde, nur einmal). Das hilft auch Leuten, die bisher nur Google benutzen. Wer in keinem Club ist, bekommt es über den SQL-Editor:
    ```sql
    update auth.users set encrypted_password = crypt('NeuesPasswort123', gen_salt('bf')) where email = '<mail>';

@@ -41,6 +41,17 @@ export function ladeAntworten(): Antworten {
 export const merkeAntworten = (a: Antworten) => localStorage.setItem(KEY, JSON.stringify(a))
 export const vergissAntworten = () => localStorage.removeItem(KEY)
 
+const CODE = 'proof.code', STUNDE = 3_600_000
+/** Auf welchen Code noch gewartet wird: das iPhone beendet die App gern, während man in den Mails nachsieht. */
+export function wartetAufCode(): { mail: string; am: number } | null {
+  try {
+    const x = JSON.parse(localStorage.getItem(CODE) ?? 'null') as { mail: string; am: number } | null
+    return x && Date.now() - x.am < STUNDE ? x : null
+  } catch { return null }
+}
+export const merkeCode = (mail: string) => { const x = { mail, am: Date.now() }; localStorage.setItem(CODE, JSON.stringify(x)); return x }
+export const vergissCode = () => localStorage.removeItem(CODE)
+
 /** Fragt der Ablauf, wie lange jemand am Stück laufen kann? */
 export const mitAusdauer = (a: Pick<Antworten, 'event' | 'fokus'>) => !!a.event && !!REZEPT[a.event].lang.lauf && !(a.event === 'eigen' && a.fokus === 'kraft')
 
