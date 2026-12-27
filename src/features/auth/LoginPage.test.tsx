@@ -170,6 +170,15 @@ test('no network and weak password are explained in German', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(de.login.fehler.weak_password)
 })
 
+test('mail server refuses: says so instead of blaming the network', async () => {
+  signUp.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError', status: 500, message: 'Error sending confirmation email' }, data: {} }).mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError', status: 503, message: 'HTTP 503' }, data: {} })
+  merkeAntworten(FERTIG); renderPage(); await mitMail('g@test.de', 'langgenug')
+  await userEvent.click(knopf(de.login.register))
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.mailFehlt)
+  await userEvent.click(knopf(de.login.register))
+  expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 503')
+})
+
 test('email already taken: going back and using another one registers again', async () => {
   signUp.mockResolvedValueOnce({ error: { code: 'user_already_exists', message: 'x' }, data: {} }).mockResolvedValueOnce({ error: null, data: { session: {} } })
   merkeAntworten(FERTIG); renderPage(); await mitMail('g@test.de', 'langgenug')

@@ -1,4 +1,42 @@
-<h2>Dein Code für Proof</h2>
-<p>Gib diesen Code in der App ein:</p>
-<p style="font-size:32px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
-<p>Er gilt eine Stunde. Du hast dich nicht bei Proof angemeldet? Dann kannst du diese Mail einfach löschen.</p>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Dein Code für Proof</title>
+<style>
+  :root { color-scheme: light dark; }
+  @media (max-width: 480px) { .karte { padding: 32px 24px !important; } .code { font-size: 36px !important; letter-spacing: 7px !important; } }
+  @media (prefers-color-scheme: dark) {
+    .grund { background: #101114 !important; } .karte { background: #1b1d22 !important; }
+    .stark { color: #f5f6f7 !important; } .leise { color: #a8adb5 !important; }
+    .feld { background: #2b211c !important; } .linie { border-color: #363941 !important; }
+  }
+</style>
+</head>
+<body class="grund" style="margin:0;padding:0;background:#f1f2f4;">
+<div style="display:none;max-height:0;overflow:hidden;">Gib ihn in der App ein, dann ist dein Konto startklar. Er gilt eine Stunde.</div>
+<table role="presentation" class="grund" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f2f4;">
+<tr><td align="center" style="padding:32px 14px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
+  <tr><td class="karte" style="background:#fefefe;border-radius:24px;padding:40px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <img src="https://fitnesapp-ivory.vercel.app/icons/proof-192.png" width="60" height="60" alt="Proof" style="display:block;border:0;border-radius:15px;">
+    <h1 class="stark" style="margin:26px 0 0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.6px;color:#121314;">Fast geschafft.<br><span style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;">Hier ist dein Code.</span></h1>
+    <p class="leise" style="margin:12px 0 0;font-size:16px;line-height:24px;color:#565b61;">Gib ihn in der App ein, dann ist dein Konto startklar.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;">
+    <tr><td class="feld" align="center" style="background:#fff0e8;border-radius:18px;padding:24px 0 24px 9px;">
+      <span class="code stark" style="font-size:42px;line-height:48px;font-weight:700;letter-spacing:9px;color:#121314;">{{ .Token }}</span>
+    </td></tr>
+    </table>
+    <p class="leise" style="margin:12px 0 0;font-size:14px;line-height:20px;color:#565b61;text-align:center;">Gilt eine Stunde und nur einmal.</p>
+    <p class="leise linie" style="margin:30px 0 0;padding:22px 0 0;border-top:1px solid #e1e3e6;font-size:14px;line-height:21px;color:#565b61;"><b class="stark" style="color:#121314;">Behalte den Code für dich.</b> Gib ihn nur in der App ein, wir fragen dich nie per Nachricht danach.</p>
+    <p class="leise" style="margin:12px 0 0;font-size:14px;line-height:21px;color:#565b61;">Du hast dich gar nicht bei Proof angemeldet? Dann lösch diese Mail einfach. Ohne den Code passiert nichts.</p>
+  </td></tr>
+  <tr><td class="leise" align="center" style="padding:22px 20px 0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#565b61;">Fragen? Antworte einfach auf diese Mail.<br>Proof. Kein Foto, kein Training.</td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>
