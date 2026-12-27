@@ -11,11 +11,11 @@ const STANDARD = {
   groups: () => ({ id: id(), crest_color: 'kupfer', crest_icon: 'blitz', created_at: new Date().toISOString() }), group_events: () => ({ id: id(), created_at: new Date().toISOString() }), stamps: () => ({ created_at: new Date().toISOString() }),
   push_subscriptions: () => ({ id: id(), notify_posts: true }), coach_sentences: () => ({ id: Date.now(), on_date: heute() }), training_logs: () => ({ created_at: new Date().toISOString() }), error_log: () => ({ id: Date.now(), created_at: new Date().toISOString() }),
 }
-let db, dateien, konten, aufrufe
+let db, dateien, konten, aufrufe, mailcode
 const leeren = () => {
   db = Object.fromEntries(['profiles', 'groups', 'group_members', 'group_invites', 'group_events', 'event_rsvps', 'plan_sessions', 'plan_templates', 'posts', 'jokers', 'stamps', 'training_prefs', 'training_logs', 'coach_sentences', 'push_subscriptions', 'error_log', 'app_settings'].map((t) => [t, []]))
   db.app_settings.push({ key: 'dual_photo_default', value: true }, { key: 'joker_limit_per_month', value: 2 })
-  dateien = new Map(); konten = new Map(); aufrufe = []
+  dateien = new Map(); konten = new Map(); aufrufe = []; mailcode = false
 }
 leeren()
 
@@ -117,19 +117,26 @@ createServer(async (req, res) => {
     if (pfad === '/_test/konto') { const k = json(), n = { seit: new Date().toISOString(), ...k, id: k.id ?? id() }; konten.set(k.email, n); db.profiles.push({ id: n.id, display_name: k.name ?? null, avatar_path: null, is_admin: !!k.admin }); return antwort(200, sitzung(n)) }
     if (pfad === '/_test/datei') { dateien.set(q.get('pfad'), roh); return antwort(200, {}) }
     if (pfad === '/_test/aufrufe') return antwort(200, aufrufe)
+    if (pfad === '/_test/mailcode') { mailcode = json().an; return antwort(200, {}) }
 
     if (pfad === '/auth/v1/signup') {
       const { email, password } = json()
-      if (konten.has(email)) return antwort(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' })
-      const k = { id: id(), email, password, seit: new Date().toISOString() }
+      const da = konten.get(email)
+      // wie Supabase mit „Confirm email“: bekannte Adressen verrät nur die leere Liste, unbestätigte behalten ihr erstes Passwort
+      if (da && mailcode) return antwort(200, { ...nutzer(da), identities: da.code ? [{}] : [] })
+      if (da) return antwort(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' })
+      const k = { id: id(), email, password, seit: new Date().toISOString(), ...(mailcode ? { code: '123456' } : {}) }
       konten.set(email, k); db.profiles.push({ id: k.id, display_name: null, avatar_path: null, is_admin: false })
-      return antwort(200, sitzung(k))
+      return antwort(200, mailcode ? { ...nutzer(k), identities: [{}] } : sitzung(k))
     }
     if (pfad === '/auth/v1/token') {
       const { email, password, refresh_token } = json(), k = refresh_token ? [...konten.values()].find((x) => `r-${x.id}` === refresh_token) : konten.get(email)
       if (!k || (!refresh_token && k.password !== password)) return antwort(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' })
+      if (k.code) return antwort(400, { code: 400, error_code: 'email_not_confirmed', msg: 'Email not confirmed' })
       return antwort(200, sitzung(k))
     }
+    if (pfad === '/auth/v1/resend') return antwort(200, {})
+    if (pfad === '/auth/v1/verify' && json().token) { const k = konten.get(json().email); if (!k?.code || k.code !== json().token) return antwort(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }); delete k.code; return antwort(200, sitzung(k)) }
     if (pfad === '/auth/v1/verify') { const k = [...konten.values()].find((x) => x.link && x.link === json().token_hash); if (!k) return antwort(403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' }); delete k.link; return antwort(200, sitzung(k)) }
     if (pfad === '/auth/v1/user' && req.method === 'PUT') { const k = [...konten.values()].find((x) => x.id === u); if (!k) return antwort(401, {}); k.password = json().password; return antwort(200, nutzer(k)) }
     if (pfad === '/auth/v1/user') { const k = [...konten.values()].find((x) => x.id === u); return k ? antwort(200, nutzer(k)) : antwort(401, {}) }

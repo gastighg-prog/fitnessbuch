@@ -8,12 +8,12 @@ import { figurHtml } from '../../ui/Figur'
 import { Knopf, wackle } from '../../ui/Knopf'
 import { Rad, ZEIT_RAD, type RadArt } from '../../ui/Rad'
 import { toast } from '../../ui/toast'
-import { alsVorlieben, alterPruefen, eventAus, jahreAlt, merkeAntworten, mitAusdauer, planAus, type Antworten } from './antworten'
+import { alsVorlieben, alterPruefen, eventAus, jahreAlt, merkeAntworten, merkeCode, mitAusdauer, planAus, vergissCode, wartetAufCode, type Antworten } from './antworten'
 import { EventGenauer, EventKann, EventWahl, EventWann, ZielWahl } from './ZielFragen'
 import { AppleIcon, EyeIcon, GoogleIcon } from './icons'
 import { de } from '../../i18n/de'
 
-type Seite = 'holen' | 'start' | 'name' | 'bday' | 'ziel' | 'event' | 'genauer' | 'wann' | 'kann' | 'ort' | 'fav' | 'extra' | 'days' | 'konto' | 'mail' | 'pass' | 'fertig'
+type Seite = 'holen' | 'start' | 'name' | 'bday' | 'ziel' | 'event' | 'genauer' | 'wann' | 'kann' | 'ort' | 'fav' | 'extra' | 'days' | 'konto' | 'mail' | 'pass' | 'code' | 'fertig'
 export type Weg = 'apple' | 'google'
 export interface Konto {
   apple: boolean
@@ -24,8 +24,10 @@ export interface Konto {
   /** Einladungslink, der dabei nicht verloren gehen darf */
   einladung?: string
   mitAnbieter: (weg: Weg) => Promise<string | null>
-  /** Fehlertext oder null; bei "gibt es schon" wechselt der Ablauf zur Anmeldung */
-  mitMail: (art: 'anmelden' | 'neu', email: string, passwort: string) => Promise<{ text: string; gibtEs?: boolean } | null>
+  /** Fehlertext oder null; bei "gibt es schon" wechselt der Ablauf zur Anmeldung, bei "code" fragt er nach dem Code aus der Mail */
+  mitMail: (art: 'anmelden' | 'neu', email: string, passwort: string) => Promise<{ text: string; gibtEs?: boolean; code?: boolean } | null>
+  mitCode: (email: string, code: string, passwort: string) => Promise<string | null>
+  neuerCode: (email: string) => Promise<string | null>
 }
 interface Props {
   start: Antworten
@@ -47,6 +49,8 @@ const SEIT: Record<'monate' | 'jahre', RadArt> = {
   jahre: { min: 1, max: 20, px: 20, marken: { 1: '1', 5: '5', 10: '10', 15: '15', 20: '20+' }, name: t.jahre, zahl: (v) => (v > 19 ? '20+' : v), wort: (v) => (v > 1 ? t.jahre : t.jahr), text: (v) => (v > 19 ? `20+ ${t.jahre}` : `${v} ${v > 1 ? t.jahre : t.jahr}`) },
 }
 const ZULETZT = 'proof.zuletzt'
+/** So lange lässt Supabase zwischen zwei Mails an dieselbe Adresse warten */
+const PAUSE = 60
 
 // Scheibe mit Blende und Blitz: beim Fertigwerden macht sie ein Foto
 const LAMELLEN = Array.from({ length: 7 }, (_, i) => `<g transform="rotate(${(i * 360) / 7})"><g clip-path="url(#keil)"><rect class="lam" x="0" y="-70" width="140" height="140"/></g><path d="M0 0Q20 -2 41 -20" fill="none"/></g>`).join('')
@@ -66,7 +70,7 @@ function typVon(a: Antworten): string {
 
 /** Eine Frage pro Bildschirm, begleitet von der Hantelscheibe; am Ende steht der Wochenplan. */
 export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alterPlan }: Props) {
-  const [a, setA] = useState(start), [bday, setBday] = useState(['', '', '']), [email, setEmail] = useState(''), [passwort, setPasswort] = useState(''), [zeigen, setZeigen] = useState(false)
+  const [a, setA] = useState(start), [bday, setBday] = useState(['', '', '']), [gesendet, setGesendet] = useState(() => (konto && !konto.fehler ? wartetAufCode() : null)), [email, setEmail] = useState(gesendet?.mail ?? ''), [code, setCode] = useState(''), [passwort, setPasswort] = useState(''), [zeigen, setZeigen] = useState(false)
   // Alle Fragen schon beantwortet, aber noch kein Konto: gleich dort weitermachen, statt von vorn zu fragen
   const bekannt = !!konto && start.alt && !!start.name && !!start.ziel && !!start.mode && start.days.length > 0
   const [login, setLogin] = useState(!!konto?.fehler && !bekannt), [fehler, setFehler] = useState(konto?.fehler ?? ''), [busy, setBusy] = useState(false), [bei, setBei] = useState<Weg | null>(null), [kopiert, setKopiert] = useState(false)
@@ -75,8 +79,8 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     ...(fragen.includes('name') ? ['name' as const] : []), ...(fragen.includes('bday') ? ['bday' as const] : []),
     ...(fragen.includes('plan') ? ['ziel' as const, ...(wettkampf ? ['event' as const, ...(genauer ? ['genauer' as const] : []), 'wann' as const, ...(ausdauer ? ['kann' as const] : [])] : []), 'ort' as const, ...(wettkampf ? [] : [...(ohne ? [] : ['fav' as const]), 'extra' as const]), 'days' as const] : []), ...(konto ? ['konto' as const] : []),
   ], [fragen, ohne, konto, wettkampf, ausdauer, genauer])
-  const [s, setS] = useState<Seite>(!konto ? schritte[0] ?? 'fertig' : bekannt || konto.fehler ? 'konto' : konto.holen ? 'holen' : 'start')
-  const verlauf = useRef<Seite[]>(bekannt ? ['start', ...schritte.slice(0, -1)] : konto?.fehler ? ['start'] : []), nurLogin = useRef(login)
+  const [s, setS] = useState<Seite>(!konto ? schritte[0] ?? 'fertig' : gesendet ? 'code' : bekannt || konto.fehler ? 'konto' : konto.holen ? 'holen' : 'start')
+  const verlauf = useRef<Seite[]>([...(bekannt ? ['start' as const, ...schritte.slice(0, -1)] : konto?.fehler || gesendet ? ['start' as const] : []), ...(gesendet ? ['konto' as const, 'mail' as const] : [])]), nurLogin = useRef(login)
   const box = useRef<HTMLDivElement>(null), scheibe = useRef<HTMLDivElement>(null), nummer = useRef<HTMLDivElement>(null), dreh = useRef({ ang: -8, vel: 300 }), davor = useRef<Seite | null>(null)
   const alter = alterPruefen(bday), jung = s === 'bday' && alter === 'jung'
   const v = useMemo(() => alsVorlieben(a), [a]), plan = useMemo(() => (s === 'fertig' ? planAus(v, alterPlan) : []), [s, v, alterPlan])
@@ -87,7 +91,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
 
   const bereit: Record<Seite, boolean> = {
     holen: true, start: true, name: !!a.name.trim(), bday: alter === 'ok' || (a.alt && bday.every((x) => !x)), ziel: !!a.ziel, event: !!a.event, genauer: a.event === 'eigen' ? !!a.fokus : !!a.sportart.trim(), wann: !!a.am && a.am > today(), kann: true, ort: !!a.mode, fav: a.fav.length > 0, extra: !ohne || a.extra.length > 0, days: a.days.length > 0, konto: true,
-    mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : passwort.length > 7, fertig: true,
+    mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : passwort.length > 7, code: code.length > 5, fertig: true,
   }
 
   const geh = useCallback((nach: Seite, richtung = 1) => {
@@ -126,7 +130,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     }
     setze(scheibe.current, 260, seite === 'start' ? 1 : seite === 'fertig' ? 0.72 : 0.62, !bib, 0)
     setze(nummer.current, nummer.current?.offsetHeight ?? 1, 1, bib, { fav: -2.5, extra: -1, days: 1.5, event: -2, genauer: 1.6, wann: 1.2, kann: -1.2 }[seite as string] ?? 0)
-    const i = Math.max(0, ['start', 'name', 'bday', 'ort', 'fav', 'extra', 'days', 'konto', 'fertig'].indexOf(({ mail: 'konto', pass: 'konto', ziel: 'ort', event: 'fav', genauer: 'fav', wann: 'extra', kann: 'days' } as Record<string, string>)[seite] ?? seite)), w = [[0, 0], [40, -30], [110, 40], [60, 110], [-20, 130], [70, -90], [130, 50], [90, -40], [20, -140]][i]
+    const i = Math.max(0, ['start', 'name', 'bday', 'ort', 'fav', 'extra', 'days', 'konto', 'fertig'].indexOf(({ mail: 'konto', pass: 'konto', code: 'konto', ziel: 'ort', event: 'fav', genauer: 'fav', wann: 'extra', kann: 'days' } as Record<string, string>)[seite] ?? seite)), w = [[0, 0], [40, -30], [110, 40], [60, 110], [-20, 130], [70, -90], [130, 50], [90, -40], [20, -140]][i]
     b.querySelectorAll<HTMLElement>('.sky i').forEach((e, j) => { e.style.transform = `translate(${j ? -w[0] : w[0]}px,${w[1 - j]}px)` })
   }, [s])
   useLayoutEffect(stelle)
@@ -180,11 +184,22 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     if (s === 'holen') { await navigator.clipboard.writeText(konto!.einladung!).then(() => setKopiert(true), () => toast(de.common.error)); return }
     if (s === 'bday') aendere({ alt: true })
     if (s === 'fertig') { setBusy(true); try { await onFertig(a, plan) } finally { setBusy(false) } return }
+    if (s === 'code') {
+      setBusy(true)
+      const f = await konto!.mitCode(email.trim(), code, passwort)
+      setBusy(false)
+      if (!f) { vergissCode(); localStorage.setItem(ZULETZT, 'mail'); return }
+      setFehler(f); wackle(abschnitt('code'))
+      return
+    }
+    // zurückgegangen und wieder hier: der Code an diese Adresse gilt noch
+    if (s === 'pass' && !login && gesendet?.mail === email.trim()) { verlauf.current.push(s); return geh('code') }
     if (s === 'pass') {
       setBusy(true)
       const f = await konto!.mitMail(login ? 'anmelden' : 'neu', email.trim(), passwort)
       setBusy(false)
       if (!f) { localStorage.setItem(ZULETZT, 'mail'); return }
+      if (f.code) { setGesendet(merkeCode(email.trim())); setCode(''); verlauf.current.push(s); geh('code'); setFehler(f.text); return }
       if (f.gibtEs) setLogin(true)
       setFehler(f.text); wackle(abschnitt('pass'))
       return
@@ -194,6 +209,13 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     geh(s === 'start' ? schritte[0] : schritte[schritte.indexOf(s) + 1] ?? 'fertig')
   }
   weiterRef.current = () => void weiter()
+  async function nochmal() {
+    setBusy(true); setFehler('')
+    const f = await konto!.neuerCode(email.trim())
+    setBusy(false)
+    if (f) { setFehler(f); wackle(abschnitt('code')); return }
+    setGesendet(merkeCode(email.trim())); setCode(''); toast(t.codeNeu)
+  }
   function zurueck() {
     const p = verlauf.current.pop()
     if (!p) return raus?.tun()
@@ -213,7 +235,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
 
   // steht auf dem grauen Knopf, solange etwas fehlt
   const fehlt = bereit[s] ? '' : s === 'ziel' || s === 'wann' || s === 'event' ? de.ziel.fehlt[s] : s === 'genauer' ? de.ziel.fehlt[a.event === 'eigen' ? 'fokus' : 'sportart'] : s === 'name' ? de.profile.fehlt : jung ? t.fehlt.jung : s === 'pass' && !login ? de.passwort.nochZeichen(8 - passwort.length) : t.fehlt[s as keyof typeof t.fehlt]
-  const nr = s === 'mail' || s === 'pass' ? schritte.length : schritte.indexOf(s) + 1, mitBalken = nr > 0 && !login && s !== 'fertig', zuletzt = localStorage.getItem(ZULETZT)
+  const nr = s === 'mail' || s === 'pass' || s === 'code' ? schritte.length : schritte.indexOf(s) + 1, mitBalken = nr > 0 && !login && s !== 'fertig', zuletzt = localStorage.getItem(ZULETZT)
   const e = wettkampf ? eventAus(a) : undefined, urteil = e && pruefe(e, a.days.length)
   const alle = wettkampf ? [a.event && (a.sportart || de.ziel.events[a.event]), a.am && new Date(`${a.am}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }), e && `${tageBis(e, today())} ${de.ziel.tage(tageBis(e, today()))}`].filter((x): x is string => !!x) : [...a.fav, ...a.extra], wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' && !wettkampf ? 0 : 3)
   const Schritt = (x: Seite, titel: ReactNode, inhalt: ReactNode) => <section className="schritt" key={x} data-s={x} id={x === 'start' || x === 'ort' ? x : undefined} inert={x !== s}><h2 tabIndex={-1}>{titel}</h2>{inhalt}</section>
@@ -300,6 +322,10 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
           <button type="button" aria-label={zeigen ? de.login.hidePassword : de.login.showPassword} onClick={() => setZeigen(!zeigen)}><EyeIcon off={zeigen} /></button></div>
         {fehler && s === 'pass' && <p className="sub bad" role="alert">{fehler}</p>}
         {login && <p className="sub">{de.login.forgot}</p>}</>)}
+      {hatStart && Schritt('code', <>{t.schauIn} <em>{t.deineMails}</em></>, <>
+        <p className="sub">{t.codeAn} <b>{email.trim()}</b>. {t.codeSpam}</p>
+        <div><div className="codezeile"><label htmlFor="aCode">{t.code}</label>{s === 'code' && gesendet && <Nochmal key={gesendet.am} ab={gesendet.am + PAUSE * 1000} aus={busy} tun={() => void nochmal()} />}</div><input id="aCode" className="code" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 10)); setFehler('') }} /></div>
+        {fehler && s === 'code' && <p className="sub bad" role="alert">{fehler}</p>}</>)}
       {Schritt('fertig', <>{t.duBist(a.name.trim())} <em>{s === 'fertig' ? typVon(a) : ''}</em></>, <>
         <p className="sub">{e ? `${e.name || EVENT_NAMEN[e.art]}: ${de.ziel.nochTage(tageBis(e, today()))}` : t.fertigText}</p>
         <ul className="plan">
@@ -309,13 +335,24 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
 
       <div className={`foot${s === 'konto' || (s === 'holen' && !konto?.einladung) ? ' gone' : ''}`}>
         <button className={`main knopf${busy ? ' dreht' : ''}`} aria-disabled={!bereit[s]} aria-busy={busy} onClick={() => void weiter()}>
-          <span className="kn-text">{fehlt ? fehlt : s === 'holen' ? (kopiert ? <><svg className="haken" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" /></svg>{de.holen.kopiert}</> : de.holen.kopieren) : s === 'start' ? t.los : s === 'fertig' ? fertigText : s === 'pass' ? (login ? de.login.signIn : de.login.register) : s === 'extra' && !a.extra.length && !ohne ? t.ohneExtras : de.common.next}</span>
+          <span className="kn-text">{fehlt ? fehlt : s === 'holen' ? (kopiert ? <><svg className="haken" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" /></svg>{de.holen.kopiert}</> : de.holen.kopieren) : s === 'start' ? t.los : s === 'fertig' ? fertigText : s === 'pass' ? (login ? de.login.signIn : de.login.register) : s === 'code' ? t.bestaetigen : s === 'extra' && !a.extra.length && !ohne ? t.ohneExtras : de.common.next}</span>
           {busy && <span className="kn-stand" role="status"><i className="kn-rad" aria-hidden="true" /><span className="visually-hidden">{de.common.loading}</span></span>}
         </button>
         {s === 'start' && <p className="hint">{t.oderDrehen}</p>}
       </div>
     </div>
   )
+}
+
+/** Neuer Code erst nach der Pause, bis dahin zählt der Knopf herunter. */
+function Nochmal({ ab, aus, tun }: { ab: number; aus: boolean; tun: () => void }) {
+  const [jetzt, setJetzt] = useState(Date.now), rest = Math.ceil((ab - jetzt) / 1000)
+  useEffect(() => {
+    if (rest <= 0) return
+    const uhr = setInterval(() => setJetzt(Date.now()), 1000)
+    return () => clearInterval(uhr)
+  }, [rest <= 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <button type="button" className="nochmal" disabled={aus || rest > 0} onClick={tun}>{rest > 0 ? t.codeIn(rest) : t.codeNochmal}</button>
 }
 
 function Tagesplan({ t: x, onOffen }: { t: Einheit; onOffen: () => void }) {

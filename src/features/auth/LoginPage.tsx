@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { useAppleAn } from '../../lib/anbieter'
 import { isStandalone } from '../../lib/platform'
 import { gemerkterNutzer } from '../../lib/sitzung'
-import { ToastEbene } from '../../ui/toast'
+import { ToastEbene, toast } from '../../ui/toast'
 import { useTastatur } from '../../ui/tastatur'
 import { Ablauf, type Konto } from './Ablauf'
 import { ladeAntworten } from './antworten'
@@ -21,6 +21,11 @@ const wiederDa = () => new Promise<void>((fertig) => {
   for (const e of ['focus', 'pageshow', 'pointerdown']) window.addEventListener(e, da, { signal: ab.signal })
   document.addEventListener('visibilitychange', da, { signal: ab.signal })
 })
+
+const neuerCode = async (email: string) => {
+  const { error } = await supabase.auth.resend({ type: 'signup', email })
+  return error ? errorText(error) : null
+}
 
 /** Neue Leute beantworten erst ein paar Fragen und legen dann das Konto an; alle anderen tippen oben auf Anmelden. */
 export function LoginPage() {
@@ -53,12 +58,27 @@ export function LoginPage() {
     async mitMail(art, email, password) {
       if (art === 'anmelden') {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
+        if (error?.code === 'email_not_confirmed') return { text: (await neuerCode(email)) ?? '', code: true }
         return error ? { text: errorText(error) } : null
       }
       const { data, error } = await supabase.auth.signUp({ email, password })
       if (error) return { text: errorText(error), gibtEs: error.code === 'user_already_exists' }
-      return data.session ? null : { text: de.login.confirmNeeded }
+      if (data.session) return null
+      // Gibt es die Adresse schon, sagt Supabase das nur über die leere Liste und schickt keine Mail
+      return data.user?.identities?.length === 0 ? { text: de.login.fehler.user_already_exists, gibtEs: true } : { text: '', code: true }
     },
+    async mitCode(email, token, password) {
+      const { error } = await supabase.auth.verifyOtp({ type: 'email', email, token })
+      if (error) return errorText(error)
+      // Bei einer zweiten Registrierung behält Supabase das erste Passwort, vielleicht von jemand anderem. Gelten soll das von eben.
+      // shortcut: nach einem Neustart der App ist es nicht mehr da, dann bleibt das erste; bei Missbrauch hier neu danach fragen
+      if (password) {
+        const { error: e } = await supabase.auth.updateUser({ password })
+        if (e && e.code !== 'same_password') toast(errorText(e))
+      }
+      return null
+    },
+    neuerCode,
   }), [from, apple, abbruch])
 
   if (user) return <Navigate to={from} replace />

@@ -11,6 +11,8 @@ export const lege = (tabellen) => post('/_test/db', tabellen)
 export const db = () => fetch(DB + '/_test/db').then((r) => r.json())
 export const aufrufe = () => fetch(DB + '/_test/aufrufe').then((r) => r.json())
 export const konto = (k) => post('/_test/konto', k)
+/** wie „Confirm email“ bei Supabase: neue Konten brauchen den Code 123456 */
+export const mailcode = () => post('/_test/mailcode', { an: true })
 export const datei = (pfad, inhalt) => post(`/_test/datei?pfad=${encodeURIComponent(pfad)}`, inhalt)
 
 export async function starte(optionen = {}) {

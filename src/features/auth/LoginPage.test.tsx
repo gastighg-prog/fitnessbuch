@@ -3,16 +3,16 @@ import userEvent from '@testing-library/user-event'
 import { zeige } from '../../test/hilfe'
 import { de } from '../../i18n/de'
 
-const { signInWithPassword, signUp, signInWithOAuth } = vi.hoisted(() => ({ signInWithPassword: vi.fn(), signUp: vi.fn(), signInWithOAuth: vi.fn() }))
-vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signInWithPassword, signUp, signInWithOAuth } } }))
+const { signInWithPassword, signUp, signInWithOAuth, verifyOtp, resend, updateUser } = vi.hoisted(() => ({ signInWithPassword: vi.fn(), signUp: vi.fn(), signInWithOAuth: vi.fn(), verifyOtp: vi.fn(), resend: vi.fn(), updateUser: vi.fn() }))
+vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signInWithPassword, signUp, signInWithOAuth, verifyOtp, resend, updateUser } } }))
 
 const { apple } = vi.hoisted(() => ({ apple: { an: true } }))
 vi.mock('../../lib/anbieter', () => ({ useAppleAn: () => apple.an }))
 import { SITZUNG } from '../../lib/sitzung'
-import { LEER, ladeAntworten, merkeAntworten } from './antworten'
+import { LEER, ladeAntworten, merkeAntworten, merkeCode, wartetAufCode } from './antworten'
 import { LoginPage } from './LoginPage'
 
-beforeEach(() => { for (const f of [signInWithPassword, signUp, signInWithOAuth]) f.mockReset(); localStorage.clear() })
+beforeEach(() => { for (const f of [signInWithPassword, signUp, signInWithOAuth, verifyOtp, resend, updateUser]) f.mockReset(); localStorage.clear() })
 
 const renderPage = (state?: object) => zeige(<LoginPage />, { pfad: state ? { pathname: '/login', state } : '/login', profil: null, sitzung: { user: null } })
 const FERTIG = { ...LEER, name: 'Mia', ziel: 'muskeln' as const, mode: 'studio' as const, fav: ['Bankdrücken'], days: [0, 2], alt: true }
@@ -178,6 +178,69 @@ test('email already taken: going back and using another one registers again', as
   await userEvent.click(knopf(de.common.back)); await weiter()
   await userEvent.click(knopf(de.login.register))
   expect(signUp).toHaveBeenCalledTimes(2)
+})
+
+const UNBESTAETIGT = { error: null, data: { session: null, user: { identities: [{}] } } }, codeFeld = () => schritt().getByLabelText(de.anmeldung.code)
+
+test('new account by email: asks for the code, a wrong one can be corrected, the last typed password counts', async () => {
+  signUp.mockResolvedValue(UNBESTAETIGT)
+  verifyOtp.mockResolvedValueOnce({ error: { code: 'otp_expired', message: 'Token has expired or is invalid' } }).mockResolvedValueOnce({ error: null })
+  updateUser.mockResolvedValue({ error: { code: 'same_password' } })
+  merkeAntworten(FERTIG); renderPage(); await mitMail('neu@test.de', 'langgenug')
+  await userEvent.click(knopf(de.login.register))
+  expect(schritt().getByText('neu@test.de')).toBeInTheDocument()
+  await userEvent.click(knopf(de.anmeldung.fehlt.code))
+  expect(verifyOtp).not.toHaveBeenCalled()
+  await userEvent.type(codeFeld(), '111 111')
+  await userEvent.click(knopf(de.anmeldung.bestaetigen))
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.fehler.otp_expired)
+  expect(updateUser).not.toHaveBeenCalled()
+  await userEvent.clear(codeFeld()); await userEvent.type(codeFeld(), '123456')
+  await userEvent.click(knopf(de.anmeldung.bestaetigen))
+  expect(verifyOtp).toHaveBeenLastCalledWith({ type: 'email', email: 'neu@test.de', token: '123456' })
+  expect(updateUser).toHaveBeenCalledWith({ password: 'langgenug' })
+  expect(wartetAufCode()).toBeNull()
+})
+
+test('app closed while looking for the mail: the code step is back, a new code only after a minute', async () => {
+  merkeCode('neu@test.de')
+  resend.mockResolvedValue({ error: null })
+  const { unmount } = renderPage()
+  expect(schritt().getByText('neu@test.de')).toBeInTheDocument()
+  expect(schritt().getByRole('button', { name: /^Neuer Code in \d+ s$/ })).toBeDisabled()
+  unmount()
+  localStorage.setItem('proof.code', JSON.stringify({ mail: 'neu@test.de', am: Date.now() - 61_000 }))
+  renderPage()
+  await userEvent.click(schritt().getByRole('button', { name: de.anmeldung.codeNochmal }))
+  expect(resend).toHaveBeenCalledWith({ type: 'signup', email: 'neu@test.de' })
+  expect(schritt().getByRole('button', { name: /^Neuer Code in/ })).toBeDisabled()
+  // falsche Adresse eingetippt: zurück zur E-Mail
+  await userEvent.click(knopf(de.common.back))
+  expect(schritt().getByLabelText(de.login.email)).toHaveValue('neu@test.de')
+})
+
+test('code older than an hour is forgotten', () => {
+  localStorage.setItem('proof.code', JSON.stringify({ mail: 'neu@test.de', am: Date.now() - 3_700_000 }))
+  renderPage()
+  expect(knopf(de.anmeldung.los)).toBeInTheDocument()
+})
+
+test('with codes on, a known email still switches to signing in', async () => {
+  signUp.mockResolvedValue({ error: null, data: { session: null, user: { identities: [] } } })
+  merkeAntworten(FERTIG); renderPage(); await mitMail('g@test.de', 'langgenug')
+  await userEvent.click(knopf(de.login.register))
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.fehler.user_already_exists)
+  expect(knopf(de.login.signIn)).toBeInTheDocument()
+})
+
+test('signing in without having confirmed sends a new code', async () => {
+  signInWithPassword.mockResolvedValue({ error: { code: 'email_not_confirmed', message: 'Email not confirmed' } })
+  resend.mockResolvedValue({ error: { code: 'over_email_send_rate_limit', message: 'wait' } })
+  await zurAnmeldung(); await mitMail('neu@test.de', 'langgenug')
+  await userEvent.click(knopf(de.login.signIn))
+  expect(resend).toHaveBeenCalledWith({ type: 'signup', email: 'neu@test.de' })
+  expect(codeFeld()).toBeInTheDocument()
+  expect(await screen.findByRole('alert')).toHaveTextContent(de.login.fehler.over_email_send_rate_limit)
 })
 
 test('iPhone browser: first shows how to install, keeps the invite', async () => {

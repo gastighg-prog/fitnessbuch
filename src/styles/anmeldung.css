@@ -53,6 +53,11 @@
 .anm h2 em{display:block;font:italic 400 37px/1.08 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
 .anm .sub{color:var(--soft);margin-top:8px;font-size:15px;text-wrap:balance}
 .anm .sub.bad{color:var(--fehler);font-weight:600}
+.anm .sub b{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.anm input.code{text-align:center;font-size:26px;letter-spacing:.28em;padding:0 0 0 .28em;font-variant-numeric:tabular-nums}
+.anm .codezeile{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}.anm .codezeile label{margin:0}
+.anm .nochmal{min-height:44px;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.anm .nochmal:disabled{color:var(--soft);text-decoration:none;font-variant-numeric:tabular-nums}
 .anm #start{text-align:center}
 .anm #start h2 em{font-size:52px}
 .anm label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin:18px 0 6px}
