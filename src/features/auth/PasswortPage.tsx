@@ -32,7 +32,7 @@ export function PasswortPage() {
       if (mail.current === null) {
         const vorher = gemerkterNutzer()?.id
         const { data, error } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: schluessel })
-        if (error || !data.user) { setFehler(error?.name === 'AuthRetryableFetchError' ? de.common.offline : de.passwort.abgelaufen); return }
+        if (error || !data.user) { setFehler(error?.name === 'AuthRetryableFetchError' ? errorText(error) : de.passwort.abgelaufen); return }
         if (vorher && vorher !== data.user.id) { qc.clear(); raeumeAuf() }
         mail.current = data.user.email ?? ''
       }

@@ -33,6 +33,7 @@ export const de = {
     },
     abgebrochen: 'Die Anmeldung wurde nicht fertig. Versuch es noch einmal oder nimm E-Mail.',
     nurImBrowser: 'Google klappt in der iPhone-App noch nicht. Nimm „Weiter mit E-Mail“. Läuft dein Konto über Google, kann dir der Admin einen Link für ein Passwort schicken.',
+    mailFehlt: 'Wir können gerade keinen Code verschicken. Das liegt an uns. Nimm so lange Google oder versuch es später noch einmal.',
     forgot: 'Passwort vergessen? Der Admin kann dir einen Link für ein neues schicken.',
   },
   anmeldung: {
