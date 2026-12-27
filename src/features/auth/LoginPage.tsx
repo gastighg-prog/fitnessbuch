@@ -83,7 +83,7 @@ export function LoginPage() {
 
   if (user) return <Navigate to={from} replace />
   return (
-    <div className="phone" ref={phone}>
+    <div className="phone" id="phone" ref={phone}>
       <Ablauf start={ladeAntworten()} fragen={FRAGEN} konto={konto} fertigText="" onFertig={async () => {}} />
       <ToastEbene />
     </div>

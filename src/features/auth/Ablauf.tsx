@@ -4,6 +4,7 @@ import { AUSWAHL, dauerText, EXTRAS, hinweis, steigern, zeitHinweis } from '../.
 import type { Einheit } from '../../../shared/training/plan.ts'
 import { ruhig } from '../../lib/thema'
 import { today } from '../../lib/today'
+import { ErklaerungKnopf } from '../../ui/Erklaerung'
 import { figurHtml } from '../../ui/Figur'
 import { Knopf, wackle } from '../../ui/Knopf'
 import { Rad, ZEIT_RAD, type RadArt } from '../../ui/Rad'
@@ -292,7 +293,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
               onKeyDown={(e) => { if (e.key === 'Backspace' && !bday[i] && i) (e.currentTarget.previousElementSibling as HTMLElement).focus({ preventScroll: true }) }} />
           ))}
         </div></div>
-        <p className={`sub${alter === 'jung' || alter === 'falsch' ? ' bad' : ''}`} role="status">{alter === 'jung' ? t.zuJung : alter === 'falsch' ? t.datumFalsch : t.warumAlter}</p></>)}
+        <p className={`sub${alter === 'jung' || alter === 'falsch' ? ' bad' : ''}`} role="status">{alter === 'jung' ? t.zuJung : alter === 'falsch' ? t.datumFalsch : alter === 'ok' && jahreAlt(bday)! < 16 ? t.eltern : t.warumAlter}</p></>)}
       {schritte.includes('ziel') && Schritt('ziel', <>{de.ziel.was} <em>{de.ziel.deinZiel}</em></>, <ZielWahl a={a} aendere={aendere} />)}
       {schritte.includes('event') && Schritt('event', <>{de.ziel.welches} <em>{de.ziel.wofuer}</em></>, <EventWahl a={a} aendere={neuesEvent} jahre={jahreAlt(bday)} />)}
       {schritte.includes('genauer') && Schritt('genauer', a.event === 'eigen' ? <>{de.ziel.worumGeht} <em>{de.ziel.dabei}</em></> : <>{de.ziel.welcheSportart} <em>{de.ziel.istEs}</em></>, <EventGenauer a={a} aendere={neuesEvent} />)}
@@ -323,6 +324,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         <button className="way calm" onClick={() => { verlauf.current.push('konto'); geh('mail') }}>{zuletzt === 'mail' && <span className="last">{t.zuletzt}</span>}{de.login.withEmail}</button>
         {fehler && s === 'konto' && <p className="sub bad" role="alert">{fehler}</p>}
         {!login && <p className="sub">{t.einverstanden}</p>}
+        <ErklaerungKnopf />
       </div>)}
       {hatStart && Schritt('mail', <>{t.allesKlar} <em>{t.wieMail}</em></>, <div><label htmlFor="aMail">{de.login.email}</label><input id="aMail" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" placeholder={de.login.emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} /></div>)}
       {hatStart && Schritt('pass', login ? <>{t.undDein} <em>{t.passwort}</em></> : <>{t.undNoch} <em>{t.einPasswort}</em></>, <>

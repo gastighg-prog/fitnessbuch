@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { zeige } from '../../test/hilfe'
+import { erklaerung } from '../../i18n/datenschutz'
 import { de } from '../../i18n/de'
 
 const { signInWithPassword, signUp, signInWithOAuth, verifyOtp, resend, updateUser } = vi.hoisted(() => ({ signInWithPassword: vi.fn(), signUp: vi.fn(), signInWithOAuth: vi.fn(), verifyOtp: vi.fn(), resend: vi.fn(), updateUser: vi.fn() }))
@@ -52,6 +53,29 @@ test('too young: no way forward', async () => {
   await userEvent.click(knopf(de.anmeldung.fehlt.jung))
   expect(schritt().getByLabelText(de.anmeldung.tag)).toBeInTheDocument()
   expect(ladeAntworten().alt).toBe(false)
+})
+
+test('13 to 15: asks for the parents, but may go on', async () => {
+  renderPage()
+  await userEvent.click(knopf(de.anmeldung.los))
+  await userEvent.type(schritt().getByLabelText(de.profile.dein), 'Mia')
+  await weiter()
+  const jahr = (alter: number) => fireEvent.change(schritt().getByLabelText(de.anmeldung.jahrWort), { target: { value: String(new Date().getFullYear() - alter) } })
+  for (const n of [de.anmeldung.tag, de.anmeldung.monatWort]) fireEvent.change(schritt().getByLabelText(n), { target: { value: '01' } })
+  jahr(16)
+  expect(screen.queryByText(de.anmeldung.eltern)).toBeNull()
+  jahr(15)
+  expect(screen.getByText(de.anmeldung.eltern)).toBeInTheDocument()
+  expect(knopf(de.common.next)).toHaveAttribute('aria-disabled', 'false')
+})
+
+test('privacy policy opens before signing up and closes again', async () => {
+  await zumKonto()
+  await userEvent.click(knopf(de.settings.erklaerung))
+  const blatt = screen.getByRole('dialog', { name: erklaerung.titel })
+  for (const x of erklaerung.teile) expect(within(blatt).getByRole('heading', { name: x.titel })).toBeInTheDocument()
+  await userEvent.click(within(blatt).getAllByRole('button', { name: de.book.close }).at(-1)!)
+  expect(knopf(de.login.withEmail)).toBeInTheDocument()
 })
 
 test('answers survive a reload, the birth date is not kept', async () => {
