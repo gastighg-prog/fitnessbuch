@@ -82,11 +82,9 @@ test('Code per Mail: App zwischendurch neu geladen, falscher und richtiger Code,
   await neuesKonto(p, 'Mia', 'mia@test.de')
   await expect(schritt(p).getByText('mia@test.de')).toBeVisible()
   await p.reload()
-  await schritt(p).getByLabel('Code aus der Mail').fill('999999')
-  await p.getByRole('button', { name: 'Bestätigen' }).click()
+  await schritt(p).getByLabel('Code aus der Mail').pressSequentially('999999')
   await expect(p.getByRole('alert')).toHaveText('Der Code stimmt nicht oder ist abgelaufen.')
-  await schritt(p).getByLabel('Code aus der Mail').fill('123456')
-  await p.getByRole('button', { name: 'Bestätigen' }).click()
+  await schritt(p).getByLabel('Code aus der Mail').pressSequentially('123456')
   await p.getByRole('button', { name: 'Proof öffnen' }).click()
   await expect(p.getByText('wird dein erstes Foto.')).toBeVisible()
 

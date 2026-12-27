@@ -51,6 +51,8 @@ const SEIT: Record<'monate' | 'jahre', RadArt> = {
 const ZULETZT = 'proof.zuletzt'
 /** So lange lässt Supabase zwischen zwei Mails an dieselbe Adresse warten */
 const PAUSE = 60
+/** Ziffern im Code; muss zu „Email OTP Length“ bei Supabase passen */
+const STELLEN = 6
 
 // Scheibe mit Blende und Blitz: beim Fertigwerden macht sie ein Foto
 const LAMELLEN = Array.from({ length: 7 }, (_, i) => `<g transform="rotate(${(i * 360) / 7})"><g clip-path="url(#keil)"><rect class="lam" x="0" y="-70" width="140" height="140"/></g><path d="M0 0Q20 -2 41 -20" fill="none"/></g>`).join('')
@@ -91,7 +93,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
 
   const bereit: Record<Seite, boolean> = {
     holen: true, start: true, name: !!a.name.trim(), bday: alter === 'ok' || (a.alt && bday.every((x) => !x)), ziel: !!a.ziel, event: !!a.event, genauer: a.event === 'eigen' ? !!a.fokus : !!a.sportart.trim(), wann: !!a.am && a.am > today(), kann: true, ort: !!a.mode, fav: a.fav.length > 0, extra: !ohne || a.extra.length > 0, days: a.days.length > 0, konto: true,
-    mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : passwort.length > 7, code: code.length > 5, fertig: true,
+    mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : passwort.length > 7, code: code.length === STELLEN, fertig: true,
   }
 
   const geh = useCallback((nach: Seite, richtung = 1) => {
@@ -184,14 +186,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     if (s === 'holen') { await navigator.clipboard.writeText(konto!.einladung!).then(() => setKopiert(true), () => toast(de.common.error)); return }
     if (s === 'bday') aendere({ alt: true })
     if (s === 'fertig') { setBusy(true); try { await onFertig(a, plan) } finally { setBusy(false) } return }
-    if (s === 'code') {
-      setBusy(true)
-      const f = await konto!.mitCode(email.trim(), code, passwort)
-      setBusy(false)
-      if (!f) { vergissCode(); localStorage.setItem(ZULETZT, 'mail'); return }
-      setFehler(f); wackle(abschnitt('code'))
-      return
-    }
+    if (s === 'code') return pruefeCode(code)
     // zurückgegangen und wieder hier: der Code an diese Adresse gilt noch
     if (s === 'pass' && !login && gesendet?.mail === email.trim()) { verlauf.current.push(s); return geh('code') }
     if (s === 'pass') {
@@ -209,6 +204,20 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     geh(s === 'start' ? schritte[0] : schritte[schritte.indexOf(s) + 1] ?? 'fertig')
   }
   weiterRef.current = () => void weiter()
+  async function pruefeCode(w: string) {
+    setBusy(true); setFehler('')
+    const f = await konto!.mitCode(email.trim(), w, passwort)
+    setBusy(false)
+    if (!f) { vergissCode(); localStorage.setItem(ZULETZT, 'mail'); return }
+    setFehler(f); wackle(box.current?.querySelector('.ziffern'))
+  }
+  /** Die letzte Ziffer schickt ab. Sind schon alle da, war der Code falsch: dann fängt die nächste Eingabe von vorn an. */
+  function tippeCode(feld: string) {
+    if (busy) return
+    const z = feld.replace(/\D/g, ''), w = code.length < STELLEN || z.length === STELLEN ? z.slice(-STELLEN) : z.slice(STELLEN).slice(-STELLEN)
+    setFehler(''); setCode(w)
+    if (w.length === STELLEN) void pruefeCode(w)
+  }
   async function nochmal() {
     setBusy(true); setFehler('')
     const f = await konto!.neuerCode(email.trim())
@@ -323,9 +332,10 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         {fehler && s === 'pass' && <p className="sub bad" role="alert">{fehler}</p>}
         {login && <p className="sub">{de.login.forgot}</p>}</>)}
       {hatStart && Schritt('code', <>{t.schauIn} <em>{t.deineMails}</em></>, <>
-        <p className="sub">{t.codeAn} <b>{email.trim()}</b>. {t.codeSpam}</p>
-        <div><div className="codezeile"><label htmlFor="aCode">{t.code}</label>{s === 'code' && gesendet && <Nochmal key={gesendet.am} ab={gesendet.am + PAUSE * 1000} aus={busy} tun={() => void nochmal()} />}</div><input id="aCode" className="code" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 10)); setFehler('') }} /></div>
-        {fehler && s === 'code' && <p className="sub bad" role="alert">{fehler}</p>}</>)}
+        <p className="sub">{t.codeAn} <b>{email.trim()}</b>.{!fehler && ` ${t.codeSpam}`}</p>
+        <div><Ziffern wert={code} falsch={!!fehler && code.length === STELLEN} onWert={tippeCode} /></div>
+        {fehler && s === 'code' && <p className="sub bad" role="alert">{fehler}</p>}
+        {s === 'code' && gesendet && <Nochmal key={gesendet.am} ab={gesendet.am + PAUSE * 1000} aus={busy} tun={() => void nochmal()} />}</>)}
       {Schritt('fertig', <>{t.duBist(a.name.trim())} <em>{s === 'fertig' ? typVon(a) : ''}</em></>, <>
         <p className="sub">{e ? `${e.name || EVENT_NAMEN[e.art]}: ${de.ziel.nochTage(tageBis(e, today()))}` : t.fertigText}</p>
         <ul className="plan">
@@ -340,6 +350,17 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         </button>
         {s === 'start' && <p className="hint">{t.oderDrehen}</p>}
       </div>
+    </div>
+  )
+}
+
+/** Ein Kästchen pro Ziffer, darüber ein einziges echtes Feld: so klappen Einfügen, der Vorschlag vom iPhone und das Vorlesen. */
+function Ziffern({ wert, falsch, onWert }: { wert: string; falsch: boolean; onWert: (x: string) => void }) {
+  return (
+    <div className="ziffern" data-falsch={falsch || undefined}>
+      <input id="aCode" aria-label={t.code} aria-invalid={falsch || undefined} inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" value={wert} onChange={(e) => onWert(e.target.value)}
+        onSelect={({ currentTarget: f }) => { if (f.selectionStart !== f.value.length) f.setSelectionRange(f.value.length, f.value.length) }} />
+      {Array.from({ length: STELLEN }, (_, i) => <i key={i} aria-hidden="true" className={i === wert.length ? 'an' : undefined}>{wert[i] && <b>{wert[i]}</b>}</i>)}
     </div>
   )
 }

@@ -52,7 +52,7 @@ npm run check:functions  # Edge Functions gegen lokales Supabase (SERVICE_ROLE_K
    **Code per Mail** bei der Anmeldung mit E-Mail (ohne diesen Teil bleibt „Confirm email“ aus, dann fragt die App auch keinen Code ab). Der eingebaute Versand von Supabase schickt nur an Teammitglieder, deshalb in dieser Reihenfolge:
    1. *Authentication → Emails → SMTP Settings*: eigenen Mailversand eintragen, zum Beispiel ein Gmail-Konto nur für die App mit Host `smtp.gmail.com`, Port `465` und einem App-Passwort.
    2. *Authentication → Emails → Templates → Confirm sign up*: Betreff `{{ .Token }} ist dein Proof-Code`, Inhalt aus `supabase/templates/code.html`. Kein Link in die Mail: manche Postfächer rufen ihn zur Prüfung auf und verbrauchen damit den Code.
-   3. *Authentication → Sign In / Providers → Email*: **„Confirm email“ einschalten**, erst jetzt.
+   3. *Authentication → Sign In / Providers → Email*: *Email OTP Length* auf 6 (die App zeigt sechs Kästchen), dann **„Confirm email“ einschalten**, erst jetzt.
 
    Passwort vergessen? In der App unter *Account → Einstellungen → Admin-Bereich → Personen und Gruppen* auf **„Neues Passwort“** tippen und den Link verschicken (gilt eine Stunde, nur einmal). Das hilft auch Leuten, die bisher nur Google benutzen. Wer in keinem Club ist, bekommt es über den SQL-Editor:
    ```sql
