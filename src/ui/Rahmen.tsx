@@ -84,6 +84,8 @@ export function Rahmen() {
 
   const { m } = useMeine(), { club } = useClub()
   const heuteDran = !!m && m.jetzt.stand === 'offen'
+  // rote 1 am App-Symbol, solange heute noch ein Training offen ist (iPhone: nur mit erlaubten Mitteilungen)
+  useEffect(() => { if (m) void (heuteDran ? navigator.setAppBadge?.(1) : navigator.clearAppBadge?.())?.catch(() => {}) }, [!m, heuteDran])
   const kurz = {
     home: () => [
       { icon: 'bild' as const, text: de.nav.post, tun: () => void navigate('/post') },
