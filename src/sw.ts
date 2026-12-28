@@ -14,6 +14,8 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 self.addEventListener('push', (event) => {
   const data = (() => { try { return event.data?.json() } catch { return null } })() ?? { title: 'Proof', body: event.data?.text() ?? '' }
   event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: '/icons/proof-192.png', badge: '/icons/zeichen-96.png', data: { url: data.url ?? '/' } }))
+  // heute ist noch ein Training offen: rote 1 am App-Symbol, die App nimmt sie wieder weg
+  if (data.offen) event.waitUntil(navigator.setAppBadge?.(1)?.catch(() => {}))
 })
 
 self.addEventListener('notificationclick', (event) => {

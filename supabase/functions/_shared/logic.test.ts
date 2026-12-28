@@ -107,6 +107,14 @@ test('coach replaces the reminder when he has a reason', async () => {
   expect(still.sent).toEqual([])
 })
 
+test('red 1 on the icon only while a training is open today', async () => {
+  const taeglich = ([1, 2, 3] as const).map((weekday) => ({ ...plan[0], id: `p${weekday}`, weekday })), arten: string[] = []
+  const d = deps({ weekActivity: async () => ({ plans: taeglich, posts: [], jokers: [] }), sendPush: async (_u, _t, _b, kind) => { arten.push(kind) } })
+  await handleRemind(d, '2026-12-14', 16) // Montag, Training offen
+  await handleRemind(d, '2026-12-17', 16) // Donnerstag frei, der Coach fragt nur nach
+  expect(arten).toEqual(['heute', 'andere'])
+})
+
 test('one broken account does not stop the others', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const d = deps({ subscribers: async () => ['kaputt', 'b'], prefs: async (u) => { if (u === 'kaputt') throw new Error('x'); return {} } })

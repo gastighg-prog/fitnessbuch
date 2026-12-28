@@ -117,7 +117,7 @@ export const deps: Deps = {
     await eingerichtet()
     for (const s of data) {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, url }))
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, url, offen: kind === 'nudge' || kind === 'heute' }))
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode
         if (code === 404 || code === 410) await admin.from('push_subscriptions').delete().eq('id', s.id)

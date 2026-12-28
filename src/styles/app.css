@@ -370,7 +370,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 
 /* Wischen: Seiten folgen dem Finger, Bereiche mit .seitlich kommen von rechts und gehen nach rechts */
 /* ---------- Aussehen: die Hantelscheibe rollt vor die Sonne ----------
-   --n mischt Hell und Dunkel, alles andere setzt male() je nach Stellung der Scheibe. --sx/--sy ist die Mitte der Sonne. */
+   --n ist 0 (hell) oder 1 (dunkel), alles andere setzt male() je nach Stellung der Scheibe. --sx/--sy ist die Mitte der Sonne. */
+.himmel .nacht,.finst .scheibe,.finst .spin,.finst .stern,.finst .ziel,.sonne2>*,.lw em span{will-change:transform,opacity}
 .voll.einf[data-seite=licht]{padding:0;overflow:hidden auto}
 .aus{--n:0;--mix:calc(var(--n)*100%);--ink:color-mix(in oklab,#f5f6f7 var(--mix),#121314);--soft:color-mix(in oklab,#b4b1af var(--mix),#45423f);--btn:var(--ink);--on-btn:color-mix(in oklab,#121314 var(--mix),#fff);
   position:relative;isolation:isolate;min-height:100%;display:flex;flex-direction:column;padding:52px 20px 34px;color:var(--ink);overflow:hidden}
@@ -391,10 +392,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .sonne2>*{position:absolute;inset:0;margin:auto;border-radius:50%}.sonne2 .schein{inset:-54px;background:radial-gradient(circle closest-side,#ffb46ae6 30%,#ff9a4c80 52%,#ff8a3c26 74%,#0000)}
 .sonne2 .kern{width:88px;height:88px;background:radial-gradient(circle at 40% 36%,#fffaf0,#ffdf9e 42%,#ffae52 78%,#ff8f3a)}
 .sonne2 svg{inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);overflow:visible;border-radius:0}.sonne2 path{stroke:#ff9a42;stroke-width:4.5;stroke-linecap:round;fill:none}
-.sonne2 .krone{inset:-3px;box-shadow:0 0 0 2px #ffe9c9,0 0 14px 3px #ffc27acc,0 0 46px 12px #ff8a3c8c;animation:krone 4.5s ease-in-out infinite}@keyframes krone{50%{scale:1.012;filter:brightness(1.12)}}
+.sonne2 .krone{inset:-3px;box-shadow:0 0 0 2px #ffe9c9,0 0 14px 3px #ffc27acc,0 0 46px 12px #ff8a3c8c}
 .finst .stern{left:calc(var(--rand) + var(--d)/2);top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(circle,#fff 0 7%,#fff3dccc 13%,#ffd9a34d 32%,#0000 64%)}
 .finst .ziel{right:calc(var(--rand) + 42px);top:50%;width:44px;height:44px;margin-top:-22px;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
-.finst .plate{box-shadow:9px 9px 20px -8px #00000073}.finst .fig .spin{animation:none;rotate:var(--dreh,0deg)}.finst .guckt .face{animation:none;translate:-6px 0;transition:translate .3s var(--ease)}
+.finst .plate{box-shadow:9px 9px 20px -8px #00000073}.finst .fig .spin{animation:none}.finst .guckt .face{animation:none;translate:-6px 0;transition:translate .3s var(--ease)}
 .wiehandy{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;margin:auto 0 0;padding:14px 16px 14px 20px;min-height:68px;border-radius:26px;text-align:left;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .wiehandy strong{display:block;font-size:16px;font-weight:600;line-height:1.3}.wiehandy small{display:block;font-size:14px;color:var(--soft);line-height:1.3}
 @media(max-height:700px){.lw{font-size:54px;margin-bottom:18px}.lw em{font-size:60px}.finst{--d:112px;--rand:10px;height:132px}}
@@ -602,13 +603,17 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 
 /* Zwinkern wie im Logo: ab und zu geht das rechte Auge als Bogen zu, der Kopf neigt sich dabei. 15,6 s ist dreimal Blinzeln, so treffen sich beide nie */
 .eye:nth-child(2)::after{content:"";position:absolute;left:-5px;top:1px;width:21px;height:15px;opacity:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 15'%3E%3Cpath d='M2.6 11.4q7.9-11.6 15.8 0' fill='none' stroke='%23fff' stroke-width='4.4' stroke-linecap='round'/%3E%3C/svg%3E")}
-:is(.fig,.anm) .eye:nth-child(2){animation:blink 5.2s infinite,auge-zu 15.6s var(--t,0s) infinite}
+/* Das Weiße liegt in ::before: so ändern sich nur opacity und scale, das übernimmt der Grafikchip */
+.eye:nth-child(2){background:none;box-shadow:none}.eye:nth-child(2)::before{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;box-shadow:0 0 7px #ffffff70}
+:is(.fig,.anm) .eye:nth-child(2)::before{animation:auge-zu 15.6s var(--t,0s) infinite}
 :is(.fig,.anm) .eye:nth-child(2)::after{animation:auge-bogen 15.6s var(--t,0s) infinite}
 .fig .face{animation:schau 9s cubic-bezier(.6,0,.3,1) infinite,neigen 15.6s var(--t,0s) var(--ease) infinite}
-@keyframes auge-zu{0%,52%,57.4%,100%{background-color:#fff;box-shadow:0 0 7px #ffffff70}52.7%,56.7%{background-color:#fff0;box-shadow:none}}
+@keyframes auge-zu{0%,52%,57.4%,100%{opacity:1}52.7%,56.7%{opacity:0}}
 @keyframes auge-bogen{0%,52%,57.4%,100%{opacity:0;scale:1 .4}52.7%,56.7%{opacity:1;scale:1}}
 @keyframes neigen{0%,51.6%,58.4%,100%{rotate:0deg}53%,56.8%{rotate:7deg}}
-:is(.schlaf,.young,.denkt) .eye:nth-child(2),:is(.schlaf,.young,.denkt) .eye:nth-child(2)::after,.schlaf .face,.denkt .face,.redet .face,.jubel .face,.finst .guckt .face{animation:none}
+:is(.schlaf,.young,.denkt) .eye:nth-child(2),:is(.schlaf,.young,.denkt) .eye:nth-child(2)::before,:is(.schlaf,.young,.denkt) .eye:nth-child(2)::after,.schlaf .face,.denkt .face,.redet .face,.jubel .face,.finst .guckt .face{animation:none}
+/* auf Seiten, die gerade niemand sieht, stehen die Figuren still */
+.view:not(.on) .fig *,.view:not(.on) .fig ::before,.view:not(.on) .fig ::after{animation-play-state:paused!important}
 
 /* Datenschutzerklärung */
 .erkl{user-select:text;-webkit-user-select:text}.erkl h2{font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--ink);margin:0;hyphens:auto}.erkl .unter{color:var(--soft);font-size:15px;margin-top:6px}

@@ -26,7 +26,8 @@ export interface Deps {
   subscribers: () => Promise<string[]>
   /** merkt sich, was schon geschickt wurde; false = gab es schon */
   once: (userId: string, key: string) => Promise<boolean>
-  sendPush: (userId: string, title: string, body: string, kind: 'nudge' | 'post' | 'andere', url?: string) => Promise<void>
+  /** heute und nudge: es ist noch ein Training offen, das App-Symbol bekommt eine rote 1 */
+  sendPush: (userId: string, title: string, body: string, kind: 'nudge' | 'post' | 'heute' | 'andere', url?: string) => Promise<void>
 }
 
 export interface Result { status: number; body: string }
@@ -91,7 +92,7 @@ export async function handleRemind(d: Deps, today: LocalDate, hour: number): Pro
       const text = a ? (a.art === 'verpasst' ? t.verpasst(a.n) : t.serie)
         : p.erinnern !== false && jetzt.stand === 'offen' && jetzt.t ? t.wartet(wort(jetzt.t.name)) : null
       if (!text || !(await d.once(u, `tag:${today}`))) continue
-      await d.sendPush(u, a ? t.coach : TITLE, text, 'andere', a ? '/coach' : '/')
+      await d.sendPush(u, a ? t.coach : TITLE, text, jetzt.stand === 'offen' ? 'heute' : 'andere', a ? '/coach' : '/')
       n++
     } catch (e) { console.error('Erinnerung', u, e) } // einer mit Problem hält die anderen nicht auf
   }

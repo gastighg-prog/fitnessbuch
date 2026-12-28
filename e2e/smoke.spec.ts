@@ -310,6 +310,49 @@ test('gebaute App: abgelaufene Sitzung ohne Netz bleibt angemeldet und erholt si
   await expect(p.locator('#home').getByText('Push')).toBeVisible()
 })
 
+test('gebaute App: Mitteilung kommt an, Antippen führt in der offenen App zur richtigen Seite, rote 1 solange ein Training offen ist', async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: 'http://localhost:5191', permissions: ['notifications'] }), p = await ctx.newPage()
+  fehlerFrei(p)
+  const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Mia' }), uid = sitzung.user.id
+  await lege({ training_prefs: [{ user_id: uid, data: {} }], plan_sessions: [{ id: 'p', user_id: uid, weekday: wochentag(heute), sport: 'kraft', name: 'Beine', partner_ids: [], valid_from: tag(-7), valid_to: null, details: {} }] })
+  // merkt sich, welche Zahl am App-Symbol stünde
+  const merke = () => { const n = navigator as Navigator & { zahl?: number }; n.setAppBadge = async (z) => { n.zahl = z }; n.clearAppBadge = async () => { n.zahl = 0 } }
+  const zahl = () => (navigator as Navigator & { zahl?: number }).zahl
+  await p.addInitScript(merke)
+  const c = await ctx.newCDPSession(p); let nr = ''
+  c.on('ServiceWorker.workerRegistrationUpdated', (e) => { nr = e.registrations[0]?.registrationId ?? nr })
+  await c.send('ServiceWorker.enable')
+  await p.goto('/login')
+  await p.evaluate(async (s) => { localStorage.setItem('sb-localhost-auth-token', s); const a = (await navigator.serviceWorker.ready).active!; if (a.state !== 'activated') await new Promise((r) => a.addEventListener('statechange', r, { once: true })) }, JSON.stringify(sitzung))
+  await p.goto('/')
+  await expect.poll(() => p.evaluate(zahl)).toBe(1)
+  const sw = ctx.serviceWorkers()[0]; await sw.evaluate(merke)
+  const zeigt = () => p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, (n.data as { url: string }).url]))
+  const schicke = (data: string) => c.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:5191', registrationId: nr, data })
+  await schicke(JSON.stringify({ title: 'Dein Coach', body: 'Zwei Trainings verpasst. Alles gut bei dir?', url: '/coach' }))
+  await expect.poll(zeigt).toEqual([['Dein Coach', 'Zwei Trainings verpasst. Alles gut bei dir?', '/coach']])
+  expect(await sw.evaluate(zahl)).toBeUndefined()
+
+  // focus() darf nur ein echter Fingertipp auslösen, hier zählt der Sprung danach
+  await sw.evaluate(async () => {
+    const s = self as unknown as ServiceWorkerGlobalScope
+    WindowClient.prototype.focus = async function () { return this }
+    s.dispatchEvent(new NotificationEvent('notificationclick', { notification: (await s.registration.getNotifications())[0] }))
+  })
+  await expect(p).toHaveURL(/\/coach$/)
+  await expect.poll(zeigt).toEqual([])
+  // kein JSON: der Text kommt trotzdem an
+  await schicke('Beine wartet heute auf dein Foto.')
+  await expect.poll(zeigt).toEqual([['Proof', 'Beine wartet heute auf dein Foto.', '/']])
+  // die Erinnerung setzt die 1 auch bei geschlossener App, ein Joker nimmt sie weg
+  await schicke(JSON.stringify({ title: 'Proof', body: 'Beine wartet heute auf dein Foto.', url: '/', offen: true }))
+  await expect.poll(() => sw.evaluate(zahl)).toBe(1)
+  await lege({ jokers: [{ id: 'j', user_id: uid, plan_session_id: 'p', for_date: heute, reason: null }] })
+  await p.goto('/')
+  await expect.poll(() => p.evaluate(zahl)).toBe(0)
+  await ctx.close()
+})
+
 test('neues Passwort: der Admin schickt einen Link, er gilt nur einmal', async ({ browser }) => {
   const chef = await konto({ email: 'chef@test.de', password: 'x', name: 'Gabriel', admin: true }), mia = await konto({ email: 'mia@test.de', password: 'vergessen', name: 'Mia' })
   await lege({ groups: [{ id: 'g', name: 'Crew', crest_color: 'blau', crest_icon: 'blitz', created_by: chef.user.id, created_at: `${tag(-3)}T10:00:00Z` }], group_members: [chef, mia].map((k) => ({ group_id: 'g', user_id: k.user.id, joined_on: tag(-3) })), training_prefs: [chef, mia].map((k) => ({ user_id: k.user.id, data: {} })) })

@@ -29,6 +29,7 @@ import { wort } from '../../i18n/sprache'
 /** Alles, was von diesem Konto auf dem Gerät liegt; das Aussehen bleibt. */
 export function raeumeAuf() {
   for (const k of ['fitnessbuch.cache', 'proof.training', 'proof.club', 'proof.antworten', 'proof.code', 'proof.profil']) localStorage.removeItem(k)
+  void navigator.clearAppBadge?.()?.catch(() => {})
 }
 
 export function useAbmelden() {
