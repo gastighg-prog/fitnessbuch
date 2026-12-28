@@ -32,7 +32,7 @@ export const meldungen: Record<Sprache, Meldungen> = {
   fr: {
     stempel: { stark: (n) => `${n} trouve ta photo énorme.`, respekt: (n) => `${n} dit que ta photo mérite le respect.`, maschine: (n) => `${n} dit que tu es une machine.` },
     verpasst: (n) => `${n === 2 ? 'Deux' : n} entraînements manqués. Tout va bien ?`, serie: 'Entraîne-toi aujourd’hui, sinon ta série s’arrête.', coach: 'Ton coach',
-    wartet: (t) => `${t} : il manque ta photo aujourd’hui.`, stupst: (n, t) => `${n} te relance. Il te reste : ${t}.`, trainiert: (n, t) => `Entraînement de ${n} : ${t}`,
+    wartet: (t) => `${t} : il manque ta photo aujourd’hui.`, stupst: (n, t) => `${n} te relance. Il te reste : ${t}.`, trainiert: (n, t) => `${n} a fait son entraînement : ${t}`,
   },
   pt: {
     stempel: { stark: (n) => `${n} acha a tua foto brutal.`, respekt: (n) => `${n} diz que a tua foto merece respeito.`, maschine: (n) => `${n} diz que és uma máquina.` },

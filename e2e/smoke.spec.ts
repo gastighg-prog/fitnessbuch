@@ -310,6 +310,37 @@ test('gebaute App: abgelaufene Sitzung ohne Netz bleibt angemeldet und erholt si
   await expect(p.locator('#home').getByText('Push')).toBeVisible()
 })
 
+test('gebaute App: Mitteilung kommt an, Antippen führt in der offenen App zur richtigen Seite', async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: 'http://localhost:5191', permissions: ['notifications'] }), p = await ctx.newPage()
+  fehlerFrei(p)
+  const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Mia' })
+  await lege({ training_prefs: [{ user_id: sitzung.user.id, data: {} }] })
+  const c = await ctx.newCDPSession(p); let nr = ''
+  c.on('ServiceWorker.workerRegistrationUpdated', (e) => { nr = e.registrations[0]?.registrationId ?? nr })
+  await c.send('ServiceWorker.enable')
+  await p.goto('/login')
+  await p.evaluate(async (s) => { localStorage.setItem('sb-localhost-auth-token', s); const a = (await navigator.serviceWorker.ready).active!; if (a.state !== 'activated') await new Promise((r) => a.addEventListener('statechange', r, { once: true })) }, JSON.stringify(sitzung))
+  await p.goto('/')
+  await expect(p.locator('#home')).toBeVisible()
+  const zeigt = () => p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, (n.data as { url: string }).url]))
+  const schicke = (data: string) => c.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:5191', registrationId: nr, data })
+  await schicke(JSON.stringify({ title: 'Dein Coach', body: 'Zwei Trainings verpasst. Alles gut bei dir?', url: '/coach' }))
+  await expect.poll(zeigt).toEqual([['Dein Coach', 'Zwei Trainings verpasst. Alles gut bei dir?', '/coach']])
+
+  // focus() darf nur ein echter Fingertipp auslösen, hier zählt der Sprung danach
+  await ctx.serviceWorkers()[0].evaluate(async () => {
+    const sw = self as unknown as ServiceWorkerGlobalScope
+    WindowClient.prototype.focus = async function () { return this }
+    sw.dispatchEvent(new NotificationEvent('notificationclick', { notification: (await sw.registration.getNotifications())[0] }))
+  })
+  await expect(p).toHaveURL(/\/coach$/)
+  await expect.poll(zeigt).toEqual([])
+  // kein JSON: der Text kommt trotzdem an
+  await schicke('Beine wartet heute auf dein Foto.')
+  await expect.poll(zeigt).toEqual([['Proof', 'Beine wartet heute auf dein Foto.', '/']])
+  await ctx.close()
+})
+
 test('neues Passwort: der Admin schickt einen Link, er gilt nur einmal', async ({ browser }) => {
   const chef = await konto({ email: 'chef@test.de', password: 'x', name: 'Gabriel', admin: true }), mia = await konto({ email: 'mia@test.de', password: 'vergessen', name: 'Mia' })
   await lege({ groups: [{ id: 'g', name: 'Crew', crest_color: 'blau', crest_icon: 'blitz', created_by: chef.user.id, created_at: `${tag(-3)}T10:00:00Z` }], group_members: [chef, mia].map((k) => ({ group_id: 'g', user_id: k.user.id, joined_on: tag(-3) })), training_prefs: [chef, mia].map((k) => ({ user_id: k.user.id, data: {} })) })
