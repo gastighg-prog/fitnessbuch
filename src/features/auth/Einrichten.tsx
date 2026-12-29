@@ -10,6 +10,7 @@ import { planHandlung } from '../../lib/meine'
 import { Ablauf } from './Ablauf'
 import { alsVorlieben, ausVorlieben, ladeAntworten, vergissAntworten } from './antworten'
 import { useSession } from './useSession'
+import { useAbmelden } from '../settings/abmelden'
 import { de } from '../../i18n/de'
 
 /**
@@ -17,10 +18,10 @@ import { de } from '../../i18n/de'
  * sieht nur noch seinen fertigen Plan. nurPlan: Konto von früher, das noch nie einen Plan hatte.
  */
 export function Einrichten({ nurPlan = false }: { nurPlan?: boolean }) {
-  const { user, profile, refreshProfile } = useSession(), qc = useQueryClient(), phone = useRef<HTMLDivElement>(null)
+  const { user, profile, refreshProfile } = useSession(), abmelden = useAbmelden(), qc = useQueryClient(), phone = useRef<HTMLDivElement>(null)
   const meta = (user?.user_metadata ?? {}) as { full_name?: string; name?: string }
   useTastatur(phone)
-  const start = useMemo(() => { const a = ladeAntworten(); return { ...a, name: profile?.display_name ?? (a.name || (meta.full_name ?? meta.name ?? '').split(' ')[0]) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const start = useMemo(() => { const a = ladeAntworten(); return { ...a, name: profile?.display_name ?? (a.name || (meta.full_name ?? meta.name ?? '').split(' ')[0].slice(0, 40)) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const fragen = useMemo(() => {
     const beantwortet = !!start.ziel && !!start.mode && start.days.length > 0
     return [...(profile?.display_name || (start.name && beantwortet) ? [] : ['name' as const]), ...(start.alt || nurPlan ? [] : ['bday' as const]), ...(beantwortet ? [] : ['plan' as const])]
@@ -30,7 +31,7 @@ export function Einrichten({ nurPlan = false }: { nurPlan?: boolean }) {
   return (
     <div className="phone" ref={phone}>
       <Ablauf start={start} fragen={fragen} fertigText={de.anmeldung.oeffnen}
-        raus={nurPlan ? { text: de.anmeldung.spaeter, tun: () => void speichereVorlieben(qc, uid, STANDARD_VORLIEBEN).catch(() => {}) } : undefined}
+        raus={nurPlan ? { text: de.anmeldung.spaeter, tun: () => void speichereVorlieben(qc, uid, STANDARD_VORLIEBEN).catch(() => {}) } : { text: de.account.signOut, tun: () => void abmelden() }}
         onFertig={async (a, plan) => {
           try {
             await richteEin(qc, uid, alsVorlieben(a), plan)

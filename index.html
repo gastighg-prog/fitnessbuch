@@ -14,13 +14,23 @@
         if (l === 'dunkel' || (l !== 'hell' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dunkel')
         else document.querySelector('meta[name="theme-color"]').content = '#ffffff'
       } catch (e) {}
+      // Zugeklapptes Falt-Handy oder riesige Schrift: nie schmaler rechnen als das kleinste iPhone, sonst ist die Leiste unten abgeschnitten
+      if (matchMedia('(max-width: 319px)').matches) document.querySelector('meta[name="viewport"]').content = 'width=320, viewport-fit=cover'
     </script>
+    <style>
+      /* Nur bei langsamem Netz zu sehen, bis die App geladen ist */
+      .laedt { position: fixed; inset: 0; display: grid; place-items: center; background: #fff; }
+      .dunkel .laedt { background: #101114; }
+      .laedt svg { width: 96px; opacity: 0; animation: da .4s .5s forwards, dreh 6s linear infinite; }
+      @keyframes da { to { opacity: 1; } }
+      @keyframes dreh { to { transform: rotate(360deg); } }
+    </style>
     <link rel="icon" type="image/png" href="/icons/proof-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Proof</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="laedt" role="status" aria-label="Proof"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#1c1e22" stroke="#4a4f57" /><circle cx="50" cy="50" r="40" fill="none" stroke="#3a3e45" stroke-width="1.5" /><circle cx="50" cy="50" r="20" fill="#0c1222" stroke="#4a4f57" stroke-width="3" /><circle cx="12" cy="50" r="2.2" fill="#ff6a2b" /><circle cx="88" cy="50" r="2.2" fill="#ff6a2b" /></svg></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

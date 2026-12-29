@@ -65,7 +65,7 @@ h2{font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.03em}
 /* Stempel */
 .stp{position:absolute;z-index:2;color:#fff;rotate:var(--r);text-align:center;pointer-events:none;filter:drop-shadow(0 1px 6px #0009)}
 .stp b{display:block;border:3px solid;border-radius:9px;padding:5px 11px 6px;font-size:21px;font-weight:800;line-height:1;letter-spacing:.02em}
-.stp small{display:block;font-size:13px;font-weight:600;margin-top:4px}
+.stp small{display:block;font-size:13px;font-weight:600;margin:4px auto 0;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .karte .stp,.hero .stp{transform-origin:0 0}
 .karte .stp b{font-size:15px;border-width:2.5px;padding:4px 8px 5px}.karte .stp small{display:none}
 .schlag{animation:schlag .26s cubic-bezier(.2,.9,.3,1) both}
@@ -86,7 +86,7 @@ h2{font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.03em}
 .karte>span{position:absolute;left:16px;right:16px;bottom:14px;z-index:1;font-size:14px;line-height:1.35}
 .karte strong{display:block;font-size:18px;letter-spacing:-.02em}
 .fehlt{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px 10px 10px 14px;border-radius:22px;background:var(--field)}
-.fehlt p{flex:1;font-size:15px;line-height:1.35}
+.fehlt p{flex:1;font-size:15px;line-height:1.35}.fehlt>button,.fehlt>a{flex:none}
 .leise{min-height:44px;padding:0 18px;border-radius:22px;font-weight:600;font-size:15px;background:var(--btn);color:var(--on-btn);white-space:nowrap;transition:transform .16s var(--ease),background .2s}
 .leise.zart{background:var(--field);color:var(--ink)}
 .av{flex:none;width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--shade);display:grid;place-items:center;font-weight:700;font-size:14px;overflow:hidden}
@@ -106,7 +106,7 @@ h2{font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.03em}
 .termin .was{padding:14px 16px 14px}
 .termin h3{font-size:19px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
 .termin p{font-size:14px;color:#565b61;margin-top:2px}
-.termin .dabei{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.termin .dabei{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.termin .dabei>*{flex:none}
 .termin .leise{background:#121314;color:#fff;padding:0 16px}.termin .ja{background:#e4e7ea;color:#121314}
 .termin .wer{display:flex}.termin .av{width:30px;height:30px;box-shadow:0 0 0 2px #fdfdfc;background:#d3d7db;font-size:13px}.termin .av+.av{margin-left:-9px}
 .liste li{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:0 10px;padding:11px 0}
@@ -622,3 +622,23 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 .sprachwahl{position:relative;cursor:pointer}.sprachwahl select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .sprachwahl:has(select:focus-visible){outline:2px solid var(--ink);outline-offset:3px;border-radius:12px}
 .anm .head .sprachwahl{display:inline-flex;align-items:center;gap:7px;height:44px;margin:0;font-size:15px;color:var(--ink);white-space:nowrap}.anm .head .sprachwahl>span,.anm .head .sprachwahl em svg{display:none}.anm .head .sprachwahl em{font-style:normal}.anm .head .sprachwahl svg{width:21px;height:21px}
+
+/* Kein Netz oder Server weg: sagt über der Leiste, dass man den letzten Stand sieht */
+.netz{position:absolute;left:50%;bottom:calc(var(--unten) + 92px);z-index:5;width:max-content;max-width:calc(100% - 40px);translate:-50% 12px;padding:9px 16px;border-radius:20px;background:var(--btn);color:var(--on-btn);font-size:14px;font-weight:600;line-height:1.3;text-align:center;text-wrap:balance;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,translate .35s var(--ease)}
+.netz.on{opacity:1;visibility:visible;translate:-50% 0}
+
+/* Datenschutz und Nutzungsregeln nebeneinander, wenn Platz ist */
+.zweitexte{display:flex;flex-wrap:wrap;justify-content:center;column-gap:20px}.voll .zweitexte{justify-content:flex-start}
+
+/* Handy quer: bitten, es zurückzudrehen. Nicht am Tablet oder PC, und nicht, wenn nur die Tastatur das Bild niedrig macht */
+.quer{display:none}
+@media(orientation:landscape) and (max-height:500px) and (min-width:540px) and (pointer:coarse){
+  .quer{display:grid;position:fixed;inset:0;z-index:50;place-content:center;justify-items:center;gap:18px;padding:20px;background:var(--base);color:var(--ink);font-size:20px;font-weight:700;letter-spacing:-.02em;text-align:center}
+  .quer span{width:34px;height:60px;border:3px solid;border-radius:9px;animation:hochkant 2.2s var(--ease) infinite}
+}
+@keyframes hochkant{0%,15%{rotate:90deg}55%,100%{rotate:0deg}}
+
+/* Startseite ohne Foto: der Knopf zum Loslegen bleibt ganz, und auf kleinen Handys macht die Scheibe der Überschrift Platz */
+.hero .zeile>.knopf{flex:none}.hero .zeile .leise span{color:inherit}
+@media(max-height:700px){.startfigur{scale:.68;transform-origin:50% 0}}
+.wofuer-frage{font-size:14px;font-weight:600;margin-bottom:8px}

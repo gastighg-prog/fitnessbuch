@@ -89,15 +89,17 @@ function Balken({ lauf }: { lauf: Lauf }) {
 function Uebungssatz({ lauf, protokolle, setze, onFertig }: { lauf: Lauf; protokolle: Protokoll[]; setze: (fn: (l: Lauf) => Lauf) => void; onFertig: (s: Satz) => void }) {
   const { z, s } = lauf.l[lauf.i], halt = istHalten(z.name), schwer = mitGewicht(z.name)
   const vor = useMemo(() => vorgabe(z, protokolle), [z, protokolle])
-  const w = lauf.werte[z.name] ?? { kg: vor.kg, wdh: vor.wdh }, was = !schwer && !lauf.werte[z.name]?.kg && lauf.was === 'kg' && s === 1 ? 'wdh' : lauf.was
+  const w = lauf.werte[z.name] ?? { kg: vor.kg, wdh: vor.wdh }, was = !schwer && !lauf.werte[z.name]?.kg && lauf.was === 'kg' ? 'wdh' : lauf.was
   const [wahl, setWahl] = useState<'kg' | 'wdh'>(was), rad = wahl === 'kg' ? KG : halt ? SEK : WDH
   const stell = (v: number) => setze((l) => ({ ...l, was: wahl, werte: { ...l.werte, [z.name]: { ...w, [wahl]: v } } }))
   const fertige = lauf.log.filter((q, i): q is Satz => !!q && lauf.l[i].z.name === z.name)
-  const tipp = !vor.letztes ? de.training.ersterTipp(wort(z.wdh), schwer) : vor.letztes.kg ? de.training.letztesMal(kgText(vor.letztes.kg), vor.letztes.wdh, vor.mehr, wort(z.wdh)) : de.training.letztesMalOhne(vor.letztes.wdh, halt, wort(z.wdh))
+  const soll = wort(z.wdh).replace(/\.$/, '') // „20 Sek.“ am Satzende hätte sonst zwei Punkte
+  const tipp = !vor.letztes ? de.training.ersterTipp(soll, schwer) : vor.letztes.kg ? de.training.letztesMal(kgText(vor.letztes.kg), vor.letztes.wdh, vor.mehr, soll) : de.training.letztesMalOhne(vor.letztes.wdh, halt, soll)
+  const paar = lauf.t.bloecke.find((b) => b.length > 1 && b.some((y) => y.name === z.name))?.filter((y) => y.name !== z.name && lauf.l.some((x) => x.z.name === y.name)).map((y) => wort(y.name)).join(', ')
   return (
     <>
       <h1>{wort(z.name)} <em>{de.training.satzVon(s, z.saetze)}</em></h1>
-      <p className="tm-tipp">{tipp}</p>
+      <p className="tm-tipp">{paar && `${de.training.wechsel(paar)} `}{tipp}</p>
       {hatFigur(z.name) && <button className="tm-bild" aria-label={de.plan.soGeht(wort(z.name))} onClick={() => zeigBlatt({ art: 'technik', name: ersteUebung(z.name) })}><UebungsFigur name={z.name} /></button>}
       <div className="tm-saetze" aria-hidden="true">
         {Array.from({ length: z.saetze }, (_, k) => {

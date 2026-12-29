@@ -11,6 +11,7 @@ import * as es from './es'
 import * as fr from './fr'
 import { meldungen } from './mitteilungen'
 import * as pt from './pt'
+import { regeln } from './regeln'
 import { gewaehlt } from './sprache'
 import { inSprache, WOERTER } from './woerter'
 
@@ -51,8 +52,8 @@ jede('%s', (s) => {
     for (const [n, x] of Object.entries(PAKETE[s].uebungen)) expect(x.split('|').filter(Boolean), n).toHaveLength(4)
   })
 
-  test('Datenschutz: gleich viele Abschnitte und Absätze wie auf Deutsch, gleiche Fristen und Adresse', () => {
-    const e = PAKETE[s].erklaerung, zahlen = (t: string) => (t.replace(/(art|Art|DSGVO)[^)]*\)/g, '').match(/\d+|app\.proof\.support@gmail\.com/g) ?? []).sort()
+  test.each([['Datenschutz', PAKETE[s].erklaerung, erklaerung], ['Nutzungsregeln', PAKETE[s].regeln, regeln]] as const)('%s: gleich viele Abschnitte und Absätze wie auf Deutsch, gleiche Fristen und Adresse', (_, e, erklaerung) => {
+    const zahlen = (t: string) => (t.replace(/(art|Art|DSGVO)[^)]*\)/g, '').match(/\d+|app\.proof\.support@gmail\.com/g) ?? []).sort()
     expect(e.teile.map((t) => t.text.length)).toEqual(erklaerung.teile.map((t) => t.text.length))
     e.teile.forEach((t, i) => t.text.forEach((p, k) => expect(zahlen(p), p).toEqual(zahlen(erklaerung.teile[i].text[k]))))
   })

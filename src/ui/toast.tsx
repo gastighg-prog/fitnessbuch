@@ -6,11 +6,11 @@ let uhr = 0
 const hoerer = new Set<() => void>()
 const setze = (s: Stand) => { stand = s; hoerer.forEach((h) => h()) }
 
-/** Kurze Meldung oben; mit Knopf (z. B. Rückgängig) bleibt sie länger stehen. */
+/** Kurze Meldung oben; mit Knopf (z. B. Rückgängig) bleibt sie länger stehen, ein langer Text auch. */
 export function toast(text: string, knopf?: string, tun?: () => void) {
   setze({ text, knopf, tun, an: true })
   clearTimeout(uhr)
-  uhr = window.setTimeout(() => setze({ ...stand, an: false }), knopf ? 5000 : 2600)
+  uhr = window.setTimeout(() => setze({ ...stand, an: false }), knopf ? 5000 : Math.max(2600, text.length * 45))
 }
 
 export function ToastEbene() {

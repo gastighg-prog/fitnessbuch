@@ -5,7 +5,7 @@
 export interface Erklaerung { titel: string; stand: string; teile: { titel: string; text: string[] }[] }
 export const erklaerung: Erklaerung = {
   titel: 'Datenschutzerklärung',
-  stand: 'Stand: 27. Dezember 2026',
+  stand: 'Stand: 29. Dezember 2026',
   teile: [
     { titel: 'Kurz gesagt', text: [
       'Proof speichert nur, was die App braucht. Es gibt keine Werbung und kein Tracking, und wir verkaufen keine Daten.',
@@ -50,13 +50,13 @@ export const erklaerung: Erklaerung = {
       'Proof ist ab 13. Bist du unter 16, müssen deine Eltern einverstanden sein. Sie können uns jederzeit schreiben.',
     ] },
     { titel: 'Wie lange wir es behalten', text: [
-      'Dein Account und alles darin bleibt, bis du ihn löschst. Dann verschwinden sofort deine Fotos, dein Plan, deine Gewichte, deine Fehlermeldungen und die Termine, die du angelegt hast. Sind noch andere in deinem Club, bleibt er für sie bestehen.',
+      'Dein Account und alles darin bleibt, bis du ihn löschst. Dann verschwinden sofort deine Fotos, dein Plan, deine Gewichte, deine Fehlermeldungen und die Termine, die du angelegt hast. Sind noch andere in deinem Club, bleibt er für sie bestehen. Fotos, die ihre Handys schon geladen hatten, werden dort nicht mehr angezeigt.',
       'Sätze für den Coach und Fehlermeldungen löschen wir nach 90 Tagen, die Liste der verschickten Mitteilungen nach 60 Tagen.',
-      'Gibst du den Code aus der Mail nie ein, löschen wir deine Anmeldung nach 7 Tagen.',
+      'Machst du die Anmeldung nicht fertig, löschen wir sie nach 7 Tagen.',
       'Supabase, Vercel und Google führen eigene technische Protokolle, zum Beispiel mit IP-Adressen. Wie lange sie die behalten, legen sie selbst fest.',
     ] },
     { titel: 'Auf deinem Handy', text: [
-      'Damit die App auch ohne Netz startet, liegen deine Anmeldung, dein Plan und deine Einstellungen auf deinem Handy. Cookies für Werbung gibt es nicht.',
+      'Damit die App auch ohne Netz startet, liegen deine Anmeldung, dein Plan, deine Einstellungen und die Fotos, die du zuletzt gesehen hast, auf deinem Handy. Cookies für Werbung gibt es nicht.',
       'Beim Abmelden räumen wir deine Daten vom Handy. Liegen bleibt nur, was noch nicht hochgeladen ist, damit kein Training verloren geht. Löschst du deinen Account, verschwindet auch das.',
     ] },
     { titel: 'Deine Rechte', text: [

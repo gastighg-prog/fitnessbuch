@@ -7,10 +7,13 @@ import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persist
 import { AppRoutes } from './App'
 import { SessionProvider } from './features/auth/useSession'
 import { installErrorLogging } from './lib/errorLog'
+import { startNachUpdate } from './lib/neuLaden'
 import { startSync } from './lib/sync'
 import { starteThema } from './lib/thema'
+import { Fehlerfang } from './ui/Fehlerfang'
 
 installErrorLogging()
+startNachUpdate()
 starteThema()
 startSync()
 
@@ -21,7 +24,7 @@ const persister = createSyncStoragePersister({ storage: window.localStorage, key
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {/* Gespeichertes zeigt sofort etwas an, gilt aber als alt: beim Start wird alles neu geladen */}
-    <PersistQueryClientProvider client={queryClient} onSuccess={() => void queryClient.invalidateQueries()} persistOptions={{
+    <Fehlerfang alles><PersistQueryClientProvider client={queryClient} onSuccess={() => void queryClient.invalidateQueries()} persistOptions={{
       persister, maxAge: 7 * 24 * 3600 * 1000, buster: 'v2',
       // Bilder direkt aus der Kamera gibt es nur, solange die App offen ist
       dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === 'success' && !(typeof q.state.data === 'string' && q.state.data.startsWith('blob:')) },
@@ -31,6 +34,6 @@ createRoot(document.getElementById('root')!).render(
           <AppRoutes />
         </BrowserRouter>
       </SessionProvider>
-    </PersistQueryClientProvider>
+    </PersistQueryClientProvider></Fehlerfang>
   </StrictMode>,
 )

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { flush, pending } from './outbox'
+import { gemerkterNutzer } from './sitzung'
 import { sendPost } from './queries/posts'
 import { supabase } from './supabase'
 
-const DROPPED_KEY = 'fitnessbuch.dropped'
+export const DROPPED_KEY = 'fitnessbuch.dropped'
+/** Fotos von jemandem, der sich auf diesem Handy abgemeldet hat, warten auf ihn; '' = gerade niemand angemeldet */
+const ich = () => gemerkterNutzer()?.id ?? ''
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((l) => l())
 
@@ -12,7 +15,7 @@ export async function sendPending(): Promise<void> {
   await flush(sendPost, (p, e) => {
     localStorage.setItem(DROPPED_KEY, e.message)
     void Promise.resolve(supabase.from('error_log').insert({ message: `Post verworfen: ${e.message}`, url: location.href, user_agent: navigator.userAgent, stack: p.clientId })).catch(() => {})
-  })
+  }, ich)
   notify()
 }
 
@@ -24,7 +27,7 @@ export function startSync(): void {
   const run = () => { sitzungGleichNochmal(); void sendPending() }
   window.addEventListener('online', run)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') run() })
-  setInterval(async () => { if ((await pending()).length) run() }, 60_000)
+  setInterval(async () => { if ((await pending(ich())).length) run() }, 60_000)
   run()
 }
 
@@ -34,7 +37,7 @@ export function useOutboxStatus() {
   const [dropped, setDropped] = useState<string | null>(localStorage.getItem(DROPPED_KEY))
   useEffect(() => {
     const refresh = async () => {
-      const n = (await pending()).length
+      const n = (await pending(ich())).length
       if (!n) seit.current = 0
       else seit.current ||= Date.now()
       setCount(!navigator.onLine || Date.now() - seit.current > 10_000 ? n : 0)

@@ -176,3 +176,5 @@
 .anm input[type=date]::-webkit-date-and-time-value{text-align:left}
 .dunkel .anm input[type=date]{color-scheme:dark}
 @media(max-height:700px){.anm .ziele button{min-height:112px;padding:13px}.anm .ziele svg{width:28px;height:28px}.anm .eventwahl{gap:8px;margin-top:10px}.anm .chips{gap:7px;margin-top:12px}.anm .eventwahl .chips{margin-top:6px}.anm .chip{min-height:40px;padding:0 13px}}
+/* kleinstes iPhone (320 × 568): die Frage nach dem Ort passt sonst nicht unter den Kopf */
+@media(max-height:600px){.anm h2{font-size:26px}.anm h2 em,.anm #ort h2 em{font-size:28px}.anm #ort label{margin-top:8px}.anm .orte{margin-top:8px}.anm .orte button{min-height:44px}}

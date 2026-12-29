@@ -4,7 +4,7 @@ import { AUSWAHL, EXTRAS, genugZeit, hinweis } from '../../../shared/training/pl
 import type { Einheit } from '../../../shared/training/plan.ts'
 import { ruhig } from '../../lib/thema'
 import { today } from '../../lib/today'
-import { ErklaerungKnopf } from '../../ui/Erklaerung'
+import { ErklaerungKnopf, RegelnKnopf } from '../../ui/Erklaerung'
 import { figurHtml } from '../../ui/Figur'
 import { Knopf, wackle } from '../../ui/Knopf'
 import { Rad, ZEIT_RAD, type RadArt } from '../../ui/Rad'
@@ -12,6 +12,7 @@ import { SprachWahl } from '../../ui/SprachWahl'
 import { toast } from '../../ui/toast'
 import { alsVorlieben, alterPruefen, eventAus, jahreAlt, merkeAntworten, merkeCode, mitAusdauer, planAus, vergissCode, wartetAufCode, type Antworten } from './antworten'
 import { dauer } from '../plan/texte'
+import { fehltAmPasswort } from './fehler'
 import { EventGenauer, EventKann, EventWahl, EventWann, ZielWahl } from './ZielFragen'
 import { AppleIcon, EyeIcon, GoogleIcon } from './icons'
 import { de } from '../../i18n/de'
@@ -32,6 +33,8 @@ export interface Konto {
   mitMail: (art: 'anmelden' | 'neu', email: string, passwort: string) => Promise<{ text: string; gibtEs?: boolean; code?: boolean } | null>
   mitCode: (email: string, code: string, passwort: string) => Promise<string | null>
   neuerCode: (email: string) => Promise<string | null>
+  /** schickt den Link für ein neues Passwort per Mail */
+  vergessen: (email: string) => Promise<string | null>
 }
 interface Props {
   start: Antworten
@@ -97,7 +100,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
 
   const bereit: Record<Seite, boolean> = {
     holen: true, start: true, name: !!a.name.trim(), bday: alter === 'ok' || (a.alt && bday.every((x) => !x)), ziel: !!a.ziel, event: !!a.event, genauer: a.event === 'eigen' ? !!a.fokus : !!a.sportart.trim(), wann: !!a.am && a.am > today(), kann: true, ort: !!a.mode, fav: a.fav.length > 0, extra: !ohne || a.extra.length > 0, days: a.days.length > 0, konto: true,
-    mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : passwort.length > 7, code: code.length === STELLEN, fertig: true,
+    mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : !fehltAmPasswort(passwort), code: code.length === STELLEN, fertig: true,
   }
 
   const geh = useCallback((nach: Seite, richtung = 1) => {
@@ -249,7 +252,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   }
 
   // steht auf dem grauen Knopf, solange etwas fehlt
-  const fehlt = bereit[s] ? '' : s === 'ziel' || s === 'wann' || s === 'event' ? de.ziel.fehlt[s] : s === 'genauer' ? de.ziel.fehlt[a.event === 'eigen' ? 'fokus' : 'sportart'] : s === 'name' ? de.profile.fehlt : jung ? t.fehlt.jung : s === 'pass' && !login ? de.passwort.nochZeichen(8 - passwort.length) : t.fehlt[s as keyof typeof t.fehlt]
+  const fehlt = bereit[s] ? '' : s === 'ziel' || s === 'wann' || s === 'event' ? de.ziel.fehlt[s] : s === 'genauer' ? de.ziel.fehlt[a.event === 'eigen' ? 'fokus' : 'sportart'] : s === 'name' ? de.profile.fehlt : jung ? t.fehlt.jung : s === 'pass' && !login ? de.passwort.nochZeichen(fehltAmPasswort(passwort)) : t.fehlt[s as keyof typeof t.fehlt]
   const nr = s === 'mail' || s === 'pass' || s === 'code' ? schritte.length : schritte.indexOf(s) + 1, mitBalken = nr > 0 && !login && s !== 'fertig', zuletzt = localStorage.getItem(ZULETZT)
   const e = wettkampf ? eventAus(a) : undefined, urteil = e && pruefe(e, a.days.length)
   const alle = wettkampf ? [a.event && (wort(a.sportart) || de.ziel.events[a.event]), a.am && datum(a.am, { day: 'numeric', month: 'long' }), e && `${tageBis(e, today())} ${de.ziel.tage(tageBis(e, today()))}`].filter((x): x is string => !!x) : [...a.fav, ...a.extra].map((x) => wort(x)), wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' && !wettkampf ? 0 : 3)
@@ -329,8 +332,8 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         <Knopf className={`way${konto.apple ? '' : ' top'}`} laeuft={bei === 'google'} onClick={() => void anbieter('google')}>{zuletzt === 'google' && <span className="last">{t.zuletzt}</span>}<GoogleIcon />{de.login.continueWith('Google')}</Knopf>
         <button className="way calm" onClick={() => { verlauf.current.push('konto'); geh('mail') }}>{zuletzt === 'mail' && <span className="last">{t.zuletzt}</span>}{de.login.withEmail}</button>
         {fehler && s === 'konto' && <p className="sub bad" role="alert">{fehler}</p>}
-        {!login && <p className="sub">{t.einverstanden}</p>}
-        <ErklaerungKnopf />
+        {!login && <p className="sub">{t.einverstanden} {t.zustimmen}</p>}
+        <p className="zweitexte"><ErklaerungKnopf /><RegelnKnopf /></p>
       </div>)}
       {hatStart && Schritt('mail', <>{t.allesKlar} <em>{t.wieMail}</em></>, <div><label htmlFor="aMail">{de.login.email}</label><input id="aMail" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" placeholder={de.login.emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} /></div>)}
       {hatStart && Schritt('pass', login ? <>{t.undDein} <em>{t.passwort}</em></> : <>{t.undNoch} <em>{t.einPasswort}</em></>, <>
@@ -338,12 +341,12 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
           <input id="aPass" type={zeigen ? 'text' : 'password'} autoComplete={login ? 'current-password' : 'new-password'} enterKeyHint="done" value={passwort} onChange={(e) => { setPasswort(e.target.value); setFehler('') }} />
           <button type="button" aria-label={zeigen ? de.login.hidePassword : de.login.showPassword} onClick={() => setZeigen(!zeigen)}><EyeIcon off={zeigen} /></button></div>
         {fehler && s === 'pass' && <p className="sub bad" role="alert">{fehler}</p>}
-        {login && <p className="sub">{de.login.forgot}</p>}</>)}
+        {login && s === 'pass' && <Vergessen key={email.trim()} mail={email.trim()} schicke={konto.vergessen} />}</>)}
       {hatStart && Schritt('code', <>{t.schauIn} <em>{t.deineMails}</em></>, <>
         <p className="sub">{t.codeAn} <b>{email.trim()}</b>.{!fehler && ` ${t.codeSpam}`}</p>
         <div><Ziffern wert={code} falsch={!!fehler && code.length === STELLEN} onWert={tippeCode} /></div>
         {fehler && s === 'code' && <p className="sub bad" role="alert">{fehler}</p>}
-        {s === 'code' && gesendet && <Nochmal key={gesendet.am} ab={gesendet.am + PAUSE * 1000} aus={busy} tun={() => void nochmal()} />}</>)}
+        {s === 'code' && gesendet && <Nochmal key={gesendet.am} ab={gesendet.am + PAUSE * 1000} aus={busy} text={[t.codeNochmal, t.codeIn]} tun={() => void nochmal()} />}</>)}
       {Schritt('fertig', <>{t.duBist(a.name.trim())} <em>{s === 'fertig' ? typVon(a) : ''}</em></>, <>
         <p className="sub">{e ? `${e.name || wort(EVENT_NAMEN[e.art])}: ${de.ziel.nochTage(tageBis(e, today()))}` : t.fertigText}</p>
         <ul className="plan">
@@ -373,15 +376,34 @@ function Ziffern({ wert, falsch, onWert }: { wert: string; falsch: boolean; onWe
   )
 }
 
-/** Neuer Code erst nach der Pause, bis dahin zählt der Knopf herunter. */
-function Nochmal({ ab, aus, tun }: { ab: number; aus: boolean; tun: () => void }) {
+/** Passwort vergessen: ein Tipp, und der Link ist unterwegs. Ob es den Account gibt, verrät die App nicht. */
+function Vergessen({ mail, schicke }: { mail: string; schicke: (mail: string) => Promise<string | null> }) {
+  const [am, setAm] = useState(0), [laeuft, setLaeuft] = useState(false), [fehler, setFehler] = useState('')
+  async function los() {
+    setLaeuft(true); setFehler('')
+    const f = await schicke(mail).catch(() => de.common.error)
+    setLaeuft(false)
+    if (f) setFehler(f)
+    else setAm(Date.now())
+  }
+  return (
+    <>
+      {fehler ? <p className="sub bad" role="alert">{fehler}</p> : am > 0 && <p className="sub" role="status">{de.login.linkAn(mail)}</p>}
+      {am ? <Nochmal key={am} ab={am + PAUSE * 1000} aus={laeuft} text={[de.login.linkNochmal, de.login.linkIn]} tun={() => void los()} />
+        : <button type="button" className="nochmal" disabled={laeuft} onClick={() => void los()}>{de.login.forgot}</button>}
+    </>
+  )
+}
+
+/** Neue Mail erst nach der Pause, bis dahin zählt der Knopf herunter. */
+function Nochmal({ ab, aus, text, tun }: { ab: number; aus: boolean; text: [string, (sekunden: number) => string]; tun: () => void }) {
   const [jetzt, setJetzt] = useState(Date.now), rest = Math.ceil((ab - jetzt) / 1000)
   useEffect(() => {
     if (rest <= 0) return
     const uhr = setInterval(() => setJetzt(Date.now()), 1000)
     return () => clearInterval(uhr)
   }, [rest <= 0]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <button type="button" className="nochmal" disabled={aus || rest > 0} onClick={tun}>{rest > 0 ? t.codeIn(rest) : t.codeNochmal}</button>
+  return <button type="button" className="nochmal" disabled={aus || rest > 0} onClick={tun}>{rest > 0 ? text[1](rest) : text[0]}</button>
 }
 
 function Tagesplan({ t: x, onOffen }: { t: Einheit; onOffen: () => void }) {

@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../supabase'
+import { alle } from './alle'
 import { toPlanSession } from './mappers'
 import type { PlanSession, Sport, Weekday } from '../../../shared/domain/types.ts'
 
 export async function ladePlaene(userIds: string[]): Promise<PlanSession[]> {
-  const { data, error } = await supabase.from('plan_sessions').select('*').in('user_id', userIds)
-  if (error) throw error
-  return data.map(toPlanSession)
+  return (await alle((a, z) => supabase.from('plan_sessions').select('*').in('user_id', userIds).order('id').range(a, z))).map(toPlanSession)
 }
 
 /** Alle Versionen der Pläne dieser Personen (für Status vergangener Wochen). */

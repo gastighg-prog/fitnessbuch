@@ -6,6 +6,7 @@ import { usePlansOf } from '../../lib/queries/plan'
 import { useActivity } from '../../lib/queries/posts'
 import { settingsOrDefault, useSettings } from '../../lib/queries/settings'
 import { bisSonntag } from '../../lib/meine'
+import { kleinPfad } from '../../lib/queries/book'
 import { enqueue } from '../../lib/outbox'
 import { sendPending } from '../../lib/sync'
 import { today as getToday } from '../../lib/today'
@@ -54,7 +55,7 @@ function Aufnahme() {
     }
     // sofort zeigen, auch ohne Netz; der Server bestätigt später
     const erstes = !activity.data?.posts.length, backPath = `${uid}/${clientId}/back.jpg`
-    qc.setQueryData(['photo', backPath], preview)
+    qc.setQueryData(['photo', backPath], preview); qc.setQueryData(['photo', kleinPfad(backPath)], preview)
     qc.setQueryData<{ posts: Post[]; jokers: Joker[] }>(['activity', [uid], ...zeitraum], (alt) => ({
       posts: [...(alt?.posts ?? []), { id: clientId, userId: uid, takenOn: today, planSessionId: c.planSessionId, forDate: c.forDate, caption: c.caption, createdAt: new Date().toISOString(), backPath, frontPath: null }],
       jokers: alt?.jokers ?? [],

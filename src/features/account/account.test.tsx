@@ -8,7 +8,7 @@ import type { Post } from '../../../shared/domain/types.ts'
 const { signOut, saveName, saveAvatar } = vi.hoisted(() => ({ signOut: vi.fn(), saveName: vi.fn(), saveAvatar: vi.fn() }))
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signOut } } }))
 vi.mock('../../lib/queries/profile', () => ({ saveName, saveAvatar }))
-vi.mock('../../lib/queries/book', () => ({ usePhotoUrl: (path: string | null) => ({ data: path ? `https://foto/${path}` : undefined }) }))
+vi.mock('../../lib/queries/book', async (echt) => ({ ...(await echt<object>()), usePhotoUrl: (path: string | null) => ({ data: path ? `https://foto/${path}` : undefined }) }))
 vi.mock('../../lib/today', () => ({ today: () => '2026-12-16' }))
 
 import { BottomNav } from '../../ui/BottomNav'

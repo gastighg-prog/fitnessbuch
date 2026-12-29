@@ -3,7 +3,9 @@ import { Outlet, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMeine } from '../../lib/meine'
 import { verwirf } from '../../lib/outbox'
+import { kleinPfad } from '../../lib/queries/book'
 import { saveAvatar, saveName } from '../../lib/queries/profile'
+import { KeinBild } from '../../lib/image'
 import { useTemplates } from '../../lib/queries/plan'
 import { verwirfProtokolle } from '../../lib/queries/protokoll'
 import { speichereVorlieben, type Vorlieben } from '../../lib/queries/vorlieben'
@@ -16,32 +18,16 @@ import { InstallHint } from '../push/InstallHint'
 import { usePush } from '../push/usePush'
 import { Avatar } from '../../ui/Avatar'
 import { Blatt } from '../../ui/Blatt'
-import { ErklaerungKnopf } from '../../ui/Erklaerung'
+import { ErklaerungKnopf, RegelnKnopf } from '../../ui/Erklaerung'
 import { Linie, type LinieName } from '../../ui/icons'
 import { HalteKnopf, Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
 import { Kopf, Voll } from '../../ui/Voll'
 import { planHandlung } from '../../lib/meine'
 import { SprachWahl } from '../../ui/SprachWahl'
+import { useAbmelden } from './abmelden'
 import { de } from '../../i18n/de'
 import { wort } from '../../i18n/sprache'
-
-/** Alles, was von diesem Konto auf dem Gerät liegt; das Aussehen bleibt. */
-export function raeumeAuf() {
-  for (const k of ['fitnessbuch.cache', 'proof.training', 'proof.club', 'proof.antworten', 'proof.code', 'proof.profil']) localStorage.removeItem(k)
-  void navigator.clearAppBadge?.()?.catch(() => {})
-}
-
-export function useAbmelden() {
-  const qc = useQueryClient(), navigate = useNavigate()
-  // Lokal abmelden (klappt auch offline) und die gespeicherten Daten des Kontos vom Gerät löschen
-  return async () => {
-    await supabase.auth.signOut({ scope: 'local' })
-    qc.clear()
-    raeumeAuf()
-    void navigate('/login')
-  }
-}
 
 function Zeile({ icon, titel, unter, wert, onClick }: { icon: LinieName; titel: string; unter?: string; wert?: string; onClick: () => void }) {
   return <button onClick={onClick}><Linie n={icon} /><span><strong>{titel}</strong>{unter && <small>{unter}</small>}</span><em>{wert}<Linie n="weiter" /></em></button>
@@ -132,7 +118,7 @@ export function DatenschutzSeite() {
     <Seite titel={de.settings.datenschutz}>
       <div className="grup">{m && <Schalter titel={de.settings.lernen} unter={de.settings.lernenUnter} an={m.vorlieben.lernen} onClick={() => void speichereVorlieben(qc, m.uid, { lernen: !m.vorlieben.lernen }).catch(() => toast(de.common.error))} />}</div>
       {de.settings.datenText.map((t) => <p key={t} className="rat2">{t}</p>)}
-      <ErklaerungKnopf />
+      <p className="zweitexte"><ErklaerungKnopf /><RegelnKnopf /></p>
     </Seite>
   )
 }
@@ -144,10 +130,13 @@ function Loeschen() {
     setBusy(true)
     const uid = m!.uid
     // Fotos zuerst: danach fehlt das Recht dazu
-    const photos = supabase.storage.from('photos'), dateien = m!.posts.flatMap((p) => [p.backPath, p.frontPath]).filter((x): x is string => !!x)
-    const avatare = (await photos.list(`${uid}/avatar`)).data?.map((f) => `${uid}/avatar/${f.name}`) ?? []
-    for (let i = 0; i < dateien.length + avatare.length; i += 100) {
-      const { error } = await photos.remove([...dateien, ...avatare].slice(i, i + 100))
+    const photos = supabase.storage.from('photos'), dateien = new Set(m!.posts.flatMap((p) => [p.backPath, kleinPfad(p.backPath), p.frontPath]).filter((x): x is string => !!x))
+    // auch was ohne Eintrag liegen geblieben ist, zum Beispiel nach einem abgebrochenen Hochladen; ein Ordner je Foto
+    const liste = async (pfad: string) => (await photos.list(pfad, { limit: 1000 })).data ?? []
+    for (const f of await liste(uid)) if (f.name !== 'avatar') for (const n of ['back', 'klein', 'front']) dateien.add(`${uid}/${f.name}/${n}.jpg`)
+    for (const f of await liste(`${uid}/avatar`)) dateien.add(`${uid}/avatar/${f.name}`)
+    for (let i = 0; i < dateien.size; i += 100) {
+      const { error } = await photos.remove([...dateien].slice(i, i + 100))
       if (error) { setBusy(false); toast(de.common.error); return }
     }
     const { error } = await supabase.rpc('delete_account')
@@ -184,7 +173,7 @@ export function Profil() {
       // Name und Bild stehen auch in den Mitgliederlisten
       await Promise.all([qc.invalidateQueries({ queryKey: ['members'] }), qc.invalidateQueries({ queryKey: ['allMembers'] })])
       toast(de.settings.gespeichert)
-    } catch { toast(de.common.error) } finally { setBusy(false) }
+    } catch (e) { toast(e instanceof KeinBild ? de.account.keinBild : navigator.onLine ? de.common.error : de.common.offline) } finally { setBusy(false) }
   }
   function submitName(e: FormEvent) {
     e.preventDefault()

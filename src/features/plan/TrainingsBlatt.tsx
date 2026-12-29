@@ -64,6 +64,7 @@ function Neu({ m, handlung, d }: { m: Meine; handlung: PlanHandlung; d?: number 
   return (
     <>
       <h2>{de.plan.wasAm(de.plan.weekdays[tag])}</h2>
+      {!m.sonder && <p className="unter">{de.plan.jedeWoche}</p>}
       <div className="wahlreihe" style={{ marginTop: 18 }}>
         <button onClick={() => nimm(null)}>{de.plan.sports.kraft}</button>
         {SPORTARTEN.map((n) => <button key={n} onClick={() => nimm(n)}>{wort(n)}</button>)}
@@ -207,6 +208,8 @@ function Aendern({ m, handlung, start }: { m: Meine; handlung: PlanHandlung; sta
         ) : <span />}
         <button className="textk" onClick={loesche}>{de.plan.loeschen}</button>
       </div>
+      {/* gespeichert ist alles schon; ohne Knopf sucht man ihn */}
+      <button className="haupt" style={{ width: '100%' }} onClick={() => zeigBlatt(null)}>{de.common.fertig}</button>
     </div>
   )
 }

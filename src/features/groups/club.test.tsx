@@ -13,7 +13,7 @@ const m = vi.hoisted(() => ({
 const mutation = (mutate: unknown) => ({ mutate, mutateAsync: mutate, isPending: false, isError: false })
 vi.mock('../../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../../lib/today', () => ({ today: () => '2026-12-22' }))
-vi.mock('../../lib/queries/book', () => ({ usePhotoUrl: () => ({ data: undefined }) }))
+vi.mock('../../lib/queries/book', async (echt) => ({ ...(await echt<object>()), usePhotoUrl: () => ({ data: undefined }) }))
 vi.mock('../../lib/queries/groupData', () => ({ useGroupData: m.data }))
 vi.mock('../../lib/queries/groups', () => ({
   useMyGroups: m.groups, useCreateGroup: () => mutation(m.create), useUpdateGroup: () => mutation(m.update),
@@ -193,7 +193,7 @@ test('closing the share menu is not an error, a failed invite is', async () => {
   show()
   await userEvent.click(screen.getByRole('button', { name: de.groups.invite }))
   expect(screen.queryByText(de.common.error)).not.toBeInTheDocument()
-  m.share.mockRejectedValueOnce(new Error('net'))
+  m.invite.mockRejectedValueOnce(new Error('net'))
   await userEvent.click(screen.getByRole('button', { name: de.groups.invite }))
   expect(await screen.findByText(de.common.error)).toBeInTheDocument()
 })

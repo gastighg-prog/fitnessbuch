@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { aufrufe, datei, DB, db, konto, lege, leeren, mailcode, tag, wisch, wochentag } from './hilfe.mjs'
+import { APP, aufrufe, datei, DB, db, GEBAUT, konto, lege, leeren, mailcode, tag, wisch, wochentag } from './hilfe.mjs'
 
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 const heute = tag(0), heuteName = TAGE[wochentag(heute) - 1]
@@ -139,7 +139,7 @@ test('wischen: Bereiche, Tage und zurück aus den Einstellungen', async ({ page 
   await wisch(page, [330, 480], [60, 485])
   await expect(page).toHaveURL(/\/plan$/)
   await wisch(page, [60, 700], [330, 700])
-  await expect(page).toHaveURL(/:5190\/$/)
+  await expect(page).toHaveURL(`${APP}/`)
   await page.goto('/account/einstellungen/datenschutz')
   await expect(page.getByRole('dialog', { name: 'Datenschutz' })).toBeVisible()
   await page.waitForTimeout(450)
@@ -245,7 +245,7 @@ test('Sprache: wie das Handy, in den Einstellungen umstellbar, der Plan bleibt i
   const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Alex' }), uid = sitzung.user.id
   await lege({ plan_sessions: [{ id: 'p', user_id: uid, weekday: wochentag(heute), sport: 'kraft', name: 'Beine', partner_ids: [], valid_from: tag(-7), valid_to: null, details: {} }], training_prefs: [{ user_id: uid, data: { min: 45 } }] })
   // gebaute App, damit auch der Start ohne Netz dabei ist
-  const ctx = await browser.newContext({ locale: 'es-ES', baseURL: 'http://localhost:5191' }), p = await ctx.newPage()
+  const ctx = await browser.newContext({ locale: 'es-ES', baseURL: GEBAUT }), p = await ctx.newPage()
   fehlerFrei(p)
   await p.goto('/login')
   await expect(p.getByRole('heading', { name: '¡Ey, hola!' })).toBeVisible()
@@ -274,7 +274,7 @@ test('Sprache: wie das Handy, in den Einstellungen umstellbar, der Plan bleibt i
 })
 
 test('gebaute App: ohne Netz lässt sich auch eine Unterseite neu laden', async ({ browser }) => {
-  const ctx = await browser.newContext({ baseURL: 'http://localhost:5191' }), p = await ctx.newPage()
+  const ctx = await browser.newContext({ baseURL: GEBAUT }), p = await ctx.newPage()
   await p.goto('/')
   await p.evaluate(async () => { const a = (await navigator.serviceWorker.ready).active!; if (a.state !== 'activated') await new Promise((r) => a.addEventListener('statechange', r, { once: true })) })
   await ctx.setOffline(true)
@@ -283,7 +283,7 @@ test('gebaute App: ohne Netz lässt sich auch eine Unterseite neu laden', async 
 })
 
 test('gebaute App: abgelaufene Sitzung ohne Netz bleibt angemeldet und erholt sich', async ({ browser }) => {
-  const ctx = await browser.newContext({ baseURL: 'http://localhost:5191' }), p = await ctx.newPage()
+  const ctx = await browser.newContext({ baseURL: GEBAUT }), p = await ctx.newPage()
   fehlerFrei(p)
   const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Gabriel' }), uid = sitzung.user.id
   await lege({ plan_sessions: [{ id: 'p', user_id: uid, weekday: wochentag(heute), sport: 'kraft', name: 'Push', partner_ids: [], valid_from: tag(-7), valid_to: null, details: {} }], training_prefs: [{ user_id: uid, data: {} }] })
@@ -301,7 +301,7 @@ test('gebaute App: abgelaufene Sitzung ohne Netz bleibt angemeldet und erholt si
   // Supabase versucht es rund 25 Sekunden lang und meldet dann "keine Sitzung"
   for (let i = 0; i < 40; i++) await p.clock.runFor(1000)
   await expect(p.locator('#home').getByText('Push')).toBeVisible()
-  await expect(p).toHaveURL(/:5191\/$/)
+  await expect(p).toHaveURL(`${GEBAUT}/`)
 
   await ctx.setOffline(false)
   await p.evaluate(() => dispatchEvent(new Event('online')))
@@ -311,7 +311,7 @@ test('gebaute App: abgelaufene Sitzung ohne Netz bleibt angemeldet und erholt si
 })
 
 test('gebaute App: Mitteilung kommt an, Antippen führt in der offenen App zur richtigen Seite, rote 1 solange ein Training offen ist', async ({ browser }) => {
-  const ctx = await browser.newContext({ baseURL: 'http://localhost:5191', permissions: ['notifications'] }), p = await ctx.newPage()
+  const ctx = await browser.newContext({ baseURL: GEBAUT, permissions: ['notifications'] }), p = await ctx.newPage()
   fehlerFrei(p)
   const sitzung = await konto({ email: 'g@test.de', password: 'x', name: 'Mia' }), uid = sitzung.user.id
   await lege({ training_prefs: [{ user_id: uid, data: {} }], plan_sessions: [{ id: 'p', user_id: uid, weekday: wochentag(heute), sport: 'kraft', name: 'Beine', partner_ids: [], valid_from: tag(-7), valid_to: null, details: {} }] })
@@ -328,7 +328,7 @@ test('gebaute App: Mitteilung kommt an, Antippen führt in der offenen App zur r
   await expect.poll(() => p.evaluate(zahl)).toBe(1)
   const sw = ctx.serviceWorkers()[0]; await sw.evaluate(merke)
   const zeigt = () => p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, (n.data as { url: string }).url]))
-  const schicke = (data: string) => c.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:5191', registrationId: nr, data })
+  const schicke = (data: string) => c.send('ServiceWorker.deliverPushMessage', { origin: GEBAUT, registrationId: nr, data })
   await schicke(JSON.stringify({ title: 'Dein Coach', body: 'Zwei Trainings verpasst. Alles gut bei dir?', url: '/coach' }))
   await expect.poll(zeigt).toEqual([['Dein Coach', 'Zwei Trainings verpasst. Alles gut bei dir?', '/coach']])
   expect(await sw.evaluate(zahl)).toBeUndefined()

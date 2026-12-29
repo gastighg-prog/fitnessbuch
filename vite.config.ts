@@ -2,6 +2,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import vercel from './vercel.json' with { type: 'json' }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', ['VITE_', 'VERCEL'])
@@ -9,7 +10,12 @@ export default defineConfig(({ mode }) => {
   if (env.VERCEL && (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY)) {
     throw new Error('VITE_SUPABASE_URL und VITE_SUPABASE_ANON_KEY fehlen in den Vercel-Umgebungsvariablen')
   }
+  // Schutz-Kopfzeilen wie auf Vercel, damit die Tests der gebauten App merken, wenn sie etwas blockieren
+  const kopf = vercel.headers.find((h) => h.source === '/(.*)')!.headers.map(({ key, value }) => [key, value.replaceAll('https://yauelzearqbhcvfzxrbx.supabase.co', env.VITE_SUPABASE_URL ?? '')])
   return {
+    preview: { headers: Object.fromEntries(kopf) },
+    // nur für die Browser-Tests: laufen mehrere gleichzeitig, braucht jeder seinen eigenen Ordner
+    cacheDir: env.VITE_CACHE,
     plugins: [
       react(),
       VitePWA({
@@ -23,8 +29,10 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: 'Proof',
           short_name: 'Proof',
+          description: 'Kein Foto, kein Training. Dein Plan, deine Fotos, dein Club.',
           lang: 'de',
           display: 'standalone',
+          orientation: 'portrait',
           start_url: '/',
           background_color: '#101114',
           theme_color: '#101114',

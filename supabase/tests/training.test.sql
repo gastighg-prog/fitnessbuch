@@ -17,8 +17,8 @@ insert into public.plan_sessions (id, user_id, weekday, sport, name, valid_from)
   ('72000000-0000-0000-0000-000000000003', '70000000-0000-0000-0000-00000000000b', 1, 'kraft', 'Von B', '2026-01-01');
 insert into public.jokers (user_id, plan_session_id, for_date, reason) values ('70000000-0000-0000-0000-00000000000a', '72000000-0000-0000-0000-000000000002', '2026-01-06', 'pause');
 insert into public.posts (id, user_id, taken_on, back_path, client_id) values
-  ('73000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-00000000000a', '2026-01-05', 'x', gen_random_uuid()),
-  ('73000000-0000-0000-0000-00000000000b', '70000000-0000-0000-0000-00000000000b', '2026-01-05', 'x', gen_random_uuid());
+  ('73000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-00000000000a', '2026-01-05', '70000000-0000-0000-0000-00000000000a/x/back.jpg', gen_random_uuid()),
+  ('73000000-0000-0000-0000-00000000000b', '70000000-0000-0000-0000-00000000000b', '2026-01-05', '70000000-0000-0000-0000-00000000000b/x/back.jpg', gen_random_uuid());
 
 -- A ändert den eigenen Plan
 set local role authenticated;

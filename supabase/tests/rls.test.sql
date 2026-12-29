@@ -15,14 +15,14 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 select lives_ok($$ select public.create_group('Gabriel & Freund') $$, 'A creates group');
 select lives_ok($$ insert into public.group_invites(token, group_id, created_by, expires_at)
-  select 'tok1', id, auth.uid(), now() + interval '14 days' from public.groups where created_by = auth.uid() $$, 'A creates invite');
+  select 'einladung-mit-32-zeichen-oder-mehr', id, auth.uid(), now() + interval '14 days' from public.groups where created_by = auth.uid() $$, 'A creates invite');
 insert into public.posts (id, user_id, taken_on, back_path, client_id)
-  values ('10000000-0000-0000-0000-000000000001', auth.uid(), public.berlin_today(), 'x', '20000000-0000-0000-0000-000000000001');
+  values ('10000000-0000-0000-0000-000000000001', auth.uid(), public.berlin_today(), auth.uid() || '/x/back.jpg', '20000000-0000-0000-0000-000000000001');
 select throws_ok($$ insert into public.posts (user_id, taken_on, back_path, client_id)
-  values ('00000000-0000-0000-0000-00000000000b', public.berlin_today(), 'x', gen_random_uuid()) $$,
+  values ('00000000-0000-0000-0000-00000000000b', public.berlin_today(), auth.uid() || '/x/back.jpg', gen_random_uuid()) $$,
   '42501', null, 'A cannot post as B');
 select throws_ok($$ insert into public.posts (user_id, taken_on, back_path, client_id)
-  values (auth.uid(), public.berlin_today(), 'y', '20000000-0000-0000-0000-000000000001') $$,
+  values (auth.uid(), public.berlin_today(), auth.uid() || '/y/back.jpg', '20000000-0000-0000-0000-000000000001') $$,
   '23505', null, 'duplicate client_id rejected');
 select lives_ok($$ update public.app_settings set value = 'false' where key = 'dual_photo_default' $$,
   'non-admin update affects nothing');
@@ -30,7 +30,7 @@ select is((select value from public.app_settings where key = 'dual_photo_default
 
 -- B tritt bei
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}';
-select lives_ok($$ select public.join_group('tok1') $$, 'B joins via token');
+select lives_ok($$ select public.join_group('einladung-mit-32-zeichen-oder-mehr') $$, 'B joins via token');
 select is((select count(*)::int from public.posts), 1, 'B sees A post');
 
 -- C sieht nichts

@@ -51,7 +51,7 @@ export function ClubView({ group, userId }: { group: Group; userId: string }) {
   return (
     <>
       <section className={`cover${cover ? '' : ' ohne'}`} data-bild={cover ? 'dunkel' : 'hell'}>
-        {cover ? <Bild post={cover} /> : <span className="sucher" aria-hidden="true"><i /><i /><i /><i /></span>}
+        {cover ? <Bild post={cover} gross /> : <span className="sucher" aria-hidden="true"><i /><i /><i /><i /></span>}
         {group.createdBy === userId && <button className="rund" aria-label={de.club.edit} onClick={() => void navigate(`/gruppen/${group.id}/bearbeiten`)}><Linie n="stift" /></button>}
         <div className="txt">
           <Crest color={group.crestColor} icon={group.crestIcon} size={54} />
