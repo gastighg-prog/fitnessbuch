@@ -637,3 +637,7 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
   .quer span{width:34px;height:60px;border:3px solid;border-radius:9px;animation:hochkant 2.2s var(--ease) infinite}
 }
 @keyframes hochkant{0%,15%{rotate:90deg}55%,100%{rotate:0deg}}
+
+/* Startseite ohne Foto: der Knopf zum Loslegen bleibt ganz, und auf kleinen Handys macht die Scheibe der Überschrift Platz */
+.hero .zeile>.knopf{flex:none}.hero .zeile .leise span{color:inherit}
+@media(max-height:700px){.startfigur{scale:.68;transform-origin:50% 0}}

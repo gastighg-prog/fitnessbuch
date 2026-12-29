@@ -45,7 +45,7 @@ export function mitZeit<T extends Training>(t: T, min: number, v: PlanWunsch): T
 
 /** Neues Training für einen Tag: Kraft nach den Regeln des Plans, alles andere nur mit Zeit. */
 export function neuesTraining(name: string | null, d: number, v: PlanWunsch): Training {
-  if (name === null) return { ...buildPlan({ ...nurKraft(v), days: [d], min: 45 })[0], zeit: 45 }
+  if (name === null) return { ...buildPlan({ ...nurKraft(v), days: [d], min: v.min })[0], zeit: v.min }
   return { name, namen: [name], art: 'extra', d, min: 45, zeit: 45, dauer: 45, bloecke: [[{ name: 'Locker anfangen, dann steigern', saetze: 1, wdh: '45 Min.', g: '' }]] }
 }
 export const SPORTARTEN = EXTRAS

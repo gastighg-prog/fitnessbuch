@@ -214,3 +214,42 @@ test('vertippte Adresse: Home statt einer leeren Seite', async ({ page: p }) => 
   await p.goto('/gibt/es/nicht')
   await expect(p.locator('#home h1')).toBeVisible()
 })
+
+test('angemeldet an einem Pausentag: sofort loslegen, und das Training führt sauber bis zum Foto', async ({ page: p }) => {
+  test.setTimeout(90_000)
+  const s = await konto({ email: 'a@test.de', password: 'x', name: 'Mia' }), uid = s.user.id, morgen = tag(1)
+  const z = (name: string, wdh: string) => ({ name, saetze: 2, wdh, g: 'x', m: 'x' })
+  const details = { art: 'kraft', namen: ['Ganzkörper'], min: 60, dauer: 60, zeit: 60, zahl: 3, warm: 5, bloecke: [[z('Beinpresse', '8–12'), z('Latzug', '8–12')], [z('Plank', '20 Sek.')]] }
+  await lege({ training_prefs: [{ user_id: uid, data: { min: 60 } }], plan_sessions: [{ ...training(uid), weekday: wochentag(morgen), name: 'Ganzkörper', valid_from: heute, details }] }); await angemeldet(p, s)
+  await p.goto('/')
+  await expect(p.locator('#home').getByText(/^Dein erstes Training ist am /)).toBeVisible()
+  await p.getByRole('button', { name: 'Heute loslegen' }).click()
+  await expect(p).toHaveURL(/\/training$/)
+  // vorgezogen nur diese Woche, danach gilt wieder der normale Plan
+  const zeilen = (await db()).plan_sessions as { weekday: number; valid_from: string; valid_to: string | null }[]
+  expect(zeilen.some((x) => x.weekday === wochentag(heute) && x.valid_from === heute && x.valid_to)).toBe(true)
+  expect(zeilen.some((x) => x.weekday === wochentag(morgen) && x.valid_to === null)).toBe(true)
+
+  const tm = p.locator('#tm'), tipp = tm.locator('.tm-tipp').first(), gesehen: string[] = []
+  await expect(tipp).toHaveText(/^Im Wechsel mit Latzug\. Ziel: 8–12\./)
+  while (!(await tm.getByRole('button', { name: 'Foto machen' }).isVisible())) {
+    const titel = await tm.locator('h1').innerText(), text = await tipp.innerText()
+    gesehen.push(titel.replace(/\s+/g, ' ')); expect(text).not.toContain('..')
+    // bei einer Übung ohne Gewicht stellt der Regler auch im zweiten Satz die Sekunden
+    if (titel.startsWith('Plank')) await expect(tm.locator('.tm-werte [aria-pressed=true]')).toContainText('Sekunden')
+    await tm.getByRole('button', { name: 'Satz geschafft' }).click()
+    const pause = tm.getByRole('button', { name: 'Pause beenden' }); if (await pause.isVisible()) await pause.click()
+  }
+  expect(gesehen).toEqual(['Beinpresse Satz 1 von 2', 'Latzug Satz 1 von 2', 'Beinpresse Satz 2 von 2', 'Latzug Satz 2 von 2', 'Plank Satz 1 von 2', 'Plank Satz 2 von 2'])
+})
+
+test('neues Training: sagt, dass es jede Woche gilt, und hat am Ende einen Knopf', async ({ page: p }) => {
+  const s = await konto({ email: 'a@test.de', password: 'x', name: 'Mia' }); await lege({ training_prefs: [{ user_id: s.user.id, data: { min: 60 } }] }); await angemeldet(p, s)
+  await p.goto('/')
+  await p.locator('#home .kopf button').first().click(); await p.getByRole('menuitem', { name: 'Training planen' }).click()
+  await expect(p.getByText('Gilt ab jetzt jede Woche.')).toBeVisible()
+  await p.getByRole('dialog').getByRole('button', { name: 'Krafttraining', exact: true }).click()
+  await p.getByRole('dialog').getByRole('button', { name: 'Fertig', exact: true }).click()
+  await expect(p.getByRole('dialog')).toBeHidden()
+  await expect.poll(async () => ((await db()).plan_sessions[0]?.details as { zeit: number } | undefined)?.zeit).toBe(60)
+})
