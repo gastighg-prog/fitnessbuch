@@ -14,6 +14,7 @@ import { nudge } from '../push/usePush'
 import { Avatar } from '../../ui/Avatar'
 import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
+import { Umriss } from '../../ui/Umriss'
 import { de } from '../../i18n/de'
 
 const uhr = (iso: string) => new Date(iso).toLocaleTimeString(de.common.gebiet, { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })
@@ -60,7 +61,7 @@ function Anstupsen({ userId }: { userId: string }) {
 function Drinnen({ m, clubId, clubName }: { m: Meine; clubId: string; clubName: string }) {
   // gleicher Zeitraum wie im Club, damit beide Seiten dieselben geladenen Daten nutzen
   const data = useGroupData(clubId, m.heute, 5), stempel = useStempel().data ?? []
-  if (data.loading) return null
+  if (data.loading) return <div className="pad"><div className="reihe"><h2>{de.club.heute}</h2></div><Umriss hoehen={[312, 312]} quer /></div>
   const wer = (id: string) => data.members.find((x) => x.userId === id)
   const woche = data.weeks[0], heute = data.posts.filter((p) => p.takenOn === m.heute && p.userId !== m.uid).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const fehlt = woche.memberWeeks.filter((w) => w.userId !== m.uid && w.slots.some((s) => s.date === m.heute && s.state === 'offen')).slice(0, 3)

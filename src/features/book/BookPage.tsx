@@ -4,6 +4,7 @@ import { useGroupData } from '../../lib/queries/groupData'
 import { today as getToday } from '../../lib/today'
 import { useSession } from '../auth/useSession'
 import { zeigFoto } from '../foto/FotoEbene'
+import { Umriss } from '../../ui/Umriss'
 import { Kopf, Voll } from '../../ui/Voll'
 import { WeekGrid } from './WeekGrid'
 import { de } from '../../i18n/de'
@@ -17,7 +18,7 @@ function Buch() {
   const { groupId } = useParams(), uid = useSession().user?.id
   const [weeksBack, setWeeksBack] = useState(4)
   const data = useGroupData(groupId, getToday(), weeksBack)
-  if (data.loading) return <p className="muted">{de.common.loading}</p>
+  if (data.loading) return <Umriss hoehen={[260, 260, 260]} />
   const name = (id: string) => (id === uid ? de.foto.deins : data.members.find((m) => m.userId === id)?.displayName ?? '?')
   return (
     <>

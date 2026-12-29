@@ -80,7 +80,7 @@ test('next event can be joined and left again', async () => {
 test('joined event shows who is in, former members are left out', async () => {
   m.events.mockReturnValue({ data: [event({ going: ['u', 'weg'] })] })
   show()
-  expect(screen.getByRole('img', { name: de.events.going('Gabriel', 1) })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: de.events.going('Gabriel', 1) })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: de.events.joined }))
   expect(m.rsvp).toHaveBeenCalledWith({ eventId: 'e', going: false })
 })

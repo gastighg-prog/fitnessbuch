@@ -8,6 +8,7 @@ import { upcomingEvents, type ClubEvent } from '../../../shared/domain/club.ts'
 import type { LocalDate } from '../../../shared/domain/types.ts'
 import { addDays, monthRange, toLocalDate, weekdayOf } from '../../../shared/domain/week.ts'
 import { Linie } from '../../ui/icons'
+import { Umriss } from '../../ui/Umriss'
 import { Kopf, Voll } from '../../ui/Voll'
 import { EventCard } from './EventCard'
 import { EventForm } from './EventForm'
@@ -26,7 +27,7 @@ function Kalender() {
   const events = useEvents(groupId)
   const members = useGroupMembers(groupId)
   const [month, setMonth] = useState(monthRange(today)[0])
-  const [day, setDay] = useState<LocalDate | null>(null)
+  const [day, setDay] = useState<LocalDate | null>(null), [richtung, setRichtung] = useState(0)
   const [form, setForm] = useState<{ event?: ClubEvent } | null>(params.has('neu') ? {} : null)
 
   const all = events.data ?? []
@@ -35,6 +36,7 @@ function Kalender() {
   const [first, last] = monthRange(month)
 
   function showMonth(d: LocalDate, selected: LocalDate | null = null) {
+    setRichtung(Math.sign(d.localeCompare(first)))
     setMonth(monthRange(d)[0])
     setDay(selected)
   }
@@ -47,7 +49,7 @@ function Kalender() {
           <button className="rund" aria-label={de.events.previousMonth} onClick={() => showMonth(addDays(first, -1))}><Linie n="links" /></button>
           <button className="rund" aria-label={de.events.nextMonth} onClick={() => showMonth(addDays(last, 1))}><Linie n="weiter" /></button>
         </div>
-        <div className="monat-raster">
+        <div key={month} className={`monat-raster${richtung ? ' blaettert' : ''}`} style={{ '--r': richtung } as React.CSSProperties}>
           {de.plan.weekdaysShort.map((w) => <span key={w} aria-hidden="true">{w}</span>)}
           {Array.from({ length: Number(last.slice(8)) }, (_, i) => addDays(first, i)).map((d) => {
             const n = onDay(d).length
@@ -76,7 +78,7 @@ function Kalender() {
         <h2 className="gross2">{day ? label(day, { weekday: 'long', day: 'numeric', month: 'long' }) : de.events.upcoming}</h2>
         {day && <button className="textk" onClick={() => setDay(null)}>{de.events.all}</button>}
       </div>
-      {!events.data && <p className={events.isError ? 'error' : 'muted'}>{events.isError ? de.common.error : de.common.loading}</p>}
+      {!events.data && (events.isError ? <p className="error">{de.common.error}</p> : <Umriss hoehen={[132]} />)}
       {events.data && list.length === 0 && <p className="muted">{day ? de.events.noneOnDay : de.events.none}</p>}
       <div className="termine">
         {user && list.map((e) => (

@@ -3,12 +3,12 @@
 .view > .page, .voll > .page { padding-left: 20px; padding-right: 20px; }
 .muted { color: var(--soft); font-size: 15px; line-height: 1.4; }
 .error { color: var(--fehler); font-size: 15px; line-height: 1.4; }
-.karteikarte { background: var(--field); border-radius: 24px; padding: 18px; margin-bottom: 12px; }
+.karteikarte { background: var(--field); border-radius: 24px; padding: 16px; margin-bottom: 12px; }
 .karteikarte h2 { color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -.03em; margin: 0 0 10px; }
 .karteikarte h3 { font-size: 16px; font-weight: 700; margin: 14px 0 6px; }
 .karteikarte .leise, .karteikarte .feld { background-color: var(--base); }
 .karteikarte .leise:not(.zart) { background-color: var(--btn); }
-.karteikarte label, .beschriftung { display: block; font-size: 15px; font-weight: 600; color: var(--soft); margin: 16px 0 6px 2px; }
+.karteikarte label, .beschriftung { display: block; font-size: 15px; font-weight: 600; color: var(--soft); margin: 16px 0 8px; }
 .karteikarte table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .karteikarte td { padding: 8px 6px 8px 0; vertical-align: middle; overflow-wrap: anywhere; border-top: 1px solid var(--line); }
 textarea.feld { height: auto; padding: 14px 18px; line-height: 1.4; }
