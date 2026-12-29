@@ -51,7 +51,7 @@ function Heute({ m }: { m: Meine }) {
   const handlung = usePlanHandlung(m), sofort = start && jetzt.stand === 'pause' && !!naechstes
   async function heuteLos() {
     const woche = m.tage.filter((t) => t.t && t.am === t.date && t.date > m.heute && t !== naechstes).map((t) => t.t!)
-    if (await handlung!.woche([{ ...naechstes!.t!, d: jetzt.d }, ...woche])) void navigate('/training')
+    if (await handlung!.woche([{ ...naechstes!.t!, d: jetzt.d }, ...woche])) { toast(de.home.vorgezogen(am)); void navigate('/training') }
   }
   const rest = s.planned - s.done, a = m.vorlieben.coachApp ? anlass(m) : null
   const laune: Laune = fertig ? (feiert ? 'jubel' : 'froh') : offen ? '' : 'schlaf'

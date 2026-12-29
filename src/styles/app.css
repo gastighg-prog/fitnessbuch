@@ -641,3 +641,4 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 /* Startseite ohne Foto: der Knopf zum Loslegen bleibt ganz, und auf kleinen Handys macht die Scheibe der Überschrift Platz */
 .hero .zeile>.knopf{flex:none}.hero .zeile .leise span{color:inherit}
 @media(max-height:700px){.startfigur{scale:.68;transform-origin:50% 0}}
+.wofuer-frage{font-size:14px;font-weight:600;margin-bottom:8px}

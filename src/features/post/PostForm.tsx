@@ -33,10 +33,13 @@ export function PostForm({ slots, today, busy, onSubmit, onRetake }: Props) {
   return (
     <form onSubmit={submit}>
       {slots.length > 0 && (
+        <>
+        <p className="wofuer-frage" aria-hidden="true">{de.post.which}</p>
         <div className="wofuer" role="group" aria-label={de.post.which}>
           {slots.map((s) => <button type="button" key={s.session.id + s.date} aria-pressed={gleich(s)} onClick={() => setChoice(s)}>{slotLabel(s, today)}</button>)}
           <button type="button" aria-pressed={choice === null} onClick={() => setChoice(null)}>{de.post.extra}</button>
         </div>
+        </>
       )}
       <input className="unterschrift" aria-label={de.post.caption} placeholder={de.post.caption} maxLength={200} value={caption} onChange={(e) => setCaption(e.target.value)} enterKeyHint="done" />
       <div className="wahl"><button type="button" className="glas" onClick={onRetake}>{de.post.retake}</button><Knopf type="submit" className="post" laeuft={busy}>{de.post.send}</Knopf></div>

@@ -17,7 +17,6 @@ export function useAbmelden() {
   return async () => {
     // solange wir noch angemeldet sind: sonst bekäme dieses Handy weiter Mitteilungen für jemand anderen
     await schalteAus()
-    void navigate('/', { replace: true }) // wer sich danach anmeldet, fängt vorn an und nicht in den Einstellungen des anderen
     await supabase.auth.signOut({ scope: 'local' })
     qc.clear()
     raeumeAuf()

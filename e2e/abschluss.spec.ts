@@ -231,7 +231,7 @@ test('angemeldet an einem Pausentag: sofort loslegen, und das Training führt sa
   expect(zeilen.some((x) => x.weekday === wochentag(morgen) && x.valid_to === null)).toBe(true)
 
   const tm = p.locator('#tm'), tipp = tm.locator('.tm-tipp').first(), gesehen: string[] = []
-  await expect(tipp).toHaveText(/^Im Wechsel mit Latzug\. Ziel: 8–12\./)
+  await expect(tipp).toHaveText(/^Im Wechsel mit: Latzug\. Ziel: 8–12\./)
   while (!(await tm.getByRole('button', { name: 'Foto machen' }).isVisible())) {
     const titel = await tm.locator('h1').innerText(), text = await tipp.innerText()
     gesehen.push(titel.replace(/\s+/g, ' ')); expect(text).not.toContain('..')
@@ -252,4 +252,19 @@ test('neues Training: sagt, dass es jede Woche gilt, und hat am Ende einen Knopf
   await p.getByRole('dialog').getByRole('button', { name: 'Fertig', exact: true }).click()
   await expect(p.getByRole('dialog')).toBeHidden()
   await expect.poll(async () => ((await db()).plan_sessions[0]?.details as { zeit: number } | undefined)?.zeit).toBe(60)
+})
+
+test('Einladen, wenn das Teilen-Menü nicht aufgeht: der Link liegt in der Zwischenablage', async ({ page: p }) => {
+  const s = await konto({ email: 'a@test.de', password: 'x', name: 'Mia' }); await lege({ ...club(s.user.id), training_prefs: [{ user_id: s.user.id, data: {} }] }); await angemeldet(p, s)
+  await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'share', { value: async () => { throw new DOMException('nein', 'NotAllowedError') } }) })
+  await p.goto('/gruppen')
+  await p.locator('#club').getByRole('button', { name: 'Einladen' }).click()
+  await expect(p.getByText('Link kopiert')).toBeVisible()
+  expect(await p.evaluate(() => navigator.clipboard.readText())).toMatch(/\/einladung\/[0-9a-f]{32}$/)
+  // geht auch das nicht ohne neuen Fingertipp, bleibt ein Knopf, und danach ist der Link da
+  await p.evaluate(() => { let n = 0; const echt = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = async (t) => { if (!n++) throw new DOMException('nein', 'NotAllowedError'); return echt(t) } })
+  await p.waitForTimeout(1700)
+  await p.locator('#club').getByRole('button', { name: 'Einladen' }).click()
+  await p.locator('.toast').getByRole('button', { name: 'Einladen' }).click()
+  await expect(p.getByText('Link kopiert. Schick ihn deinen Freunden.')).toBeVisible()
 })

@@ -78,14 +78,15 @@ function Heft({ m }: { m: Meine }) {
 function Kalender({ m, monat, fotos }: { m: Meine; monat: string; fotos: Post[] }) {
   const [erster, letzter] = monthRange(`${monat}-01`), tage: LocalDate[] = []
   for (let d = erster; d <= letzter; d = addDays(d, 1)) tage.push(d)
-  const geplant = new Set(m.basis.map((t) => t.d + 1))
+  // diese Woche so, wie sie wirklich ist (verschoben, Joker), danach nach dem normalen Plan
+  const immer = new Set(m.basis.map((t) => t.d + 1)), geplant = (d: LocalDate) => { const t = m.tage.find((x) => x.date === d); return t ? t.stand === 'offen' : immer.has(weekdayOf(d)) }
   return (
     <div className="kal">
       {de.plan.weekdaysShort.map((t) => <b key={t} aria-hidden="true">{t}</b>)}
       {Array.from({ length: weekdayOf(erster) - 1 }, (_, i) => <span key={`leer${i}`} />)}
       {tage.map((d) => {
         const p = fotos.findLast((x) => x.takenOn === d), nr = Number(d.slice(8))
-        if (!p) return <span key={d} className={`bild${d === m.heute ? ' heute' : d > m.heute && geplant.has(weekdayOf(d)) ? ' offen' : ''}`}>{nr}</span>
+        if (!p) return <span key={d} className={`bild${d === m.heute ? ' heute' : d > m.heute && geplant(d) ? ' offen' : ''}`}>{nr}</span>
         return (
           <button key={d} className="bild" aria-label={de.account.photoFrom(tagUndMonat(d), postTitle(p, m.plans))} onClick={(e) => zeigFoto(p, de.foto.deins, postTitle(p, m.plans), e.currentTarget)}>
             <Bild post={p} />

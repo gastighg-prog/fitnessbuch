@@ -95,7 +95,7 @@ function Uebungssatz({ lauf, protokolle, setze, onFertig }: { lauf: Lauf; protok
   const fertige = lauf.log.filter((q, i): q is Satz => !!q && lauf.l[i].z.name === z.name)
   const soll = wort(z.wdh).replace(/\.$/, '') // „20 Sek.“ am Satzende hätte sonst zwei Punkte
   const tipp = !vor.letztes ? de.training.ersterTipp(soll, schwer) : vor.letztes.kg ? de.training.letztesMal(kgText(vor.letztes.kg), vor.letztes.wdh, vor.mehr, soll) : de.training.letztesMalOhne(vor.letztes.wdh, halt, soll)
-  const paar = lauf.t.bloecke.find((b) => b.length > 1 && b.some((y) => y.name === z.name))?.filter((y) => y.name !== z.name).map((y) => wort(y.name)).join(', ')
+  const paar = lauf.t.bloecke.find((b) => b.length > 1 && b.some((y) => y.name === z.name))?.filter((y) => y.name !== z.name && lauf.l.some((x) => x.z.name === y.name)).map((y) => wort(y.name)).join(', ')
   return (
     <>
       <h1>{wort(z.name)} <em>{de.training.satzVon(s, z.saetze)}</em></h1>

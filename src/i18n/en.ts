@@ -186,7 +186,7 @@ export const texte: Texte = {
     titel: 'Workout', start: 'Start', starten: 'Start workout', weiter: 'Continue workout', unterbrechen: 'Pause workout',
     stand: (n, von) => `${n} of ${von} sets done`, satz: (n) => `set ${n}`, satzVon: (n, von) => `Set ${n} of ${von}`,
     gewicht: 'Weight', sekunden: 'seconds', wiederholungen: 'reps', kgExtra: 'kg extra', einstellen: 'What do you want to adjust?', satzGeschafft: 'Set done', ueberspringen: 'Skip exercise',
-    wechsel: (n) => `Alternating with ${n}.`,
+    wechsel: (n) => `Alternating with: ${n}.`,
     ersterTipp: (ziel, schwer) => `Goal: ${ziel}. ${schwer ? 'Start light, it’s your first time.' : 'Good form comes first.'}`,
     letztesMal: (kg, wdh, mehr, ziel) => `Last time: ${kg} kg, ${wdh} reps.${mehr ? ' 2.5 kg more today.' : ''} Goal: ${ziel}.`,
     letztesMalOhne: (n, halt, ziel) => `Last time: ${n}${halt ? ' seconds' : ' reps'}. Goal: ${ziel}.`,
@@ -234,7 +234,7 @@ export const texte: Texte = {
   },
   home: {
     today: 'Today', thisWeek: 'This week', deineWoche: 'Your week', von: (n) => `of ${n}`, ofPlanned: (done, planned) => `${done} of ${planned}`,
-    imKasten: 'is in the bag.', hatJoker: 'you have a joker.', pause: 'is a rest day.', erstesFoto: 'will be your first photo.', wartet: 'is waiting for your photo.', heuteUm: (uhr) => `Today at ${uhr}`, fotoGehtImmer: 'You can still take a photo any time.', weiterAm: (tag) => `Next up: ${tag}.`, losAm: (tag) => `Your first workout is on ${tag}.`, heuteLos: 'Start today',
+    imKasten: 'is in the bag.', hatJoker: 'you have a joker.', pause: 'is a rest day.', erstesFoto: 'will be your first photo.', wartet: 'is waiting for your photo.', heuteUm: (uhr) => `Today at ${uhr}`, fotoGehtImmer: 'You can still take a photo any time.', weiterAm: (tag) => `Next up: ${tag}.`, losAm: (tag) => `Your first workout is on ${tag}.`, heuteLos: 'Start today', vorgezogen: (tag) => `Your workout from ${tag} is now today. From next week your normal plan applies again.`,
     ersteWoche: 'Your first week.', eineWoche: 'week done.', wochenInFolge: 'weeks in a row.', wocheVoll: 'This week is complete. From Monday, the next one counts.', nichtsGeplant: 'Nothing is planned this week.',
     nochBisSerie: (n, serie) => `${n} more ${n === 1 ? 'workout' : 'workouts'} and ${serie ? `it’ll be ${serie + 1}` : 'your streak starts'}.`,
     stand: { offen: 'planned', fertig: 'made up', joker: 'joker', verpasst: 'missed', pause: 'rest day' }, fotoVom: (tag, was) => `Photo from ${tag}: ${was}`,

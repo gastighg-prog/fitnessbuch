@@ -188,7 +188,7 @@ export const texte: Texte = {
     titel: 'Séance', start: 'Démarrer', starten: 'Démarrer la séance', weiter: 'Reprendre la séance', unterbrechen: 'Interrompre la séance',
     stand: (n, von) => `${n} séries faites sur ${von}`, satz: (n) => `série ${n}`, satzVon: (n, von) => `Série ${n} sur ${von}`,
     gewicht: 'Poids', sekunden: 'secondes', wiederholungen: 'répétitions', kgExtra: 'kg en plus', einstellen: 'Que veux-tu régler ?', satzGeschafft: 'Série faite', ueberspringen: 'Passer l’exercice',
-    wechsel: (n) => `En alternance avec ${n}.`,
+    wechsel: (n) => `En alternance avec : ${n}.`,
     ersterTipp: (ziel, schwer) => `Objectif : ${ziel}. ${schwer ? 'Commence léger, c’est ta première fois.' : 'La technique d’abord.'}`,
     letztesMal: (kg, wdh, mehr, ziel) => `La dernière fois : ${kg} kg, ${wdh} fois.${mehr ? ' Aujourd’hui 2,5 kg de plus.' : ''} Objectif : ${ziel}.`,
     letztesMalOhne: (n, halt, ziel) => `La dernière fois : ${n}${halt ? ' secondes' : ' fois'}. Objectif : ${ziel}.`,
@@ -236,7 +236,7 @@ export const texte: Texte = {
   },
   home: {
     today: 'Aujourd’hui', thisWeek: 'Cette semaine', deineWoche: 'Ta semaine', von: (n) => `sur ${n}`, ofPlanned: (done, planned) => `${done} sur ${planned}`,
-    imKasten: 'c’est dans la boîte.', hatJoker: 'tu as un joker.', pause: 'c’est repos.', erstesFoto: 'ce sera ta première photo.', wartet: 'il manque ta photo.', heuteUm: (uhr) => `Aujourd’hui à ${uhr}`, fotoGehtImmer: 'Tu peux quand même toujours faire une photo.', weiterAm: (tag) => `La suite, c’est ${klein(tag)}.`, losAm: (tag) => `Ta première séance, c’est ${klein(tag)}.`, heuteLos: 'Commencer aujourd’hui',
+    imKasten: 'c’est dans la boîte.', hatJoker: 'tu as un joker.', pause: 'c’est repos.', erstesFoto: 'ce sera ta première photo.', wartet: 'il manque ta photo.', heuteUm: (uhr) => `Aujourd’hui à ${uhr}`, fotoGehtImmer: 'Tu peux quand même toujours faire une photo.', weiterAm: (tag) => `La suite, c’est ${klein(tag)}.`, losAm: (tag) => `Ta première séance, c’est ${klein(tag)}.`, heuteLos: 'Commencer aujourd’hui', vorgezogen: (tag) => `Ta séance de ${klein(tag)} est maintenant aujourd’hui. Dès la semaine prochaine, ton programme normal reprend.`,
     ersteWoche: 'Ta première semaine.', eineWoche: 'semaine réussie.', wochenInFolge: 'semaines d’affilée.', wocheVoll: 'Cette semaine est complète. Dès lundi, la suivante compte.', nichtsGeplant: 'Rien n’est prévu cette semaine.',
     nochBisSerie: (n, serie) => `Encore ${n} ${n === 1 ? 'séance' : 'séances'} et ${serie ? `ça fera ${serie + 1}` : 'ta série commence'}.`,
     stand: { offen: 'prévu', fertig: 'rattrapé', joker: 'joker', verpasst: 'manqué', pause: 'repos' }, fotoVom: (tag, was) => `Photo de ${klein(tag)} : ${was}`,

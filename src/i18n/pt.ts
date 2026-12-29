@@ -191,7 +191,7 @@ export const texte: Texte = {
     titel: 'Treino', start: 'Começar', starten: 'Começar treino', weiter: 'Continuar treino', unterbrechen: 'Interromper treino',
     stand: (n, von) => `${n} de ${von} séries feitas`, satz: (n) => `série ${n}`, satzVon: (n, von) => `Série ${n} de ${von}`,
     gewicht: 'Peso', sekunden: 'segundos', wiederholungen: 'repetições', kgExtra: 'kg extra', einstellen: 'O que queres ajustar?', satzGeschafft: 'Série feita', ueberspringen: 'Saltar exercício',
-    wechsel: (n) => `A alternar com ${n}.`,
+    wechsel: (n) => `A alternar com: ${n}.`,
     ersterTipp: (ziel, schwer) => `Objetivo: ${ziel}. ${schwer ? 'Começa leve, é a tua primeira vez.' : 'A técnica vem primeiro.'}`,
     letztesMal: (kg, wdh, mehr, ziel) => `Da última vez: ${kg} kg, ${wdh} ${wdh === 1 ? 'repetição' : 'repetições'}.${mehr ? ' Hoje mais 2,5 kg.' : ''} Objetivo: ${ziel}.`,
     letztesMalOhne: (n, halt, ziel) => `Da última vez: ${n}${halt ? ' segundos' : ' repetições'}. Objetivo: ${ziel}.`,
@@ -239,7 +239,7 @@ export const texte: Texte = {
   },
   home: {
     today: 'Hoje', thisWeek: 'Esta semana', deineWoche: 'A tua semana', von: (n) => `de ${n}`, ofPlanned: (done, planned) => `${done} de ${planned}`,
-    imKasten: 'já está.', hatJoker: 'tens um joker.', pause: 'é dia de descanso.', erstesFoto: 'vai ser a tua primeira foto.', wartet: 'está à espera da tua foto.', heuteUm: (uhr) => `Hoje às ${uhr}`, fotoGehtImmer: 'Mesmo assim, podes sempre tirar uma foto.', weiterAm: (tag) => `Continuas ${am(tag)}.`, losAm: (tag) => `O teu primeiro treino é ${am(tag)}.`, heuteLos: 'Começar hoje',
+    imKasten: 'já está.', hatJoker: 'tens um joker.', pause: 'é dia de descanso.', erstesFoto: 'vai ser a tua primeira foto.', wartet: 'está à espera da tua foto.', heuteUm: (uhr) => `Hoje às ${uhr}`, fotoGehtImmer: 'Mesmo assim, podes sempre tirar uma foto.', weiterAm: (tag) => `Continuas ${am(tag)}.`, losAm: (tag) => `O teu primeiro treino é ${am(tag)}.`, heuteLos: 'Começar hoje', vorgezogen: (tag) => `O teu treino ${vom(tag)} passou para hoje. A partir da próxima semana volta o teu plano normal.`,
     ersteWoche: 'A tua primeira semana.', eineWoche: 'semana conseguida.', wochenInFolge: 'semanas seguidas.', wocheVoll: 'Esta semana está completa. A partir de segunda conta a próxima.', nichtsGeplant: 'Esta semana não há nada planeado.',
     nochBisSerie: (n, serie) => `${n === 1 ? 'Falta 1 treino' : `Faltam ${n} treinos`} para ${serie ? `chegares a ${serie + 1}` : 'a tua série começar'}.`,
     stand: { offen: 'planeado', fertig: 'recuperado', joker: 'joker', verpasst: 'falhado', pause: 'descanso' }, fotoVom: (tag, was) => `Foto ${vom(tag)}: ${was}`,

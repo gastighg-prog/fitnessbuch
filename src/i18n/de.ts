@@ -189,7 +189,7 @@ export const de = {
     titel: 'Training', start: 'Starten', starten: 'Training starten', weiter: 'Weiter trainieren', unterbrechen: 'Training unterbrechen',
     stand: (n: number, von: number) => `${n} von ${von} Sätzen geschafft`, satz: (n: number) => `Satz ${n}`, satzVon: (n: number, von: number) => `Satz ${n} von ${von}`,
     gewicht: 'Gewicht', sekunden: 'Sekunden', wiederholungen: 'Wiederholungen', kgExtra: 'kg extra', einstellen: 'Was möchtest du einstellen?', satzGeschafft: 'Satz geschafft', ueberspringen: 'Übung überspringen',
-    wechsel: (n: string) => `Im Wechsel mit ${n}.`,
+    wechsel: (n: string) => `Im Wechsel mit: ${n}.`,
     ersterTipp: (ziel: string, schwer: boolean) => `Ziel: ${ziel}. ${schwer ? 'Fang leicht an, das ist dein erstes Mal.' : 'Saubere Technik geht vor.'}`,
     letztesMal: (kg: string, wdh: number, mehr: boolean, ziel: string) => `Letztes Mal: ${kg} kg, ${wdh}-mal.${mehr ? ' Heute 2,5 kg mehr.' : ''} Ziel: ${ziel}.`,
     letztesMalOhne: (n: number, halt: boolean, ziel: string) => `Letztes Mal: ${n}${halt ? ' Sekunden' : '-mal'}. Ziel: ${ziel}.`,
@@ -237,7 +237,7 @@ export const de = {
   },
   home: {
     today: 'Heute', thisWeek: 'Diese Woche', deineWoche: 'Deine Woche', von: (n: number) => `von ${n}`, ofPlanned: (done: number, planned: number) => `${done} von ${planned}`,
-    imKasten: 'ist im Kasten.', hatJoker: 'hast du einen Joker.', pause: 'ist Pause.', erstesFoto: 'wird dein erstes Foto.', wartet: 'wartet auf dein Foto.', heuteUm: (uhr: string) => `Heute um ${uhr} Uhr`, fotoGehtImmer: 'Ein Foto geht trotzdem immer.', weiterAm: (tag: string) => `Weiter geht es am ${tag}.`, losAm: (tag: string) => `Dein erstes Training ist am ${tag}.`, heuteLos: 'Heute loslegen',
+    imKasten: 'ist im Kasten.', hatJoker: 'hast du einen Joker.', pause: 'ist Pause.', erstesFoto: 'wird dein erstes Foto.', wartet: 'wartet auf dein Foto.', heuteUm: (uhr: string) => `Heute um ${uhr} Uhr`, fotoGehtImmer: 'Ein Foto geht trotzdem immer.', weiterAm: (tag: string) => `Weiter geht es am ${tag}.`, losAm: (tag: string) => `Dein erstes Training ist am ${tag}.`, heuteLos: 'Heute loslegen', vorgezogen: (tag: string) => `Dein Training von ${tag} ist jetzt heute. Ab nächster Woche gilt wieder dein normaler Plan.`,
     ersteWoche: 'Deine erste Woche.', eineWoche: 'Woche geschafft.', wochenInFolge: 'Wochen in Folge.', wocheVoll: 'Diese Woche ist voll. Ab Montag zählt die nächste.', nichtsGeplant: 'Diese Woche ist nichts geplant.',
     nochBisSerie: (n: number, serie: number) => `Noch ${n} ${n === 1 ? 'Training' : 'Trainings'}, dann ${serie ? `sind es ${serie + 1}` : 'startet deine Serie'}.`,
     stand: { offen: 'geplant', fertig: 'nachgeholt', joker: 'Joker', verpasst: 'verpasst', pause: 'Pause' }, fotoVom: (tag: string, was: string) => `Foto von ${tag}: ${was}`,
