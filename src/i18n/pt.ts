@@ -346,7 +346,7 @@ export const uebungen: Record<string, string> = {
 
 export const erklaerung: Erklaerung = {
   titel: 'Política de privacidade',
-  stand: 'Atualizado em 27 de dezembro de 2026',
+  stand: 'Atualizado em 29 de dezembro de 2026',
   teile: [
     { titel: 'Em poucas palavras', text: [
       'O Proof só guarda aquilo de que a app precisa. Não há publicidade nem rastreio, e não vendemos dados.',
@@ -391,13 +391,13 @@ export const erklaerung: Erklaerung = {
       'O Proof é a partir dos 13 anos. Se tiveres menos de 16, os teus pais têm de concordar. Podem escrever-nos quando quiserem.',
     ] },
     { titel: 'Quanto tempo guardamos', text: [
-      'A tua conta e tudo o que lá está ficam até a apagares. Nesse momento desaparecem logo as tuas fotos, o teu plano, os teus pesos, as tuas mensagens de erro e os eventos que criaste. Se houver mais pessoas no teu clube, ele continua para elas.',
+      'A tua conta e tudo o que lá está ficam até a apagares. Nesse momento desaparecem logo as tuas fotos, o teu plano, os teus pesos, as tuas mensagens de erro e os eventos que criaste. Se houver mais pessoas no teu clube, ele continua para elas. As fotos que os telemóveis delas já tinham carregado deixam de aparecer lá.',
       'Apagamos as frases para o coach e as mensagens de erro ao fim de 90 dias, e a lista das notificações enviadas ao fim de 60 dias.',
-      'Se nunca escreveres o código do e-mail, apagamos o teu registo ao fim de 7 dias.',
+      'Se não acabares o registo, apagamo-lo ao fim de 7 dias.',
       'A Supabase, a Vercel e a Google têm os seus próprios registos técnicos, por exemplo com endereços IP. São elas que decidem quanto tempo os guardam.',
     ] },
     { titel: 'No teu telemóvel', text: [
-      'Para a app também abrir sem internet, a tua sessão, o teu plano e as tuas definições estão no teu telemóvel. Não há cookies de publicidade.',
+      'Para a app também abrir sem internet, a tua sessão, o teu plano, as tuas definições e as últimas fotos que viste estão no teu telemóvel. Não há cookies de publicidade.',
       'Quando terminas a sessão, tiramos os teus dados do telemóvel. Só fica o que ainda não foi enviado, para não se perder nenhum treino. Se apagares a conta, isso também desaparece.',
     ] },
     { titel: 'Os teus direitos', text: [

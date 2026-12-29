@@ -341,7 +341,7 @@ export const uebungen: Record<string, string> = {
 
 export const erklaerung: Erklaerung = {
   titel: 'Privacy policy',
-  stand: 'Last updated: 27 December 2026',
+  stand: 'Last updated: 29 December 2026 ',
   teile: [
     { titel: 'In short', text: [
       'Proof only stores what the app needs. There are no ads and no tracking, and we don’t sell any data.',
@@ -386,13 +386,13 @@ export const erklaerung: Erklaerung = {
       'Proof is for ages 13 and up. If you’re under 16, your parents have to agree. They can write to us at any time.',
     ] },
     { titel: 'How long we keep it', text: [
-      'Your account and everything in it stays until you delete it. Then your photos, your plan, your weights, your error messages and the events you created disappear immediately. If there are others in your club, it stays for them.',
+      'Your account and everything in it stays until you delete it. Then your photos, your plan, your weights, your error messages and the events you created disappear immediately. If there are others in your club, it stays for them. Photos their phones had already loaded are no longer shown there.',
       'We delete sentences for the coach and error messages after 90 days, and the list of sent notifications after 60 days.',
-      'If you never enter the code from the email, we delete your sign-up after 7 days.',
+      'If you don’t finish signing up, we delete your sign-up after 7 days.',
       'Supabase, Vercel and Google keep their own technical logs, for example with IP addresses. They decide for themselves how long they keep them.',
     ] },
     { titel: 'On your phone', text: [
-      'So the app starts without a connection, your sign-in, your plan and your settings are stored on your phone. There are no advertising cookies.',
+      'So the app starts without a connection, your sign-in, your plan, your settings and the photos you last looked at are stored on your phone. There are no advertising cookies.',
       'When you sign out, we clear your data from the phone. Only things that haven’t been uploaded yet stay, so no workout is lost. If you delete your account, that disappears too.',
     ] },
     { titel: 'Your rights', text: [

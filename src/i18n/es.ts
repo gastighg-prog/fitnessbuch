@@ -343,7 +343,7 @@ export const uebungen: Record<string, string> = {
 
 export const erklaerung: Erklaerung = {
   titel: 'Política de privacidad',
-  stand: 'Actualizado el 27 de diciembre de 2026',
+  stand: 'Actualizado el 29 de diciembre de 2026',
   teile: [
     { titel: 'En pocas palabras', text: [
       'Proof solo guarda lo que la app necesita. No hay publicidad ni seguimiento, y no vendemos datos.',
@@ -388,13 +388,13 @@ export const erklaerung: Erklaerung = {
       'Proof es a partir de 13 años. Si tienes menos de 16, tus padres tienen que estar de acuerdo. Pueden escribirnos cuando quieran.',
     ] },
     { titel: 'Cuánto tiempo lo guardamos', text: [
-      'Tu cuenta y todo lo que contiene se queda hasta que la borres. Entonces desaparecen al momento tus fotos, tu plan, tus pesos, tus mensajes de error y las citas que has creado. Si hay más gente en tu club, el club sigue para ellos.',
+      'Tu cuenta y todo lo que contiene se queda hasta que la borres. Entonces desaparecen al momento tus fotos, tu plan, tus pesos, tus mensajes de error y las citas que has creado. Si hay más gente en tu club, el club sigue para ellos. Las fotos que sus móviles ya habían cargado dejan de mostrarse allí.',
       'Borramos las frases para el coach y los mensajes de error a los 90 días, y la lista de notificaciones enviadas a los 60 días.',
-      'Si nunca escribes el código del correo, borramos tu registro a los 7 días.',
+      'Si no terminas de registrarte, borramos tu registro a los 7 días.',
       'Supabase, Vercel y Google llevan sus propios registros técnicos, por ejemplo con direcciones IP. Cuánto tiempo los guardan lo deciden ellos.',
     ] },
     { titel: 'En tu móvil', text: [
-      'Para que la app arranque también sin conexión, tu sesión, tu plan y tus ajustes están en tu móvil. No hay cookies publicitarias.',
+      'Para que la app arranque también sin conexión, tu sesión, tu plan, tus ajustes y las últimas fotos que has visto están en tu móvil. No hay cookies publicitarias.',
       'Al cerrar sesión quitamos tus datos del móvil. Solo queda lo que aún no se ha subido, para que no se pierda ningún entrenamiento. Si borras tu cuenta, eso también desaparece.',
     ] },
     { titel: 'Tus derechos', text: [

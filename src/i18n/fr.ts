@@ -343,7 +343,7 @@ export const uebungen: Record<string, string> = {
 
 export const erklaerung: Erklaerung = {
   titel: 'Politique de confidentialité',
-  stand: 'Mise à jour : 27 décembre 2026',
+  stand: 'Mise à jour : 29 décembre 2026',
   teile: [
     { titel: 'En bref', text: [
       'Proof n’enregistre que ce dont l’app a besoin. Il n’y a ni publicité ni pistage, et nous ne vendons aucune donnée.',
@@ -388,13 +388,13 @@ export const erklaerung: Erklaerung = {
       'Proof est ouvert à partir de 13 ans. Si tu as moins de 16 ans, tes parents doivent être d’accord. Ils peuvent nous écrire à tout moment.',
     ] },
     { titel: 'Combien de temps nous les gardons', text: [
-      'Ton compte et tout ce qu’il contient restent jusqu’à ce que tu le supprimes. Tes photos, ton programme, tes poids, tes messages d’erreur et les rendez-vous que tu as créés disparaissent alors aussitôt. S’il y a d’autres personnes dans ton club, il reste pour elles.',
+      'Ton compte et tout ce qu’il contient restent jusqu’à ce que tu le supprimes. Tes photos, ton programme, tes poids, tes messages d’erreur et les rendez-vous que tu as créés disparaissent alors aussitôt. S’il y a d’autres personnes dans ton club, il reste pour elles. Les photos déjà chargées sur leurs téléphones n’y sont plus affichées.',
       'Nous supprimons les phrases pour le coach et les messages d’erreur après 90 jours, et la liste des notifications envoyées après 60 jours.',
-      'Si tu n’entres jamais le code reçu par e-mail, nous supprimons ton inscription après 7 jours.',
+      'Si tu ne termines pas ton inscription, nous la supprimons après 7 jours.',
       'Supabase, Vercel et Google tiennent leurs propres journaux techniques, par exemple avec des adresses IP. Ils décident eux-mêmes combien de temps ils les gardent.',
     ] },
     { titel: 'Sur ton téléphone', text: [
-      'Pour que l’app démarre aussi sans réseau, ta connexion, ton programme et tes réglages sont sur ton téléphone. Il n’y a pas de cookies publicitaires.',
+      'Pour que l’app démarre aussi sans réseau, ta connexion, ton programme, tes réglages et les dernières photos que tu as vues sont sur ton téléphone. Il n’y a pas de cookies publicitaires.',
       'Quand tu te déconnectes, nous effaçons tes données du téléphone. Seul reste ce qui n’est pas encore envoyé, pour qu’aucune séance ne soit perdue. Si tu supprimes ton compte, cela disparaît aussi.',
     ] },
     { titel: 'Tes droits', text: [
