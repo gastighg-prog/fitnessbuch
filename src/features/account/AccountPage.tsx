@@ -33,7 +33,8 @@ function Heft({ m }: { m: Meine }) {
     for (let x = dieser; x >= erster; x = monthOf(addDays(`${x}-01`, -1))) monate.push(x)
     return { monate, je }
   }, [m.posts, dieser])
-  const [monat, setMonat] = useState(dieser), [cover, setCover] = useState<Record<string, string>>({})
+  const [monat, setzeMonat] = useState(dieser), [richtung, setRichtung] = useState(0), [cover, setCover] = useState<Record<string, string>>({})
+  const setMonat = (x: string) => { setRichtung(Math.sign(x.localeCompare(monat))); setzeMonat(x) }
   const i = Math.max(0, monate.indexOf(monat)), fotos = je.get(monat) ?? []
   const bildVon = (x: string) => { const l = je.get(x) ?? []; return l.find((p) => p.id === cover[x]) ?? l[l.length - 1] }
   const kopf = bildVon(monat), hefte = monate.filter((x) => je.has(x))
@@ -69,19 +70,19 @@ function Heft({ m }: { m: Meine }) {
           <button className="rund" aria-label={de.events.previousMonth} disabled={i >= monate.length - 1} onClick={() => setMonat(monate[i + 1])}><Linie n="links" /></button>
           <button className="rund" aria-label={de.events.nextMonth} disabled={i === 0} onClick={() => setMonat(monate[i - 1])}><Linie n="weiter" /></button>
         </div>
-        <Kalender m={m} monat={monat} fotos={fotos} />
+        <Kalender key={monat} m={m} monat={monat} fotos={fotos} richtung={richtung} />
       </div>
     </>
   )
 }
 
-function Kalender({ m, monat, fotos }: { m: Meine; monat: string; fotos: Post[] }) {
+function Kalender({ m, monat, fotos, richtung }: { m: Meine; monat: string; fotos: Post[]; richtung: number }) {
   const [erster, letzter] = monthRange(`${monat}-01`), tage: LocalDate[] = []
   for (let d = erster; d <= letzter; d = addDays(d, 1)) tage.push(d)
   // diese Woche so, wie sie wirklich ist (verschoben, Joker), danach nach dem normalen Plan
   const immer = new Set(m.basis.map((t) => t.d + 1)), geplant = (d: LocalDate) => { const t = m.tage.find((x) => x.date === d); return t ? t.stand === 'offen' : immer.has(weekdayOf(d)) }
   return (
-    <div className="kal">
+    <div className={`kal${richtung ? ' blaettert' : ''}`} style={{ '--r': richtung } as React.CSSProperties}>
       {de.plan.weekdaysShort.map((t) => <b key={t} aria-hidden="true">{t}</b>)}
       {Array.from({ length: weekdayOf(erster) - 1 }, (_, i) => <span key={`leer${i}`} />)}
       {tage.map((d) => {

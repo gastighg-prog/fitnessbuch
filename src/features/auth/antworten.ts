@@ -43,14 +43,16 @@ export const merkeAntworten = (a: Antworten) => localStorage.setItem(KEY, JSON.s
 export const vergissAntworten = () => localStorage.removeItem(KEY)
 
 const CODE = 'proof.code', STUNDE = 3_600_000
+/** `neu`: der Code ist für ein neues Passwort */
+interface Wartet { mail: string; am: number; neu?: boolean }
 /** Auf welchen Code noch gewartet wird: das iPhone beendet die App gern, während man in den Mails nachsieht. */
-export function wartetAufCode(): { mail: string; am: number } | null {
+export function wartetAufCode(): Wartet | null {
   try {
-    const x = JSON.parse(localStorage.getItem(CODE) ?? 'null') as { mail: string; am: number } | null
+    const x = JSON.parse(localStorage.getItem(CODE) ?? 'null') as Wartet | null
     return x && Date.now() - x.am < STUNDE ? x : null
   } catch { return null }
 }
-export const merkeCode = (mail: string) => { const x = { mail, am: Date.now() }; localStorage.setItem(CODE, JSON.stringify(x)); return x }
+export const merkeCode = (mail: string, neu = false): Wartet => { const x = { mail, am: Date.now(), neu }; localStorage.setItem(CODE, JSON.stringify(x)); return x }
 export const vergissCode = () => localStorage.removeItem(CODE)
 
 /** Fragt der Ablauf, wie lange jemand am Stück laufen kann? */

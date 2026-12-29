@@ -38,7 +38,7 @@ export const texte: Texte = {
     abgebrochen: 'No se ha completado el inicio de sesión. Inténtalo de nuevo o usa el correo.',
     nurImBrowser: 'Google todavía no funciona en la app de iPhone. Usa «Seguir con el correo». Si tu cuenta es de Google, toca allí «¿Has olvidado tu contraseña?» y crea una.',
     mailFehlt: 'Ahora mismo no podemos enviar correos. Es culpa nuestra. Usa Google mientras tanto o inténtalo más tarde.',
-    forgot: '¿Has olvidado tu contraseña?', linkAn: (mail) => `Si hay una cuenta con ${mail}, enseguida tendrás un enlace en tu correo. Vale una hora. ¿No llega? Mira también en el spam.`, linkNochmal: 'Enviar el enlace otra vez', linkIn: (s) => `Nuevo enlace en ${s} s`,
+    forgot: '¿Has olvidado tu contraseña?', codeWenn: (mail) => `Si hay una cuenta con ${mail}, tu código llegará enseguida.`,
   },
   anmeldung: {
     hey: '¡Ey, hola!', heyText: 'Unas preguntas rápidas y tendrás tu plan de entrenamiento.', los: 'Vamos', oderDrehen: 'O gira el disco',
@@ -144,8 +144,8 @@ export const texte: Texte = {
     add: 'Añadir cita',
     edit: 'Cambiar cita',
     kind: 'Tipo',
-    title: 'Título', titelFehlt: 'Falta el título', zeitFehlt: 'Falta la fecha',
-    when: 'Fecha y hora',
+    title: 'Título', titelBeispiel: 'p. ej. Vuelta al parque', ortBeispiel: 'p. ej. Pabellón', titelFehlt: 'Falta el título', zeitFehlt: 'Falta la fecha',
+    when: 'Cuándo',
     location: 'Lugar (opcional)',
     note: 'Nota (opcional)',
     join: 'Me apunto', joined: 'Vas a ir',
@@ -174,7 +174,7 @@ export const texte: Texte = {
     sonderBis: (name, bis) => `${name} hasta el ${bis}`, beenden: 'Terminar', normalZurueck: 'Vuelve tu plan normal.',
     wasAm: (tag) => `¿Qué haces el ${klein(tag)}?`, jedeWoche: 'Vale cada semana a partir de ahora.', wocheVoll: 'Tu semana ya está llena.', eigene: 'Otro', deineSportart: 'Tu deporte', sportBeispiel: 'p. ej., escalada', hinzufuegen: 'Añadir', ausAuswahl: (n) => `Quitar ${n} de la lista`,
     istRaus: (n) => `Fuera: ${n}.`, istDabei: (n) => `Añadido: ${n}.`, jetztDrin: (n) => `Ahora está: ${n}.`, istJetztAm: (n, tag) => `Ahora el ${klein(tag)}: ${n}.`, geloescht: (n) => `Borrado: ${n}.`, eineBleibt: 'Tiene que quedar un ejercicio.',
-    verschieben: (n) => `Mover ${n}, flecha arriba o abajo`, entfernen: (n) => `Quitar ${n}`, saetze: 'Series', satzWeniger: 'Una serie menos', satzMehr: 'Una serie más', tauschen: 'Cambiar por otro',
+    verschieben: (n) => `Mover ${n}, flecha arriba o abajo`, entfernen: (n) => `Quitar ${n}`, raus: 'Quitar', saetze: 'Series', satzWeniger: 'Una serie menos', satzMehr: 'Una serie más', tauschen: 'Cambiar por otro',
     uebungDazu: 'Añadir ejercicio', wogegen: '¿Por cuál lo cambias?', suchen: 'Busca o escribe el tuyo', alle: 'Todos', teil: { push: 'Empuje', pull: 'Tirón', beine: 'Piernas', core: 'Core', eigen: 'Propio' }, alsEigene: (n) => `«${n}» como ejercicio propio`, neu: 'Nuevo', schonDrin: 'Ese ya está en tu entrenamiento.',
     rat: {
       ohne: 'Sube solo un poco cada semana y evitarás lesiones.', anfang: 'Al principio bastan tres días de fuerza. Los músculos crecen en el descanso.', einTag: 'Con un segundo día trabajarías cada grupo muscular dos veces.',

@@ -36,7 +36,7 @@ export const texte: Texte = {
     abgebrochen: 'Signing in wasn’t completed. Try again or use email.',
     nurImBrowser: 'Google doesn’t work in the iPhone app yet. Use “Continue with email”. If your account uses Google, tap “Forgot your password?” there and set one.',
     mailFehlt: 'We can’t send emails right now. That’s our fault. Use Google for now or try again later.',
-    forgot: 'Forgot your password?', linkAn: (mail) => `If there’s an account for ${mail}, a link will be in your inbox in a moment. It’s valid for one hour. Nothing there? Check your spam too.`, linkNochmal: 'Send the link again', linkIn: (s) => `New link in ${s} s`,
+    forgot: 'Forgot your password?', codeWenn: (mail) => `If there’s an account for ${mail}, your code will be there in a moment.`,
   },
   anmeldung: {
     hey: 'Oh, hey!', heyText: 'A few quick questions, then your training plan is ready.', los: 'Let’s go', oderDrehen: 'Or spin the plate',
@@ -142,8 +142,8 @@ export const texte: Texte = {
     add: 'Add event',
     edit: 'Edit event',
     kind: 'Type',
-    title: 'Title', titelFehlt: 'Title is missing', zeitFehlt: 'Date is missing',
-    when: 'Date and time',
+    title: 'Title', titelBeispiel: 'e.g. Park run', ortBeispiel: 'e.g. Sports hall', titelFehlt: 'Title is missing', zeitFehlt: 'Date is missing',
+    when: 'When',
     location: 'Place (optional)',
     note: 'Note (optional)',
     join: 'I’m in', joined: 'You’re in',
@@ -172,7 +172,7 @@ export const texte: Texte = {
     sonderBis: (name, bis) => `${name} until ${bis}`, beenden: 'End', normalZurueck: 'Your normal plan is back.',
     wasAm: (tag) => `What are you doing on ${tag}?`, jedeWoche: 'Applies every week from now on.', wocheVoll: 'Your week is already full.', eigene: 'Your own', deineSportart: 'Your sport', sportBeispiel: 'e.g. climbing', hinzufuegen: 'Add', ausAuswahl: (n) => `Remove ${n} from the list`,
     istRaus: (n) => `${n} is out.`, istDabei: (n) => `${n} is in.`, jetztDrin: (n) => `${n} is in now.`, istJetztAm: (n, tag) => `${n} is now on ${tag}.`, geloescht: (n) => `${n} has been deleted.`, eineBleibt: 'One exercise has to stay.',
-    verschieben: (n) => `Move ${n}, arrow up or down`, entfernen: (n) => `Remove ${n}`, saetze: 'Sets', satzWeniger: 'One set less', satzMehr: 'One more set', tauschen: 'Swap for another one',
+    verschieben: (n) => `Move ${n}, arrow up or down`, entfernen: (n) => `Remove ${n}`, raus: 'Remove', saetze: 'Sets', satzWeniger: 'One set less', satzMehr: 'One more set', tauschen: 'Swap for another one',
     uebungDazu: 'Add an exercise', wogegen: 'Swap for what?', suchen: 'Search or enter your own', alle: 'All', teil: { push: 'Push', pull: 'Pull', beine: 'Legs', core: 'Core', eigen: 'Your own' }, alsEigene: (n) => `“${n}” as your own exercise`, neu: 'New', schonDrin: 'That one’s already in your workout.',
     rat: {
       ohne: 'Only do a little more each week and you’ll stay healthy.', anfang: 'Three strength days are enough at the start. Muscles grow while you rest.', einTag: 'With a second day, you’d train every muscle group twice.',

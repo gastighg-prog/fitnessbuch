@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AccountIcon, CameraIcon, HomeIcon, Linie, PlanIcon, type LinieName } from './icons'
+import { ruhig } from '../lib/thema'
 import { tippe, type Bereich } from './wischen'
 import { de } from '../i18n/de'
 
@@ -20,8 +21,20 @@ export function BottomNav({ bereich, club, kurz, onNochmal, verdeckt }: Props) {
   const [liste, setListe] = useState<Kurzbefehl[] | null>(null), [offen, setOffen] = useState(false), uhr = useRef(0)
 
   useLayoutEffect(() => {
-    const stell = () => { const b = nav.current?.querySelector<HTMLElement>(`[data-v=${bereich}]`); if (b && mark.current) mark.current.style.transform = `translateX(${b.offsetLeft - 7}px)` }
+    const b = nav.current?.querySelector<HTMLElement>(`[data-v=${bereich}]`), m = mark.current
+    if (!b || !m) return
+    const stell = () => { m.style.transform = `translateX(${b.offsetLeft - 7}px)` }
+    const von = parseFloat(m.style.transform.slice(11)), w = m.offsetWidth
     stell()
+    const nach = b.offsetLeft - 7
+    // die vordere Kante gleitet vor, die hintere holt sie ein
+    if (von >= 0 && von !== nach && m.animate && !ruhig()) {
+      m.animate([
+        { transform: `translateX(${von}px)`, width: `${w}px`, easing: 'cubic-bezier(.3,.6,.5,1)' },
+        { transform: `translateX(${Math.min(von, nach)}px)`, width: `${Math.abs(nach - von) + w}px`, offset: 0.42, easing: 'cubic-bezier(.3,.5,.2,1)' },
+        { transform: `translateX(${nach}px)`, width: `${w}px` },
+      ], 340)
+    }
     addEventListener('resize', stell)
     return () => removeEventListener('resize', stell)
   }, [bereich])

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { ziehZu } from './ziehen'
 import { de } from '../i18n/de'
 
-/** Blatt von unten. Liegt über der Leiste, mit `hoch` auch über ganzen Seiten. */
+/** Blatt von unten, lässt sich nach unten wegziehen. Liegt über der Leiste, mit `hoch` auch über ganzen Seiten. */
 export function Blatt({ offen, onZu, children, titel, hoch }: { offen: boolean; onZu: () => void; children: ReactNode; titel: string; hoch?: boolean }) {
   const [da, setDa] = useState(offen)
   const [an, setAn] = useState(false)
@@ -24,6 +25,9 @@ export function Blatt({ offen, onZu, children, titel, hoch }: { offen: boolean; 
     document.addEventListener('keydown', zu, true)
     return () => document.removeEventListener('keydown', zu, true)
   }, [offen, onZu])
+  const zu = useRef(onZu)
+  zu.current = onZu
+  useEffect(() => { const b = bogen.current; if (offen && da && b) return ziehZu(b, b.previousElementSibling as HTMLElement, () => zu.current()) }, [offen, da])
 
   if (!da && !offen) return null
   return createPortal(

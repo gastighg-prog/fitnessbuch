@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { loescheTermin, useSaveEvent } from '../../lib/queries/events'
 import { berlinToIso, isoToBerlin, type ClubEvent, type EventKind } from '../../../shared/domain/club.ts'
 import type { LocalDate } from '../../../shared/domain/types.ts'
+import { Linie } from '../../ui/icons'
 import { Knopf } from '../../ui/Knopf'
 import { de } from '../../i18n/de'
 
@@ -36,20 +37,21 @@ export function EventForm({ groupId, userId, today, day, event, onClose }: Props
   }
 
   return (
-    <form className="karteikarte" aria-label={heading} onSubmit={submit}>
-      <h2>{heading}</h2>
-      <label htmlFor="ev-kind">{de.events.kind}</label>
-      <select className="feld" id="ev-kind" value={kind} onChange={(e) => setKind(e.target.value as EventKind)}>
-        {(Object.keys(de.events.kinds) as EventKind[]).map((k) => <option key={k} value={k}>{de.events.kinds[k]}</option>)}
-      </select>
-      <label htmlFor="ev-title">{de.events.title}</label>
-      <input className="feld" id="ev-title" required maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
-      <label htmlFor="ev-when">{de.events.when}</label>
-      <input className="feld" id="ev-when" type="datetime-local" required min={event ? undefined : `${today}T00:00`} value={when} onChange={(e) => setWhen(e.target.value)} />
-      <label htmlFor="ev-location">{de.events.location}</label>
-      <input className="feld" id="ev-location" maxLength={80} value={location} onChange={(e) => setLocation(e.target.value)} />
-      <label htmlFor="ev-note">{de.events.note}</label>
-      <textarea className="feld" id="ev-note" rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+    <form className="eingabe" aria-label={heading} onSubmit={submit}>
+      <h2 className="gross2">{heading}</h2>
+      <div className="grup reihen">
+        <label><span>{de.events.title}</span><input required maxLength={60} enterKeyHint="next" placeholder={de.events.titelBeispiel} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        {/* wie bei der Sprache: unsichtbar darüber liegt das echte Auswahlfeld, damit das Handy sein eigenes Menü zeigt */}
+        <label className="sprachwahl">
+          <span aria-hidden="true">{de.events.kind}</span><em aria-hidden="true">{de.events.kinds[kind]}<Linie n="weiter" /></em>
+          <select aria-label={de.events.kind} value={kind} onChange={(e) => setKind(e.target.value as EventKind)}>
+            {(Object.keys(de.events.kinds) as EventKind[]).map((k) => <option key={k} value={k}>{de.events.kinds[k]}</option>)}
+          </select>
+        </label>
+        <label className="wann"><span>{de.events.when}</span><input type="datetime-local" required min={event ? undefined : `${today}T00:00`} value={when} onChange={(e) => setWhen(e.target.value)} /></label>
+        <label><span>{de.events.location}</span><input maxLength={80} enterKeyHint="next" placeholder={de.events.ortBeispiel} value={location} onChange={(e) => setLocation(e.target.value)} /></label>
+        <label className="lang"><span>{de.events.note}</span><textarea rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+      </div>
       <div className="zweier">
         <button type="button" className="leise zart" disabled={busy} onClick={() => onClose()}>{de.common.cancel}</button>
         <Knopf type="submit" className="haupt" laeuft={busy} fehlt={!title.trim() ? de.events.titelFehlt : !when && de.events.zeitFehlt}>{de.common.save}</Knopf>

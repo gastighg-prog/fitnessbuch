@@ -39,7 +39,7 @@ export const de = {
     abgebrochen: 'Die Anmeldung wurde nicht fertig. Versuch es noch einmal oder nimm E-Mail.',
     nurImBrowser: 'Google klappt in der iPhone-App noch nicht. Nimm „Weiter mit E-Mail“. Läuft dein Account über Google, tipp dort auf „Passwort vergessen?“ und leg eins fest.',
     mailFehlt: 'Wir können gerade keine Mails verschicken. Das liegt an uns. Nimm so lange Google oder versuch es später noch einmal.',
-    forgot: 'Passwort vergessen?', linkAn: (mail: string) => `Gibt es mit ${mail} einen Account, ist gleich ein Link in deinen Mails. Er gilt eine Stunde. Nichts da? Schau auch im Spam.`, linkNochmal: 'Link noch einmal schicken', linkIn: (s: number) => `Neuer Link in ${s} s`,
+    forgot: 'Passwort vergessen?', codeWenn: (mail: string) => `Gibt es mit ${mail} einen Account, ist dein Code gleich da.`,
   },
   anmeldung: {
     hey: 'Oh, hey!', heyText: 'Ein paar kurze Fragen, dann steht dein Trainingsplan.', los: 'Los geht’s', oderDrehen: 'Oder dreh die Scheibe',
@@ -145,8 +145,8 @@ export const de = {
     add: 'Termin eintragen',
     edit: 'Termin ändern',
     kind: 'Art',
-    title: 'Titel', titelFehlt: 'Titel fehlt', zeitFehlt: 'Datum fehlt',
-    when: 'Datum und Uhrzeit',
+    title: 'Titel', titelBeispiel: 'z. B. Parkrunde', ortBeispiel: 'z. B. Sporthalle', titelFehlt: 'Titel fehlt', zeitFehlt: 'Datum fehlt',
+    when: 'Wann',
     location: 'Ort (optional)',
     note: 'Notiz (optional)',
     join: 'Bin dabei', joined: 'Du bist dabei',
@@ -175,7 +175,7 @@ export const de = {
     sonderBis: (name: string, bis: string) => `${name} bis ${bis}`, beenden: 'Beenden', normalZurueck: 'Dein normaler Plan ist zurück.',
     wasAm: (tag: string) => `Was machst du am ${tag}?`, jedeWoche: 'Gilt ab jetzt jede Woche.', wocheVoll: 'Deine Woche ist schon voll.', eigene: 'Eigene', deineSportart: 'Deine Sportart', sportBeispiel: 'z. B. Klettern', hinzufuegen: 'Hinzufügen', ausAuswahl: (n: string) => `${n} aus der Auswahl nehmen`,
     istRaus: (n: string) => `${n} ist raus.`, istDabei: (n: string) => `${n} ist dabei.`, jetztDrin: (n: string) => `${n} ist jetzt drin.`, istJetztAm: (n: string, tag: string) => `${n} ist jetzt am ${tag}.`, geloescht: (n: string) => `${n} ist gelöscht.`, eineBleibt: 'Eine Übung muss bleiben.',
-    verschieben: (n: string) => `${n} verschieben, Pfeil hoch oder runter`, entfernen: (n: string) => `${n} entfernen`, saetze: 'Sätze', satzWeniger: 'Ein Satz weniger', satzMehr: 'Ein Satz mehr', tauschen: 'Gegen eine andere tauschen',
+    verschieben: (n: string) => `${n} verschieben, Pfeil hoch oder runter`, entfernen: (n: string) => `${n} entfernen`, raus: 'Entfernen', saetze: 'Sätze', satzWeniger: 'Ein Satz weniger', satzMehr: 'Ein Satz mehr', tauschen: 'Gegen eine andere tauschen',
     uebungDazu: 'Übung dazunehmen', wogegen: 'Wogegen tauschen?', suchen: 'Suchen oder eigene eingeben', alle: 'Alle', teil: { push: 'Drücken', pull: 'Ziehen', beine: 'Beine', core: 'Bauch', eigen: 'Eigene' }, alsEigene: (n: string) => `„${n}“ als eigene Übung`, neu: 'Neu', schonDrin: 'Die ist schon in deinem Training.',
     rat: {
       ohne: 'Steigere pro Woche nur ein bisschen, dann bleibst du gesund dabei.', anfang: 'Am Anfang reichen drei Krafttage. Muskeln wachsen in der Pause.', einTag: 'Mit einem zweiten Tag wäre jede Muskelgruppe zweimal dran.',

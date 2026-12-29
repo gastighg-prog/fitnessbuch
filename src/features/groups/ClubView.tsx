@@ -11,6 +11,7 @@ import { weekDays } from '../../../shared/domain/week.ts'
 import { Avatar } from '../../ui/Avatar'
 import { Knopf } from '../../ui/Knopf'
 import { Linie } from '../../ui/icons'
+import { Umriss } from '../../ui/Umriss'
 import { postTitle } from '../book/titel'
 import { Bild } from '../foto/Bild'
 import { zeigFoto } from '../foto/FotoEbene'
@@ -70,7 +71,7 @@ export function ClubView({ group, userId }: { group: Group; userId: string }) {
           : events.data && (
             <div className="fehlt" style={{ marginTop: 24 }}><p>{de.club.noNext}</p><Link className="leise" to={`${calendar}?neu=1`}>{de.events.add}</Link></div>
           )}
-        {data.loading && <p className="muted" style={{ marginTop: 24 }}>{de.common.loading}</p>}
+        {data.loading && <Umriss hoehen={[44, 44, 44, 240]} />}
         {week && progress && (
           <>
             <div className="reihe"><h2>{de.home.thisWeek}</h2>{progress.planned > 0 && <p className="zahl"><Rolle n={progress.done} /><small>{de.home.von(progress.planned)}</small></p>}</div>

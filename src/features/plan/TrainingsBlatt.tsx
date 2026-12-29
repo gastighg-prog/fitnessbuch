@@ -17,6 +17,7 @@ import { Linie } from '../../ui/icons'
 import { Rad, ZEIT_RAD } from '../../ui/Rad'
 import { toast } from '../../ui/toast'
 import { ersteUebung, hatFigur, UebungsFigur, UebungsKarte } from '../../ui/UebungsFigur'
+import { klappe, wischZeile } from '../../ui/ziehen'
 import { speichereLauf } from '../training/stand'
 import { useBlatt, zeigBlatt } from './blattStore'
 import { dauer, kurz } from './texte'
@@ -216,11 +217,14 @@ function Aendern({ m, handlung, start }: { m: Meine; handlung: PlanHandlung; sta
 
 const Zurueck = ({ onZu }: { onZu: () => void }) => <button className="zurueck" onClick={onZu}><Linie n="links" />{de.common.back}</button>
 
-/** Übungen: ziehen zum Sortieren, antippen für Sätze und Wiederholungen. */
+/** Übungen: ziehen zum Sortieren, antippen für Sätze und Wiederholungen, nach links wischen zum Entfernen. */
 function Liste({ t, offen, setOffen, onAendere, onTausch, onTechnik }: {
   t: Einheit; offen: string | null; setOffen: (n: string | null) => void; onAendere: (t: Einheit) => void; onTausch: (z: Uebung) => void; onTechnik: (name: string) => void
 }) {
-  const box = useRef<HTMLDivElement>(null), alle = flach(t), fokus = useRef<number | null>(null)
+  const box = useRef<HTMLDivElement>(null), alle = flach(t), fokus = useRef<number | null>(null), jetzt = useRef(t), kommt = useRef(''), [gewischt, setGewischt] = useState('')
+  jetzt.current = t
+  // zurückgeholt: die Zeile klappt an ihrem alten Platz wieder auf
+  useLayoutEffect(() => { const i = alle.findIndex((z) => z.name === kommt.current); if (i >= 0) { kommt.current = ''; void klappe(box.current?.children[i], true) } })
   useEffect(() => { if (fokus.current !== null) { box.current?.querySelectorAll<HTMLElement>('.griff')[fokus.current]?.focus({ preventScroll: true }); fokus.current = null } })
   const schieb = (von: number, nach: number) => {
     if (nach < 0 || nach >= alle.length || nach === von) return
@@ -232,7 +236,7 @@ function Liste({ t, offen, setOffen, onAendere, onTausch, onTechnik }: {
   function ziehe(e: React.PointerEvent<HTMLButtonElement>, k: number) {
     if (e.button) return
     e.preventDefault()
-    setOffen(null)
+    setOffen(null); setGewischt('')
     const g = e.currentTarget, zeilen = [...box.current!.children] as HTMLElement[], hoch = zeilen.map((y) => y.offsetHeight), oben = zeilen.map((y) => y.offsetTop), y0 = e.clientY
     let ziel = k
     g.setPointerCapture(e.pointerId)
@@ -248,30 +252,35 @@ function Liste({ t, offen, setOffen, onAendere, onTausch, onTechnik }: {
     g.addEventListener('pointerup', aus(true), o)
     g.addEventListener('pointercancel', aus(false), o)
   }
+  async function entferne(z: Uebung, k: number) {
+    if (alle.length < 2) { setGewischt(''); toast(de.plan.eineBleibt); return }
+    const zeile = box.current!.children[k] as HTMLElement
+    zeile.inert = true
+    await klappe(zeile, false)
+    const vorher = jetzt.current
+    setOffen(null); setGewischt('')
+    onAendere(ordne(vorher, flach(vorher).filter((y) => y.name !== z.name)))
+    toast(de.plan.istRaus(wort(z.name)), de.common.undo, () => { kommt.current = z.name; onAendere(vorher) })
+  }
   return (
     <div className="uel" ref={box}>
       {alle.map((z, k) => {
         const imWechsel = t.bloecke.some((b) => b.length > 1 && b.includes(z)), auf = offen === z.name, halt = istHalten(z.name)
         const saetze = (n: number) => { if (n >= 1 && n <= 8) onAendere(aendereUebung(t, z, { ...z, saetze: n })) }
         return (
-          <div key={z.name} className={`uz${t.bloecke.some((b) => b.length > 1 && b[0] === z) ? ' mit2' : ''}`}>
-            <div className="oben2">
+          <div key={z.name} className={`uz${t.bloecke.some((b) => b.length > 1 && b[0] === z) ? ' mit2' : ''}${gewischt === z.name ? ' wischt' : ''}`}>
+            <button className="weg" tabIndex={-1} aria-hidden="true" onClick={() => void entferne(z, k)}>{de.plan.raus}</button>
+            <div className="oben2" style={{ transform: gewischt === z.name ? 'translateX(-120px)' : '' }} onPointerDown={(e) => wischZeile(e, gewischt === z.name, (auf) => setGewischt(auf ? z.name : ''), () => void entferne(z, k))}>
               <button className="griff" aria-label={de.plan.verschieben(wort(z.name))} onPointerDown={(e) => ziehe(e, k)}
                 onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); schieb(k, k + (e.key === 'ArrowUp' ? -1 : 1)) } }}><Linie n="griff" /></button>
-              <button className="nam" aria-expanded={auf} onClick={() => setOffen(auf ? null : z.name)}><strong>{wort(z.name)}</strong><span>{z.saetze} × {wort(z.wdh)}{imWechsel ? `, ${de.plan.imWechsel}` : ''}</span></button>
-              <button className="x" aria-label={de.plan.entfernen(wort(z.name))} onClick={() => {
-                if (alle.length < 2) return toast(de.plan.eineBleibt)
-                const vorher = t
-                onAendere(ordne(t, alle.filter((y) => y !== z)))
-                toast(de.plan.istRaus(wort(z.name)), de.common.undo, () => onAendere(vorher))
-              }}><Linie n="kreuz" /></button>
+              <button className="nam" aria-expanded={auf} onClick={() => (gewischt ? setGewischt('') : setOffen(auf ? null : z.name))}><strong>{wort(z.name)}</strong><span>{z.saetze} × {wort(z.wdh)}{imWechsel ? `, ${de.plan.imWechsel}` : ''}</span></button>
             </div>
             {auf && (
               <div className="fein">
                 {hatFigur(z.name) && <button className="bildknopf" aria-label={de.plan.soGeht(wort(z.name))} onClick={() => onTechnik(ersteUebung(z.name))}><UebungsFigur name={z.name} /></button>}
                 <div>{de.plan.saetze}<span className="zaehl"><button aria-label={de.plan.satzWeniger} onClick={() => saetze(z.saetze - 1)}>−</button><b>{z.saetze}</b><button aria-label={de.plan.satzMehr} onClick={() => saetze(z.saetze + 1)}>+</button></span></div>
                 <div className="wahlreihe">{(halt ? HALTEZEIT : WDH).map((r) => <button key={r} aria-pressed={z.wdh === r} onClick={() => onAendere(aendereUebung(t, z, { ...z, wdh: r }))}>{wort(r)}</button>)}</div>
-                <button className="textk" style={{ justifySelf: 'start' }} onClick={() => onTausch(z)}>{de.plan.tauschen}</button>
+                <div><button className="textk" onClick={() => onTausch(z)}>{de.plan.tauschen}</button><button className="textk" aria-label={de.plan.entfernen(wort(z.name))} onClick={() => void entferne(z, k)}>{de.plan.raus}</button></div>
               </div>
             )}
           </div>
