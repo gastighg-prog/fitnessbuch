@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react'
+import { festeVon } from '../../../shared/training/planer.ts'
 import { useQueryClient } from '@tanstack/react-query'
 import { richteEin, useMeine } from '../../lib/meine'
 import { saveName } from '../../lib/queries/profile'
@@ -8,7 +9,7 @@ import { useTastatur } from '../../ui/tastatur'
 import { useSchliessen, Voll } from '../../ui/Voll'
 import { planHandlung } from '../../lib/meine'
 import { Ablauf } from './Ablauf'
-import { alsVorlieben, ausVorlieben, ladeAntworten, vergissAntworten } from './antworten'
+import { alsVorlieben, ausVorlieben, hatTage, ladeAntworten, vergissAntworten } from './antworten'
 import { useSession } from './useSession'
 import { useAbmelden } from '../settings/abmelden'
 import { de } from '../../i18n/de'
@@ -23,7 +24,7 @@ export function Einrichten({ nurPlan = false }: { nurPlan?: boolean }) {
   useTastatur(phone)
   const start = useMemo(() => { const a = ladeAntworten(); return { ...a, name: profile?.display_name ?? (a.name || (meta.full_name ?? meta.name ?? '').split(' ')[0].slice(0, 40)) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const fragen = useMemo(() => {
-    const beantwortet = !!start.ziel && !!start.mode && start.days.length > 0
+    const beantwortet = !!start.ziel && !!start.mode && hatTage(start)
     return [...(profile?.display_name || (start.name && beantwortet) ? [] : ['name' as const]), ...(start.alt || nurPlan ? [] : ['bday' as const]), ...(beantwortet ? [] : ['plan' as const])]
   }, [start, profile, nurPlan])
   const uid = user!.id
@@ -54,13 +55,13 @@ export function PlanNeuSeite() {
 
 function PlanNeu() {
   const { m } = useMeine(), qc = useQueryClient(), zu = useSchliessen(), { profile } = useSession()
-  const start = useMemo(() => ausVorlieben({ ...m!.vorlieben, days: m!.basis.length ? m!.basis.map((t) => t.d) : m!.vorlieben.days }, profile?.display_name ?? ''), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const start = useMemo(() => ausVorlieben({ ...m!.vorlieben, days: m!.basis.length ? m!.basis.map((t) => t.d) : m!.vorlieben.days }, profile?.display_name ?? '', festeVon(m!.basis)), []) // eslint-disable-line react-hooks/exhaustive-deps
   const raus = useMemo(() => ({ text: de.common.cancel, tun: zu }), [zu])
   return (
     <Ablauf start={start} fragen={NUR_PLAN} fertigText={de.coach.uebernehmen} raus={raus} alterPlan={m!.basis}
       onFertig={async (a, plan) => {
-        const { mode, fav, extra, days, min, stufe, ziel, etappe } = alsVorlieben(a)
-        if (await planHandlung(qc, m!).immer(plan, { mode, fav, extra, days, min, stufe, ziel, etappe, sport: [...new Set([...m!.vorlieben.sport, ...a.ownX])] })) { toast(de.plan.saved); zu() }
+        const { mode, fav, extra, days, min, stufe, ziel, etappe, sport } = alsVorlieben(a)
+        if (await planHandlung(qc, m!).immer(plan, { mode, fav, extra, days, min, stufe, ziel, etappe, sport: [...new Set([...m!.vorlieben.sport, ...sport])] })) { toast(de.plan.saved); zu() }
       }} />
   )
 }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { EVENT_NAMEN, pruefe, REZEPT, tageBis } from '../../../shared/training/event.ts'
-import { AUSWAHL, EXTRAS, genugZeit, hinweis } from '../../../shared/training/planer.ts'
+import { EVENT_NAMEN, passend, pruefe, REZEPT, tageBis } from '../../../shared/training/event.ts'
+import { AUSWAHL, EXTRAS, FESTER_SPORT, genugZeit, hinweis } from '../../../shared/training/planer.ts'
 import type { Einheit } from '../../../shared/training/plan.ts'
+import type { Fest } from '../../../shared/training/typen.ts'
 import { ruhig } from '../../lib/thema'
 import { today } from '../../lib/today'
 import { ErklaerungKnopf, RegelnKnopf } from '../../ui/Erklaerung'
@@ -10,7 +11,7 @@ import { Knopf, wackle } from '../../ui/Knopf'
 import { Rad, ZEIT_RAD, type RadArt } from '../../ui/Rad'
 import { SprachWahl } from '../../ui/SprachWahl'
 import { toast } from '../../ui/toast'
-import { alsVorlieben, alterPruefen, eventAus, jahreAlt, merkeAntworten, merkeCode, mitAusdauer, planAus, vergissCode, wartetAufCode, type Antworten } from './antworten'
+import { alsVorlieben, alterPruefen, eventAus, hatTage, jahreAlt, merkeAntworten, merkeCode, mitAusdauer, planAus, vergissCode, wartetAufCode, type Antworten } from './antworten'
 import { dauer } from '../plan/texte'
 import { fehltAmPasswort } from './fehler'
 import { EventGenauer, EventKann, EventWahl, EventWann, ZielWahl } from './ZielFragen'
@@ -18,7 +19,7 @@ import { AppleIcon, EyeIcon, GoogleIcon } from './icons'
 import { de } from '../../i18n/de'
 import { datum, wort } from '../../i18n/sprache'
 
-type Seite = 'holen' | 'start' | 'name' | 'bday' | 'ziel' | 'event' | 'genauer' | 'wann' | 'kann' | 'ort' | 'fav' | 'extra' | 'days' | 'konto' | 'mail' | 'pass' | 'code' | 'fertig'
+type Seite = 'holen' | 'start' | 'name' | 'bday' | 'ziel' | 'event' | 'genauer' | 'wann' | 'kann' | 'fest' | 'ort' | 'fav' | 'extra' | 'days' | 'konto' | 'mail' | 'pass' | 'code' | 'fertig'
 export type Weg = 'apple' | 'google'
 export interface Konto {
   apple: boolean
@@ -69,11 +70,11 @@ const PLATTE = { __html: `<div class="halo"></div><div class="halo"></div>${SCHE
 
 function typVon(a: Antworten): string {
   if (a.ziel === 'event') return t.typ.event
-  const ohne = a.mode === 'ohne'
-  if (a.days.every((d) => d > 4)) return t.typ.wochenende
-  if (a.days.length > 5) return t.typ.taeglich
-  if (ohne) return a.extra.every((x) => x === 'Schwimmen') ? t.typ.wasser : t.typ.ausdauer
-  if (a.extra.length > 1 || a.mode === 'beides') return t.typ.vielseitig
+  const tage = [...a.days, ...a.fest.map((f) => f.d)], sport = [...a.extra, ...a.fest.map((f) => f.name)]
+  if (tage.every((d) => d > 4)) return t.typ.wochenende
+  if (tage.length > 5) return t.typ.taeglich
+  if (a.mode === 'ohne') return sport.every((x) => x === 'Schwimmen') ? t.typ.wasser : t.typ.ausdauer
+  if (a.extra.length > 1 || a.fest.length || a.mode === 'beides') return t.typ.vielseitig
   return a.mode === 'cali' ? t.typ.cali : t.typ.studio
 }
 
@@ -81,25 +82,27 @@ function typVon(a: Antworten): string {
 export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alterPlan }: Props) {
   const [a, setA] = useState(start), [bday, setBday] = useState(['', '', '']), [gesendet, setGesendet] = useState(() => (konto && !konto.fehler ? wartetAufCode() : null)), [email, setEmail] = useState(gesendet?.mail ?? ''), [code, setCode] = useState(''), [passwort, setPasswort] = useState(''), [zeigen, setZeigen] = useState(false)
   // Alle Fragen schon beantwortet, aber noch kein Konto: gleich dort weitermachen, statt von vorn zu fragen
-  const bekannt = !!konto && start.alt && !!start.name && !!start.ziel && !!start.mode && start.days.length > 0
+  const bekannt = !!konto && start.alt && !!start.name && !!start.ziel && !!start.mode && hatTage(start)
   const [login, setLogin] = useState((!!konto?.fehler && !bekannt) || !!gesendet?.neu), [fehler, setFehler] = useState(konto?.fehler ?? ''), [busy, setBusy] = useState(false), [bei, setBei] = useState<Weg | null>(null), [kopiert, setKopiert] = useState(false)
+  // Sport, dessen Tage gerade gewählt werden
+  const [sport, setSport] = useState<Pick<Fest, 'name' | 'min'> | null>(null)
   const ohne = a.mode === 'ohne', wettkampf = a.ziel === 'event', ausdauer = mitAusdauer(a), genauer = a.event === 'sport' || a.event === 'eigen'
   const schritte = useMemo<Seite[]>(() => [
     ...(fragen.includes('name') ? ['name' as const] : []), ...(fragen.includes('bday') ? ['bday' as const] : []),
-    ...(fragen.includes('plan') ? ['ziel' as const, ...(wettkampf ? ['event' as const, ...(genauer ? ['genauer' as const] : []), 'wann' as const, ...(ausdauer ? ['kann' as const] : [])] : []), 'ort' as const, ...(wettkampf ? [] : [...(ohne ? [] : ['fav' as const]), 'extra' as const]), 'days' as const] : []), ...(konto ? ['konto' as const] : []),
+    ...(fragen.includes('plan') ? ['ziel' as const, ...(wettkampf ? ['event' as const, ...(genauer ? ['genauer' as const] : []), 'wann' as const, ...(ausdauer ? ['kann' as const] : [])] : []), 'fest' as const, 'ort' as const, ...(wettkampf ? [] : [...(ohne ? [] : ['fav' as const]), 'extra' as const]), 'days' as const] : []), ...(konto ? ['konto' as const] : []),
   ], [fragen, ohne, konto, wettkampf, ausdauer, genauer])
   const [s, setS] = useState<Seite>(!konto ? schritte[0] ?? 'fertig' : gesendet ? 'code' : bekannt || konto.fehler ? 'konto' : konto.holen ? 'holen' : 'start')
   const verlauf = useRef<Seite[]>([...(bekannt ? ['start' as const, ...schritte.slice(0, -1)] : konto?.fehler || gesendet ? ['start' as const] : []), ...(gesendet ? ['konto' as const, 'mail' as const, ...(gesendet.neu ? ['pass' as const] : [])] : [])]), nurLogin = useRef(login)
   const box = useRef<HTMLDivElement>(null), scheibe = useRef<HTMLDivElement>(null), nummer = useRef<HTMLDivElement>(null), dreh = useRef({ ang: -8, vel: 300 }), davor = useRef<Seite | null>(null)
   const alter = alterPruefen(bday), jung = s === 'bday' && alter === 'jung'
-  const v = useMemo(() => alsVorlieben(a), [a]), plan = useMemo(() => (s === 'fertig' ? planAus(v, alterPlan) : []), [s, v, alterPlan])
+  const v = useMemo(() => alsVorlieben(a), [a]), plan = useMemo(() => (s === 'fertig' ? planAus({ ...v, fest: a.fest }, alterPlan) : []), [s, v, a.fest, alterPlan])
   const aendere = (teil: Partial<Antworten>) => setA((x) => ({ ...x, ...teil }))
   // anderer Tag oder andere Ausdauer: der Weg zum Event fängt heute neu an, ein neuer Name ändert daran nichts
   const neuesEvent = (teil: Partial<Antworten>) => aendere('eventName' in teil ? teil : { ...teil, seit0: '' })
   useEffect(() => { if (konto) merkeAntworten(a) }, [a, konto])
 
   const bereit: Record<Seite, boolean> = {
-    holen: true, start: true, name: !!a.name.trim(), bday: alter === 'ok' || (a.alt && bday.every((x) => !x)), ziel: !!a.ziel, event: !!a.event, genauer: a.event === 'eigen' ? !!a.fokus : !!a.sportart.trim(), wann: !!a.am && a.am > today(), kann: true, ort: !!a.mode, fav: a.fav.length > 0, extra: !ohne || a.extra.length > 0, days: a.days.length > 0, konto: true,
+    holen: true, start: true, name: !!a.name.trim(), bday: alter === 'ok' || (a.alt && bday.every((x) => !x)), ziel: !!a.ziel, event: !!a.event, genauer: a.event === 'eigen' ? !!a.fokus : !!a.sportart.trim(), wann: !!a.am && a.am > today(), kann: true, fest: !sport || a.fest.some((f) => f.name === sport.name), ort: !!a.mode, fav: a.fav.length > 0, extra: !ohne || a.extra.length + a.fest.length > 0, days: hatTage(a), konto: true,
     mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : !fehltAmPasswort(passwort), code: code.length === STELLEN, fertig: true,
   }
 
@@ -132,7 +135,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     sec.style.bottom = `${unten}px`
     const kopf = b.querySelector<HTMLElement>('.head')!.offsetTop + 60
     sec.style.setProperty('--platz', `${b.clientHeight - unten - kopf}px`)
-    const platz = b.clientHeight - unten - sec.offsetHeight - kopf - 18, mitte = kopf + platz / 2, bib = ['fav', 'extra', 'days', 'event', 'genauer', 'wann', 'kann'].includes(seite)
+    const platz = b.clientHeight - unten - sec.offsetHeight - kopf - 18, mitte = kopf + platz / 2, bib = ['fest', 'fav', 'extra', 'days', 'event', 'genauer', 'wann', 'kann'].includes(seite)
     const setze = (el: HTMLElement | null, groesse: number, max: number, zeig: boolean, rot: number) => {
       if (!el) return
       const k = Math.min(max, platz / groesse), da = zeig && platz > 70
@@ -140,8 +143,8 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       el.style.opacity = da ? '1' : '0'; el.style.pointerEvents = da ? '' : 'none'
     }
     setze(scheibe.current, 260, seite === 'start' ? 1 : seite === 'fertig' ? 0.72 : 0.62, !bib, 0)
-    setze(nummer.current, nummer.current?.offsetHeight ?? 1, 1, bib, { fav: -2.5, extra: -1, days: 1.5, event: -2, genauer: 1.6, wann: 1.2, kann: -1.2 }[seite as string] ?? 0)
-    const i = Math.max(0, ['start', 'name', 'bday', 'ort', 'fav', 'extra', 'days', 'konto', 'fertig'].indexOf(({ mail: 'konto', pass: 'konto', code: 'konto', ziel: 'ort', event: 'fav', genauer: 'fav', wann: 'extra', kann: 'days' } as Record<string, string>)[seite] ?? seite)), w = [[0, 0], [40, -30], [110, 40], [60, 110], [-20, 130], [70, -90], [130, 50], [90, -40], [20, -140]][i]
+    setze(nummer.current, nummer.current?.offsetHeight ?? 1, 1, bib, { fest: 1.8, fav: -2.5, extra: -1, days: 1.5, event: -2, genauer: 1.6, wann: 1.2, kann: -1.2 }[seite as string] ?? 0)
+    const i = Math.max(0, ['start', 'name', 'bday', 'ort', 'fav', 'extra', 'days', 'konto', 'fertig'].indexOf(({ mail: 'konto', pass: 'konto', code: 'konto', ziel: 'ort', event: 'fav', genauer: 'fav', wann: 'extra', kann: 'days', fest: 'extra' } as Record<string, string>)[seite] ?? seite)), w = [[0, 0], [40, -30], [110, 40], [60, 110], [-20, 130], [70, -90], [130, 50], [90, -40], [20, -140]][i]
     b.querySelectorAll<HTMLElement>('.sky i').forEach((e, j) => { e.style.transform = `translate(${j ? -w[0] : w[0]}px,${w[1 - j]}px)` })
   }, [s])
   useLayoutEffect(stelle)
@@ -269,9 +272,10 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   // steht auf dem grauen Knopf, solange etwas fehlt
   const fehlt = bereit[s] ? '' : s === 'ziel' || s === 'wann' || s === 'event' ? de.ziel.fehlt[s] : s === 'genauer' ? de.ziel.fehlt[a.event === 'eigen' ? 'fokus' : 'sportart'] : s === 'name' ? de.profile.fehlt : jung ? t.fehlt.jung : s === 'pass' && !login ? de.passwort.nochZeichen(fehltAmPasswort(passwort)) : t.fehlt[s as keyof typeof t.fehlt]
   const nr = s === 'mail' || s === 'pass' || s === 'code' ? schritte.length : schritte.indexOf(s) + 1, mitBalken = nr > 0 && !login && s !== 'fertig', zuletzt = localStorage.getItem(ZULETZT)
-  const e = wettkampf ? eventAus(a) : undefined, urteil = e && pruefe(e, a.days.length)
-  const alle = wettkampf ? [a.event && (wort(a.sportart) || de.ziel.events[a.event]), a.am && datum(a.am, { day: 'numeric', month: 'long' }), e && `${tageBis(e, today())} ${de.ziel.tage(tageBis(e, today()))}`].filter((x): x is string => !!x) : [...a.fav, ...a.extra].map((x) => wort(x)), wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' && !wettkampf ? 0 : 3)
+  const e = wettkampf ? eventAus(a) : undefined, urteil = e && pruefe(e, a.days.length + passend(e, a.fest)), festText = festAlsText(a.fest)
+  const alle = wettkampf ? [a.event && (wort(a.sportart) || de.ziel.events[a.event]), a.am && datum(a.am, { day: 'numeric', month: 'long' }), e && `${tageBis(e, today())} ${de.ziel.tage(tageBis(e, today()))}`].filter((x): x is string => !!x) : [...new Set([...a.fest.map((f) => f.name), ...a.fav, ...a.extra])].map((x) => wort(x)), wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' && !wettkampf ? 0 : 3)
   const Schritt = (x: Seite, titel: ReactNode, inhalt: ReactNode) => <section className="schritt" key={x} data-s={x} id={x === 'start' || x === 'ort' ? x : undefined} inert={x !== s}><h2 tabIndex={-1}>{titel}</h2>{inhalt}</section>
+  const zahl = a.days.length + a.fest.length
   const genug = s === 'fertig' && !e ? genugZeit(v, plan) : 0
   const hatStart = !!konto, pfeil = s !== 'holen' && s !== 'start' && s !== 'fertig' && (verlauf.current.length > 0 || !!raus) || (s === 'fertig' && !konto && verlauf.current.length > 0)
   const wischZahl = (l: string[], x: string, max: number) => (l.includes(x) ? l.filter((y) => y !== x) : l.length < max ? [...l, x] : null)
@@ -292,9 +296,9 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       <div className="obj bib" ref={nummer} aria-hidden="true"><u /><u />
         <div className="band">PROOF</div>
         <div className="row"><div className="who" style={{ fontSize: Math.max(22, Math.min(46, 300 / wer.length)) }}>{wer}</div>
-          <div className={`cnt${s === 'days' && a.days.length ? ' on' : ''}`}><span className="roll"><span style={{ transform: `translateY(${-52 * a.days.length}px)` }}>{[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <b key={n}>{n}</b>)}</span></span><small>×</small></div></div>
+          <div className={`cnt${s === 'days' && zahl ? ' on' : ''}`}><span className="roll"><span style={{ transform: `translateY(${-52 * zahl}px)` }}>{[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <b key={n}>{n}</b>)}</span></span><small>×</small></div></div>
         <div className="slots">{Array.from({ length: felder }, (_, i) => <span key={i} className={alle[i] ? 'full' : ''}><em>{alle[i] ?? (wettkampf ? '' : i + 1)}</em></span>)}</div>
-        <div className="pins">{de.plan.weekdaysShort.map((d, i) => <i key={d} className={a.days.includes(i) ? 'on' : ''}>{d}</i>)}</div>
+        <div className="pins">{de.plan.weekdaysShort.map((d, i) => <i key={d} className={a.days.includes(i) || a.fest.some((f) => f.d === i) ? 'on' : ''}>{d}</i>)}</div>
       </div>
 
       {konto?.holen && Schritt('holen', <>{de.holen.zuerst} <em>{de.holen.aufsHandy}</em></>, <ol className="holen">
@@ -323,6 +327,13 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
       {schritte.includes('genauer') && Schritt('genauer', a.event === 'eigen' ? <>{de.ziel.worumGeht} <em>{de.ziel.dabei}</em></> : <>{de.ziel.welcheSportart} <em>{de.ziel.istEs}</em></>, <EventGenauer a={a} aendere={neuesEvent} />)}
       {schritte.includes('wann') && Schritt('wann', <>{de.ziel.wann} <em>{de.ziel.soWeit}</em></>, <EventWann a={a} aendere={neuesEvent} />)}
       {schritte.includes('kann') && Schritt('kann', <>{de.ziel.wieLang} <em>{de.ziel.amStueck}</em></>, <EventKann a={a} aendere={neuesEvent} />)}
+      {schritte.includes('fest') && Schritt('fest', <>{t.machstDu} <em>{t.einenSport}</em></>, <>
+        <p className="sub">{t.festText}</p>
+        <Auswahl basis={FESTER_SPORT} eigene={[...new Set([...a.fest.map((f) => f.name), ...(sport ? [sport.name] : [])])].filter((x) => !FESTER_SPORT.includes(x))} liste={[...a.fest.map((f) => f.name), ...(sport ? [sport.name] : [])]} feld={de.plan.deineSportart}
+          klein={(x) => tageVon(a.fest, x)} onEigene={(name) => setSport({ name, min: 90 })}
+          onWahl={(x) => { if (sport?.name === x) { setSport(null); aendere({ fest: a.fest.filter((f) => f.name !== x) }) } else setSport({ name: x, min: a.fest.find((f) => f.name === x)?.min ?? 90 }) }} />
+        <FestTage fest={a.fest} sport={sport} onMin={(min) => { setSport({ ...sport!, min }); aendere({ fest: a.fest.map((f) => (f.name === sport!.name ? { ...f, min } : f)) }) }}
+          onTag={(d) => aendere(a.fest.some((f) => f.d === d) ? { fest: a.fest.filter((f) => f.d !== d) } : { fest: [...a.fest, { ...sport!, d }], days: a.days.filter((x) => x !== d) })} /></>)}
       {schritte.includes('ort') && Schritt('ort', <>{t.undWo} <em>{t.trainierstDu}</em></>, <>
         <div className="orte">{ORTE.filter((m) => m !== 'ohne' || (a.ziel !== 'muskeln' && a.ziel !== 'kraft')).map((m) => (
           <button key={m} aria-pressed={a.mode === m} onClick={() => aendere({ mode: m, fav: a.fav.filter((f) => AUSWAHL[m][f] || (m !== 'ohne' && a.own.includes(f))) })}><span><strong>{t.orte[m][0]}</strong><small>{t.orte[m][1]}</small></span><i /></button>
@@ -335,12 +346,12 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         <p className="sub" role="status">{a.fav.length === 3 ? t.dreiReichen : t.vonDrei(a.fav.length)}</p>
         <Auswahl basis={Object.keys(AUSWAHL[a.mode || 'beides'])} eigene={[...new Set([...a.own, ...a.fav.filter((f) => !AUSWAHL[a.mode || 'beides'][f])])]} liste={a.fav} voll={a.fav.length === 3} feld={t.deineUebung}
           onWahl={(x) => { const l = wischZahl(a.fav, x, 3); if (l) aendere({ fav: l }); else wackle(nummer.current) }} onEigene={(x) => aendere({ own: [...a.own, x], fav: a.fav.length < 3 ? [...a.fav, x] : a.fav })} /></>)}
-      {schritte.includes('extra') && Schritt('extra', ohne ? <>{t.wasMachst} <em>{t.amLiebsten}</em></> : <>{t.wasNoch} <em>{t.inDenPlan}</em></>, <>
-        <p className="sub">{ohne ? t.sovielDuWillst : t.keinMuss}</p>
-        <Auswahl basis={EXTRAS} eigene={a.ownX} liste={a.extra} feld={de.plan.deineSportart} onWahl={(x) => { const l = wischZahl(a.extra, x, 9); if (l) aendere({ extra: l }) }} onEigene={(x) => aendere({ ownX: [...a.ownX, x], extra: a.extra.length < 9 ? [...a.extra, x] : a.extra })} /></>)}
-      {schritte.includes('days') && Schritt('days', <>{t.anWelchen} <em>{t.legstDuLos}</em></>, <>
-        <p className="sub" role="status">{urteil && a.days.length && !urteil.tage ? de.ziel.mehrTage(REZEPT[a.event as keyof typeof REZEPT].tage) : a.days.length === 7 ? t.sieben : a.days.length ? t.proWoche(a.days.length) : t.jederzeit}</p>
-        <div className="days">{de.plan.weekdaysShort.map((d, i) => <button key={d} aria-label={de.plan.weekdays[i]} aria-pressed={a.days.includes(i)} onClick={() => aendere({ days: a.days.includes(i) ? a.days.filter((x) => x !== i) : [...a.days, i] })}>{d}</button>)}</div>
+      {schritte.includes('extra') && Schritt('extra', ohne && !a.fest.length ? <>{t.wasMachst} <em>{t.amLiebsten}</em></> : <>{t.wasNoch} <em>{t.inDenPlan}</em></>, <>
+        <p className="sub">{ohne && !a.fest.length ? t.sovielDuWillst : t.keinMuss}</p>
+        <Auswahl basis={EXTRAS.filter((x) => !a.fest.some((f) => f.name === x))} eigene={a.ownX} liste={a.extra} feld={de.plan.deineSportart} onWahl={(x) => { const l = wischZahl(a.extra, x, 9); if (l) aendere({ extra: l }) }} onEigene={(x) => aendere({ ownX: [...a.ownX, x], extra: a.extra.length < 9 ? [...a.extra, x] : a.extra })} /></>)}
+      {schritte.includes('days') && Schritt('days', <>{festText ? t.anWelchenNoch : t.anWelchen} <em>{t.legstDuLos}</em></>, <>
+        <p className="sub" role="status">{festText && `${festText}. `}{urteil && a.days.length && !urteil.tage ? de.ziel.mehrTage(REZEPT[a.event as keyof typeof REZEPT].tage) : zahl === 7 && a.days.length ? t.sieben : festText ? t.dazu(a.days.length) : a.days.length ? t.proWoche(a.days.length) : t.jederzeit}</p>
+        <div className="days">{de.plan.weekdaysShort.map((d, i) => { const f = a.fest.find((x) => x.d === i); return <button key={d} aria-label={f ? `${de.plan.weekdays[i]}: ${wort(f.name)}` : de.plan.weekdays[i]} disabled={!!f} aria-pressed={!!f || a.days.includes(i)} onClick={() => aendere({ days: a.days.includes(i) ? a.days.filter((x) => x !== i) : [...a.days, i] })}>{d}</button> })}</div>
         <div className="mitrad"><label>{ZEIT_RAD.name}</label><Rad art={ZEIT_RAD} wert={a.min} onWert={(min) => aendere({ min })} /></div></>)}
       {konto && Schritt('konto', login ? <>{t.schoenDich} <em>{t.wiederzusehen}</em></> : <>{t.letzteFrage} <em>{t.womit}</em></>, <div className="ways">
         {konto.apple && <Knopf className="way top" laeuft={bei === 'apple'} onClick={() => void anbieter('apple')}>{zuletzt === 'apple' && <span className="last">{t.zuletzt}</span>}<AppleIcon />{de.login.continueWith('Apple')}</Knopf>}
@@ -371,7 +382,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
 
       <div className={`foot${s === 'konto' || (s === 'holen' && !konto?.einladung) ? ' gone' : ''}`}>
         <button className={`main knopf${busy ? ' dreht' : ''}`} aria-disabled={!bereit[s]} aria-busy={busy} onClick={() => void weiter()}>
-          <span className="kn-text">{fehlt ? fehlt : s === 'holen' ? (kopiert ? <><svg className="haken" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" /></svg>{de.holen.kopiert}</> : de.holen.kopieren) : s === 'start' ? t.los : s === 'fertig' ? fertigText : s === 'pass' ? (login ? de.login.signIn : de.login.register) : s === 'code' ? t.bestaetigen : s === 'extra' && !a.extra.length && !ohne ? t.ohneExtras : de.common.next}</span>
+          <span className="kn-text">{fehlt ? fehlt : s === 'holen' ? (kopiert ? <><svg className="haken" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" /></svg>{de.holen.kopiert}</> : de.holen.kopieren) : s === 'start' ? t.los : s === 'fertig' ? fertigText : s === 'pass' ? (login ? de.login.signIn : de.login.register) : s === 'code' ? t.bestaetigen : s === 'fest' && !a.fest.length ? t.keinSport : s === 'extra' && !a.extra.length ? t.ohneExtras : de.common.next}</span>
           {busy && <span className="kn-stand" role="status"><i className="kn-rad" aria-hidden="true" /><span className="visually-hidden">{de.common.loading}</span></span>}
         </button>
         {s === 'start' && <p className="hint">{t.oderDrehen}</p>}
@@ -420,8 +431,28 @@ function Tagesplan({ t: x, onOffen }: { t: Einheit; onOffen: () => void }) {
   )
 }
 
+const tageVon = (fest: Fest[], name: string) => fest.filter((f) => f.name === name).map((f) => f.d).sort((x, y) => x - y).map((d) => de.plan.weekdaysShort[d]).join(', ')
+/** "Tennis: Di, Do. Boxen: Fr" */
+const festAlsText = (fest: Fest[]) => [...new Set(fest.map((f) => f.name))].map((n) => `${wort(n)}: ${tageVon(fest, n)}`).join('. ')
+
+const DAUER = [45, 60, 90, 120]
+/** An welchen Tagen und wie lange: klappt auf, sobald ein Sport angetippt ist. */
+function FestTage({ fest, sport, onTag, onMin }: { fest: Fest[]; sport: Pick<Fest, 'name' | 'min'> | null; onTag: (d: number) => void; onMin: (min: number) => void }) {
+  // beim Zuklappen bleibt der letzte Sport stehen
+  const letzter = useRef(sport), da = sport ?? letzter.current
+  if (sport) letzter.current = sport
+  return (
+    <div className={`auf${sport ? ' on' : ''}`} inert={!sport}><div>{da && <>
+      <label id="fTage">{t.festTage(wort(da.name))}</label>
+      <div className="days" role="group" aria-labelledby="fTage">{de.plan.weekdaysShort.map((d, i) => { const f = fest.find((x) => x.d === i); return <button key={d} aria-label={de.plan.weekdays[i]} aria-pressed={f?.name === da.name} disabled={!!f && f.name !== da.name} onClick={() => onTag(i)}>{d}</button> })}</div>
+      <label id="fDauer">{t.festDauer}</label>
+      <div className="zeit" role="group" aria-labelledby="fDauer">{DAUER.map((m) => <button key={m} aria-pressed={da.min === m} onClick={() => onMin(m)}>{wort(`${m} Min.`)}</button>)}</div>
+    </>}</div></div>
+  )
+}
+
 /** Knöpfe zum Auswählen, dazu ein Feld für Eigenes. */
-function Auswahl({ basis, eigene, liste, voll, feld, onWahl, onEigene }: { basis: string[]; eigene: string[]; liste: string[]; voll?: boolean; feld: string; onWahl: (x: string) => void; onEigene: (x: string) => void }) {
+function Auswahl({ basis, eigene, liste, voll, feld, klein, onWahl, onEigene }: { basis: string[]; eigene: string[]; liste: string[]; voll?: boolean; feld: string; klein?: (x: string) => string; onWahl: (x: string) => void; onEigene: (x: string) => void }) {
   const [auf, setAuf] = useState(false), alle = [...basis, ...eigene], zu = useRef(false)
   const fertig = (w: string) => {
     if (zu.current) return
@@ -433,7 +464,7 @@ function Auswahl({ basis, eigene, liste, voll, feld, onWahl, onEigene }: { basis
   }
   return (
     <div className={`chips${voll ? ' genug' : ''}`}>
-      {alle.map((x) => <button key={x} className="chip" aria-pressed={liste.includes(x)} onClick={() => onWahl(x)}>{wort(x)}</button>)}
+      {alle.map((x) => <button key={x} className="chip" aria-pressed={liste.includes(x)} onClick={() => onWahl(x)}>{wort(x)}{klein?.(x) && <small>{klein(x)}</small>}</button>)}
       {auf ? <input className="own" autoFocus maxLength={24} placeholder={feld} aria-label={feld} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); fertig(e.currentTarget.value) } }} onBlur={(e) => fertig(e.target.value)} />
         : <button className="chip" onClick={() => { zu.current = false; setAuf(true) }}>{t.eigene}</button>}
     </div>

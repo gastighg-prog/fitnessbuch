@@ -3,7 +3,7 @@ import { vorgabe } from '../../../shared/training/ablauf.ts'
 import { SCHONT, stufeAendern, tauschGeraet, umbau, type Wechsel } from '../../../shared/training/anpassen.ts'
 import { KATALOG } from '../../../shared/training/katalog.ts'
 import { fuerTag, planFuer } from '../../../shared/training/event.ts'
-import { dauerText, MUSKELN } from '../../../shared/training/planer.ts'
+import { dauerText, festeVon, MUSKELN } from '../../../shared/training/planer.ts'
 import { alsEinheit, type Einheit } from '../../../shared/training/plan.ts'
 import type { PlanWunsch, Training } from '../../../shared/training/typen.ts'
 import { saubern, verstehe, type Verstanden } from '../../../shared/training/verstehen.ts'
@@ -41,6 +41,8 @@ export interface Buehne {
 const LANG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'], ALLE = [0, 1, 2, 3, 4, 5, 6]
 const gross1 = (s: string) => s[0].toUpperCase() + s.slice(1)
 const datum = (d: LocalDate) => new Date(`${d}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+/** Tage, die der Plan selbst füllt, ohne den festen Sport */
+const eigeneTage = (l: Einheit[]) => l.filter((t) => !t.fest).map((t) => t.d)
 const kopie = (t: Einheit): Einheit => ({ ...t, bloecke: t.bloecke.map((b) => b.map((z) => ({ ...z }))) })
 const als = (t: Einheit, neu: Training): Einheit => ({ ...t, ...neu })
 const kgText = (v: number) => String(v).replace('.', ',')
@@ -292,8 +294,8 @@ export class Gespraech {
 
   /* Plan auf Dauer umbauen */
   private wunsch(o: Partial<PlanWunsch> = {}): PlanWunsch {
-    const v = this.m.vorlieben, b = this.basis
-    return { mode: v.mode, fav: v.fav, stufe: v.stufe, min: v.min, ziel: v.ziel, days: b.length ? b.map((t) => t.d) : v.days, extra: b.length && v.ziel?.art !== 'event' ? b.filter((t) => t.art === 'extra').map((t) => t.name) : v.extra, ...o }
+    const v = this.m.vorlieben, b = this.basis, days = o.days ?? (b.length ? b.map((t) => t.d) : v.days)
+    return { mode: v.mode, fav: v.fav, stufe: v.stufe, min: v.min, ziel: v.ziel, extra: b.length && v.ziel?.art !== 'event' ? b.filter((t) => t.art === 'extra' && !t.fest).map((t) => t.name) : v.extra, ...o, days, fest: festeVon(b).filter((f) => days.includes(f.d)) }
   }
   private neuBauen(w: PlanWunsch, neueZeit: boolean): Einheit[] {
     return planFuer(w, this.m.heute).map((t) => {
@@ -305,7 +307,7 @@ export class Gespraech {
   private async planKarte(o: Partial<PlanWunsch>, name: string) {
     const w = this.wunsch(o), neu = this.neuBauen(w, o.min !== undefined)
     if (!(await this.sag(this.eine('So sieht deine Woche dann aus:', 'Mein Vorschlag:')))) return
-    this.karte({ name, unter: 'Ab jetzt.', zeilen: neu.map((t) => [`${LANG[t.d]}: ${t.name}`]), tun: () => this.b.handlung().immer(neu, { days: w.days, extra: w.extra, min: w.min }) })
+    this.karte({ name, unter: 'Ab jetzt.', zeilen: neu.map((t) => [`${LANG[t.d]}: ${t.name}`]), tun: () => this.b.handlung().immer(neu, { days: eigeneTage(neu), extra: w.extra, min: w.min }) })
   }
   private async tagWeg(tag: number | null): Promise<void> {
     const tage = this.wunsch().days
@@ -326,7 +328,8 @@ export class Gespraech {
     if (n === tage.length) { if (await this.sag(`Das machst du doch schon: ${n}-mal pro Woche.`)) this.frag(...this.ENDE); return }
     // möglichst die gewohnten Tage behalten, Abstand vor Enge
     const nah = (d: number, l: number[]) => Math.min(9, ...l.filter((x) => x !== d).map((x) => Math.min(Math.abs(x - d), 7 - Math.abs(x - d)))), days = [...tage]
-    while (days.length > n) { let i = 0, eng = 10; days.forEach((d, k) => { const a = nah(d, days); if (a <= eng) { eng = a; i = k } }); days.splice(i, 1) }
+    const fest = new Set(festeVon(this.basis).map((f) => f.d))
+    while (days.length > n) { let i = 0, eng = 10; days.forEach((d, k) => { if (fest.has(d) && days.some((x) => !fest.has(x))) return; const a = nah(d, days); if (a <= eng) { eng = a; i = k } }); days.splice(i, 1) }
     while (days.length < n) days.push(ALLE.filter((x) => !days.includes(x)).sort((a, b) => nah(b, days) - nah(a, days))[0])
     if (n > 5 && !(await this.sag('Muskeln wachsen in der Pause. Deshalb plane ich dir lockere Tage mit ein.'))) return
     return this.planKarte({ days }, `${n}-mal pro Woche`)
@@ -344,7 +347,7 @@ export class Gespraech {
     const raus = (neu: string | null) => {
       const extra = v.extra.filter((x) => x !== sport).concat(neu && neu !== 'Krafttraining' ? [neu] : [])
       const plan = neu ? this.basis.map((x) => (x !== t ? x : { ...neuesTraining(neu === 'Krafttraining' ? null : neu, t.d, v), mit: t.mit })) : this.basis.filter((x) => x !== t)
-      this.karte({ name: neu ? `${neu} statt ${sport}` : `${sport} ist raus`, unter: `${LANG[t.d]}, ab jetzt.`, zeilen: neu ? [[sport, neu]] : [[`${LANG[t.d]} ist frei`]], tun: () => h.immer(plan, { extra, days: plan.map((x) => x.d) }) })
+      this.karte({ name: neu ? `${neu} statt ${sport}` : `${sport} ist raus`, unter: `${LANG[t.d]}, ab jetzt.`, zeilen: neu ? [[sport, neu]] : [[`${LANG[t.d]} ist frei`]], tun: () => h.immer(plan, { extra, days: eigeneTage(plan) }) })
     }
     if (await this.sag(verletzt ? `${sport} ist raus. Möchtest du stattdessen etwas Sanfteres machen?` : this.eine(`Okay, ${sport} fliegt raus. Was willst du dafür machen?`, `Endlich sagst du es. Was machen wir statt ${sport}?`))) this.frag(...(verletzt ? sanft : [...sanft, 'Krafttraining']).map((x): Wahl => [x, () => raus(x)]), ['Tag frei lassen', () => raus(null)])
   }
@@ -356,7 +359,7 @@ export class Gespraech {
     if (!frei.length) { if (await this.sag('Deine Woche ist schon komplett voll. Erst muss etwas anderes raus.')) this.frag(...this.ENDE); return }
     if (tag == null) { if (await this.sag(this.eine(`${sport}, gute Wahl. An welchem Tag?`, `${sport}? Gefällt mir. Wann?`))) this.frag(...frei.map((d): Wahl => [LANG[d], () => this.sportDazu(sport, d)])); return }
     const plan: Einheit[] = [...this.basis, { ...neuesTraining(sport, tag, v), mit: [] }]
-    this.karte({ name: `${sport} kommt dazu`, unter: 'Ab jetzt.', zeilen: [[`${LANG[tag]}: ${sport}, 45 Min.`]], tun: () => this.b.handlung().immer(plan, { extra: [...new Set([...v.extra, sport])], days: plan.map((t) => t.d) }) })
+    this.karte({ name: `${sport} kommt dazu`, unter: 'Ab jetzt.', zeilen: [[`${LANG[tag]}: ${sport}, 45 Min.`]], tun: () => this.b.handlung().immer(plan, { days: eigeneTage(plan) }) })
   }
   private async planDauer({ min, mehr }: { min?: number | null; mehr?: boolean | null }): Promise<void> {
     const jetzt = this.m.vorlieben.min

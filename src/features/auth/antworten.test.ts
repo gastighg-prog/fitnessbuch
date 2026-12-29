@@ -17,5 +17,9 @@ test('aus den Antworten wird ein Plan, Partner bleiben beim Neubau', () => {
   const plan = planAus(v)
   expect(plan.map((t) => t.d)).toEqual([0, 2, 4])
   expect(planAus({ ...v, min: 60 }, [{ ...plan[0], mit: ['jonas'] }]).map((t) => t.mit)).toEqual([['jonas'], [], []])
+  // eigener Sport kommt aus dem Plan zurück in die Fragen, ohne doppelt zu sein
+  const fest = [{ name: 'Tennis', d: 2, min: 90 }], zurueck = ausVorlieben({ ...v, extra: ['Tennis', 'Laufen'] }, 'G', fest)
+  expect([zurueck.fest, zurueck.days, zurueck.extra]).toEqual([fest, [0, 4], ['Laufen']])
+  expect(alsVorlieben({ ...zurueck, fest: [{ name: 'Schach-Boxen', d: 2, min: 90 }] }).sport).toEqual(['Schach-Boxen'])
   expect(alsVorlieben(ausVorlieben(v, 'G'))).toMatchObject({ mode: 'studio', stufe: 'viel', fav: ['Bankdrücken'], days: [0, 2, 4], min: 45 })
 })

@@ -1,7 +1,7 @@
 import { etappeAm, planFuer, REZEPT, startTag } from '../../../shared/training/event.ts'
-import { EXTRAS, stufeVon } from '../../../shared/training/planer.ts'
+import { EXTRAS, FESTER_SPORT, stufeVon } from '../../../shared/training/planer.ts'
 import type { Einheit } from '../../../shared/training/plan.ts'
-import type { EventArt, EventZiel, Fokus, Ort, ZielArt } from '../../../shared/training/typen.ts'
+import type { EventArt, EventZiel, Fest, Fokus, Ort, PlanWunsch, ZielArt } from '../../../shared/training/typen.ts'
 import { today } from '../../lib/today'
 import { STANDARD_VORLIEBEN, type Vorlieben } from '../../lib/queries/vorlieben'
 import { sprache } from '../../i18n/sprache'
@@ -25,6 +25,9 @@ export interface Antworten {
   own: string[]
   extra: string[]
   ownX: string[]
+  /** eigener Sport an festen Tagen */
+  fest: Fest[]
+  /** Tage, die Proof füllt */
   days: number[]
   min: number
   seit: 'neu' | 'monate' | 'jahre'
@@ -33,7 +36,7 @@ export interface Antworten {
   /** Alter geprüft; das Geburtsdatum selbst wird nirgends gespeichert */
   alt: boolean
 }
-export const LEER: Antworten = { name: '', ziel: '', event: '', eventName: '', am: '', sportart: '', fokus: '', kann: 30, seit0: '', mode: '', fav: [], own: [], extra: [], ownX: [], days: [], min: 60, seit: 'neu', monate: 3, jahre: 2, alt: false }
+export const LEER: Antworten = { name: '', ziel: '', event: '', eventName: '', am: '', sportart: '', fokus: '', kann: 30, seit0: '', mode: '', fav: [], own: [], extra: [], ownX: [], fest: [], days: [], min: 60, seit: 'neu', monate: 3, jahre: 2, alt: false }
 
 const KEY = 'proof.antworten'
 export function ladeAntworten(): Antworten {
@@ -55,6 +58,9 @@ export function wartetAufCode(): Wartet | null {
 export const merkeCode = (mail: string, neu = false): Wartet => { const x = { mail, am: Date.now(), neu }; localStorage.setItem(CODE, JSON.stringify(x)); return x }
 export const vergissCode = () => localStorage.removeItem(CODE)
 
+/** Steht fest, wann trainiert wird? */
+export const hatTage = (a: Pick<Antworten, 'days' | 'fest'>) => a.days.length + a.fest.length > 0
+
 /** Fragt der Ablauf, wie lange jemand am Stück laufen kann? */
 export const mitAusdauer = (a: Pick<Antworten, 'event' | 'fokus'>) => !!a.event && !!REZEPT[a.event].lang.lauf && !(a.event === 'eigen' && a.fokus === 'kraft')
 
@@ -64,15 +70,15 @@ export function eventAus(a: Antworten): EventZiel | undefined {
   return { art: a.event, name: a.eventName.trim(), am: a.am, seit: a.seit0 || startTag(today()), kann: a.kann, ...(a.event === 'sport' ? { sport: a.sportart.trim() } : {}), ...(a.event === 'eigen' ? { fokus: a.fokus || 'beides' } : {}) }
 }
 
-export function ausVorlieben(v: Vorlieben, name: string): Antworten {
-  const eigene = v.extra.filter((x) => !EXTRAS.includes(x)), e = v.ziel?.event
-  return { ...LEER, name, alt: true, ziel: v.ziel?.art ?? '', ...(e ? { event: e.art, eventName: e.name, am: e.am, sportart: e.sport ?? '', fokus: e.fokus ?? '', kann: e.kann, seit0: e.seit } : {}), mode: v.mode, fav: v.fav, extra: v.extra, ownX: eigene, days: v.days, min: v.min, seit: v.stufe === 'neu' ? 'neu' : v.stufe === 'viel' ? 'jahre' : 'monate', monate: 6, jahre: 3 }
+export function ausVorlieben(v: Vorlieben, name: string, fest: Fest[] = []): Antworten {
+  const extra = v.extra.filter((x) => !fest.some((f) => f.name === x)), eigene = extra.filter((x) => !EXTRAS.includes(x)), e = v.ziel?.event
+  return { ...LEER, name, alt: true, ziel: v.ziel?.art ?? '', ...(e ? { event: e.art, eventName: e.name, am: e.am, sportart: e.sport ?? '', fokus: e.fokus ?? '', kann: e.kann, seit0: e.seit } : {}), mode: v.mode, fav: v.fav, extra, ownX: eigene, fest, days: v.days.filter((d) => !fest.some((f) => f.d === d)), min: v.min, seit: v.stufe === 'neu' ? 'neu' : v.stufe === 'viel' ? 'jahre' : 'monate', monate: 6, jahre: 3 }
 }
 export function alsVorlieben(a: Antworten): Vorlieben {
   const event = eventAus(a)
-  return { ...STANDARD_VORLIEBEN, mode: a.mode || 'beides', fav: a.fav, extra: a.extra, days: [...a.days].sort((x, y) => x - y), min: a.min, stufe: stufeVon(a), sport: a.ownX, ziel: a.ziel ? { art: a.ziel, event } : undefined, etappe: event && etappeAm(event, today()), ...(sprache !== 'de' && { sprache }) }
+  return { ...STANDARD_VORLIEBEN, mode: a.mode || 'beides', fav: a.fav, extra: a.extra, days: [...a.days].sort((x, y) => x - y), min: a.min, stufe: stufeVon(a), sport: [...new Set([...a.ownX, ...a.fest.map((f) => f.name).filter((x) => !FESTER_SPORT.includes(x) && !EXTRAS.includes(x))])], ziel: a.ziel ? { art: a.ziel, event } : undefined, etappe: event && etappeAm(event, today()), ...(sprache !== 'de' && { sprache }) }
 }
-export function planAus(v: Vorlieben, alt: Einheit[] = []): Einheit[] {
+export function planAus(v: Vorlieben & Pick<PlanWunsch, 'fest'>, alt: Einheit[] = []): Einheit[] {
   return planFuer(v, today()).map((t) => ({ ...t, zeit: t.art === 'kraft' && v.ziel?.art !== 'event' ? v.min : t.min, mit: alt.find((x) => x.d === t.d)?.mit ?? [] }))
 }
 

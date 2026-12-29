@@ -36,6 +36,8 @@ export const WOERTER: Record<string, [en: string, es: string, fr: string, pt: st
   'Handball': ['Handball', 'Balonmano', 'Handball', 'Andebol'],
   'Volleyball': ['Volleyball', 'Voleibol', 'Volley', 'Voleibol'],
   'Tennis': ['Tennis', 'Tenis', 'Tennis', 'Ténis'],
+  'Tanzen': ['Dancing', 'Baile', 'Danse', 'Dança'],
+  'Klettern': ['Climbing', 'Escalada', 'Escalade', 'Escalada'],
   'Kampfsport': ['Martial arts', 'Artes marciales', 'Arts martiaux', 'Artes marciais'],
   'Langer Lauf': ['Long run', 'Tirada larga', 'Sortie longue', 'Corrida longa'],
   'Lockerer Lauf': ['Easy run', 'Rodaje suave', 'Footing', 'Corrida leve'],

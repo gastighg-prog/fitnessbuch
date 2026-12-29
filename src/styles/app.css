@@ -673,3 +673,5 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 .karteikarte .monat{gap:0}.karteikarte .monat h2{font-size:19px;margin:0}
 .reihen>.lang{grid-template-columns:1fr;gap:4px;padding:16px 0}.reihen .lang>span{max-width:none}.reihen .lang textarea{text-align:left;resize:none}
 .reihen .sprachwahl em{justify-self:end}.reihen .sprachwahl:has(select:focus-visible){outline-offset:-2px}
+/* Frage nach den Mitteilungen */
+.mfrage{display:grid;place-items:center;padding:6px 0 18px}.bogen .textk.breit{display:block;width:100%;margin-top:8px}

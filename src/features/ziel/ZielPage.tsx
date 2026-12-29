@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { fuerTag, laengen, REZEPT } from '../../../shared/training/event.ts'
 import type { Einheit } from '../../../shared/training/plan.ts'
+import { festeVon } from '../../../shared/training/planer.ts'
 import type { EventZiel } from '../../../shared/training/typen.ts'
 import { addDays, weekStart } from '../../../shared/domain/week.ts'
 import { useMeine, usePlanHandlung, type Meine } from '../../lib/meine'
@@ -27,7 +28,7 @@ const tag = (d: string) => datum(d, { day: 'numeric', month: 'short' })
 /** Plan der neuen Etappe. Von Hand zusammengestellte Krafttrainings bleiben, wie sie sind. */
 export function naechsterPlan(m: Pick<Meine, 'vorlieben' | 'basis'>): Einheit[] {
   const days = m.basis.length ? m.basis.map((t) => t.d) : m.vorlieben.days
-  return planAus({ ...m.vorlieben, days }, m.basis).map((t) => { const alt = m.basis.find((x) => x.d === t.d); return t.art === 'kraft' && alt?.art === 'kraft' && alt.eigen ? { ...alt, event: t.event } : t })
+  return planAus({ ...m.vorlieben, days, fest: festeVon(m.basis) }, m.basis).map((t) => { const alt = m.basis.find((x) => x.d === t.d); return t.art === 'kraft' && alt?.art === 'kraft' && alt.eigen ? { ...alt, event: t.event } : t })
 }
 
 function Weg({ m, e }: { m: Meine; e: EventZiel }) {
