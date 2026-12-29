@@ -1,5 +1,5 @@
 import { mitDauer } from './event.ts'
-import { buildPlan, dauerText, EXTRAS, GRUPPE, saetze } from './planer.ts'
+import { buildPlan, dauerText, EXTRAS, FESTER_SPORT, GRUPPE, saetze } from './planer.ts'
 import type { PlanWunsch, Training, Uebung } from './typen.ts'
 
 export const flach = (t: Pick<Training, 'bloecke'>): Uebung[] => t.bloecke.flat().filter((z) => z.g)
@@ -43,9 +43,9 @@ export function mitZeit<T extends Training>(t: T, min: number, v: PlanWunsch): T
   return { ...t, zeit: min, eigen: false, bloecke: n.bloecke, min: n.min, dauer: n.dauer, warm: n.warm, zahl: n.zahl }
 }
 
-/** Neues Training für einen Tag: Kraft nach den Regeln des Plans, alles andere nur mit Zeit. */
+/** Neues Training für einen Tag: Kraft nach den Regeln des Plans, alles andere nur mit Zeit. Wer einen Sport auf einen Tag legt, meint diesen Tag. */
 export function neuesTraining(name: string | null, d: number, v: PlanWunsch): Training {
   if (name === null) return { ...buildPlan({ ...nurKraft(v), days: [d], min: v.min })[0], zeit: v.min }
-  return { name, namen: [name], art: 'extra', d, min: 45, zeit: 45, dauer: 45, bloecke: [[{ name: 'Locker anfangen, dann steigern', saetze: 1, wdh: '45 Min.', g: '' }]] }
+  return { name, namen: [name], art: 'extra', fest: true, d, min: 45, zeit: 45, dauer: 45, bloecke: [[{ name: 'Locker anfangen, dann steigern', saetze: 1, wdh: '45 Min.', g: '' }]] }
 }
-export const SPORTARTEN = EXTRAS
+export const SPORTARTEN = [...new Set([...EXTRAS, ...FESTER_SPORT])]

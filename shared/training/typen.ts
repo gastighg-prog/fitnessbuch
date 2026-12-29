@@ -18,6 +18,8 @@ export interface Inhalt {
   bloecke: Uebung[][]
   /** Übungen von Hand geändert */
   eigen?: boolean
+  /** fester Termin wie das Training im Verein: bleibt an seinem Tag, wenn der Plan neu gebaut wird */
+  fest?: boolean
   /** Einheit aus einem Event-Plan: daraus lassen sich die Schritte für jede Dauer neu bauen */
   bau?: Bau
   /** Dauer je Woche ab dem Montag `ab`; min gilt, wo nichts steht */
@@ -55,4 +57,8 @@ export type BauArt = 'lang' | 'locker' | 'intervall' | 'tempo' | 'radlang' | 'ra
 /** gehen = Laufen und Gehen im Wechsel; cali = ohne Studiogeräte; nr = zweite Fassung in derselben Woche */
 export interface Bau { art: BauArt; gehen?: boolean; cali?: boolean; nr?: number; sport?: string; hindernis?: boolean }
 
-export interface PlanWunsch { mode: Ort; fav: string[]; extra: string[]; days: number[]; min: number; stufe?: Stufe; ziel?: Ziel }
+/** Sport, den jemand ohnehin schon macht */
+export interface Fest { name: string; d: number; min: number }
+
+/** days sind die Tage, die der Plan füllen darf; was in fest steht, kommt dazu */
+export interface PlanWunsch { mode: Ort; fav: string[]; extra: string[]; days: number[]; min: number; stufe?: Stufe; ziel?: Ziel; fest?: Fest[] }

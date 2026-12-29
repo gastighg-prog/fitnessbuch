@@ -6,6 +6,7 @@ import { TIME_ZONE } from '../../../shared/domain/types.ts'
 import { postTitle } from '../book/titel'
 import { Bild, StempelAuf } from '../foto/Bild'
 import { InstallHint } from '../push/InstallHint'
+import { MitteilungsFrage } from '../push/MitteilungsFrage'
 import { zeigBlatt } from '../plan/blattStore'
 import { kurz } from '../plan/texte'
 import { laeuftGerade } from '../training/stand'
@@ -105,6 +106,7 @@ function Heute({ m }: { m: Meine }) {
         <Film m={m} />
       </div>
       <ClubHeute m={m} />
+      <MitteilungsFrage uid={m.uid} heute={m.heute} />
     </div>
   )
 }

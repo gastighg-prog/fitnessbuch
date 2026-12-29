@@ -29,16 +29,19 @@ export function usePush(userId: string | undefined) {
   const supported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
   const [status, setStatus] = useState<Status>(supported ? 'off' : 'unsupported')
   const [posts, setPostsLokal] = useState(true)
+  // erst wenn das feststeht, darf die App von sich aus fragen; ohne Netz bleibt es offen
+  const [geprueft, setGeprueft] = useState(false)
 
   useEffect(() => {
     if (!supported) return
     if (Notification.permission === 'denied') { setStatus('denied'); return }
     void navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()).then(async (sub) => {
-      if (!sub) return
-      const { data } = await supabase.from('push_subscriptions').select('notify_posts').eq('endpoint', sub.endpoint).maybeSingle()
+      if (!sub) return setGeprueft(true)
+      const { data, error } = await supabase.from('push_subscriptions').select('notify_posts').eq('endpoint', sub.endpoint).maybeSingle()
       // am Handy an, auf dem Server aber unbekannt (anderes Konto): neu einschalten lassen
       if (data) { setStatus('on'); setPostsLokal(data.notify_posts) }
-    })
+      setGeprueft(!error)
+    }).catch(() => {})
   }, [supported])
 
   const subscribe = useCallback(async (): Promise<boolean> => {
@@ -69,7 +72,7 @@ export function usePush(userId: string | undefined) {
     if (userId) await supabase.from('push_subscriptions').update({ notify_posts: on }).eq('user_id', userId)
   }, [userId])
 
-  return { status, subscribe, posts, setPosts }
+  return { status, geprueft, subscribe, posts, setPosts }
 }
 
 export async function nudge(toUserId: string): Promise<'ok' | 'already' | 'error'> {

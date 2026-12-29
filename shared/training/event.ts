@@ -1,7 +1,7 @@
 import type { LocalDate } from '../domain/types.ts'
 import { addDays, weekStart, weekdayOf } from '../domain/week.ts'
 import { buildPlan } from './planer.ts'
-import type { Bau, BauArt, EventArt, EventZiel, PlanWunsch, Stufe, Training, Uebung } from './typen.ts'
+import type { Bau, BauArt, EventArt, EventZiel, Fest, PlanWunsch, Stufe, Training, Uebung } from './typen.ts'
 
 /* ---------- Plan für ein Event ----------
    Grundlage (recherchiert am 26.12.2026):
@@ -147,6 +147,8 @@ export const mitDauer = <T extends Training>(t: T, dauer: number): T => ({ ...t,
 
 /** So sieht ein Training an diesem Tag aus: die Dauer dieser Woche, kurz vor dem Event nur noch Leichtes, dann das Event, danach Erholung. */
 export function fuerTag<T extends Training>(t: T, tag: LocalDate): T {
+  // eine Woche nach dem Event geht der Verein normal weiter
+  if (t.fest && t.event && tageBis(t.event, tag) < -7) return t
   if (t.event && tag >= t.event.am) {
     const da = tag === t.event.am
     return { ...t, art: 'extra', name: da ? t.event.name : 'Erholen', bau: undefined, warm: 0, zahl: 0, min: da ? 0 : 20, dauer: da ? 0 : 20, bloecke: [[da ? teil(t.event.name, 'Heute', 'Fang ruhig an. Du hast alles dafür getan.') : teil('Spazieren oder dehnen', '20 Min.')]] }
@@ -175,9 +177,13 @@ function kaesten(e: EventZiel, phase: Phase): Kasten[] {
   }
 }
 const HOECHSTENS: Record<Stufe, number> = { neu: 4, etwas: 5, viel: 6 }
+/** Welche Einheit des Plans ein festes Training schon abdeckt */
+const deckt = (e: EventZiel, f: Fest): Kasten | undefined => ({ Laufen: 'locker', Radfahren: 'radlocker', Schwimmen: 'schwimm' } as Record<string, Kasten>)[f.name] ?? (e.art === 'sport' ? 'spiel' : undefined)
+/** So viele feste Trainings helfen auch für dieses Event */
+export const passend = (e: EventZiel, fest: Fest[]): number => fest.filter((f) => { const k = deckt(e, f); return !!k && kaesten(e, 'aufbau').concat(kaesten(e, 'grundlage')).includes(k) }).length
 
 /** Alle Reihenfolgen prüfen (höchstens 5040) und die mit der besten Erholung nehmen; Langes gern am Wochenende. */
-function verteile(kisten: { k: Kasten; min: number }[], tage: number[], am: number | null): number[] {
+function verteile(kisten: { k: Kasten; min: number }[], tage: number[], am: number | null, fest: { d: number; k: Kasten }[]): number[] {
   const wochenende = tage.some((d) => d > 4), nah = (a: number, b: number) => b - a === 1 || a - b === 6
   const einzeln = (x: { k: Kasten; min: number }, d: number) => {
     let w = wochenende && d < 5 && /lang|koppel/.test(x.k) ? 6 + x.min / 12 : 0
@@ -195,6 +201,7 @@ function verteile(kisten: { k: Kasten; min: number }[], tage: number[], am: numb
       // gleiche Kästen nur in einer Reihenfolge probieren
       if (frei.some((y) => y < k && kisten[y].k === kisten[k].k)) continue
       let s = summe + einzeln(kisten[k], tage[i])
+      for (const f of fest) { if (nah(f.d, tage[i])) s += paar(f.k, kisten[k].k); if (nah(tage[i], f.d)) s += paar(kisten[k].k, f.k) }
       weg.forEach((v, j) => { if (nah(tage[j], tage[i])) s += paar(kisten[v].k, kisten[k].k); if (nah(tage[i], tage[j])) s += paar(kisten[k].k, kisten[v].k) })
       lauf([...weg, k], frei.filter((y) => y !== k), s)
     }
@@ -203,16 +210,17 @@ function verteile(kisten: { k: Kasten; min: number }[], tage: number[], am: numb
   return best
 }
 
-/** Wochenplan für die Etappe, in der `heute` liegt. */
+/** Wochenplan für die Etappe, in der `heute` liegt; ohne die festen Trainings, die fügt planFuer dazu. */
 export function eventPlan(w: PlanWunsch, heute: LocalDate): Training[] {
-  const e = w.ziel!.event!, r = REZEPT[e.art], l = etappen(e), nr = etappeAm(e, heute), et = l[nr], stufe = w.stufe ?? 'etwas', tage = [...w.days].sort((a, b) => a - b)
+  const fest = w.fest ?? [], e = w.ziel!.event!, r = REZEPT[e.art], l = etappen(e), nr = etappeAm(e, heute), et = l[nr], stufe = w.stufe ?? 'etwas', tage = [...w.days].sort((a, b) => a - b)
   const vorher = l.slice(0, nr).reduce((a, x) => a + x.wochen, 0), locker = et.phase === 'locker', gehen = e.kann < 25
   // in der lockeren Zeit bleibt die Mischung wie zuletzt, nur kürzer
   const phase = locker ? (l[nr - 1]?.phase ?? 'aufbau') : et.phase, kurz = locker ? 0.6 : 1
   let liste = kaesten(e, phase).map((k) => (gehen && (k === 'intervall' || k === 'tempo') ? 'locker' : w.mode === 'ohne' && k === 'kraft' && e.fokus !== 'kraft' ? 'ruhe' : k))
   if (w.mode === 'ohne') liste = [...liste.filter((k) => k !== 'ruhe'), ...liste.filter((k) => k === 'ruhe')]
+  for (const f of fest) { const i = liste.lastIndexOf(deckt(e, f)!); if (i >= 0) liste.splice(i, 1) }
   // ein Tag in der Woche bleibt immer frei von Training
-  const voll = Math.min(tage.length, HOECHSTENS[stufe] + +!!r.lang.rad, 6)
+  const voll = Math.min(tage.length, HOECHSTENS[stufe] + +!!r.lang.rad, Math.max(0, 6 - fest.length))
   const auswahl: Kasten[] = [...liste.slice(0, voll)]
   while (auswahl.length < tage.length) auswahl.push('ruhe')
 
@@ -226,7 +234,7 @@ export function eventPlan(w: PlanWunsch, heute: LocalDate): Training[] {
   }
   const kisten = auswahl.map((k) => ({ k, ...minuten(k) }))
   const tagX = locker ? weekdayOf(e.am) - 1 : null
-  const folge = verteile(kisten, tage, tagX), zaehler: Partial<Record<Kasten, number>> = {}
+  const folge = verteile(kisten, tage, tagX, fest.map((f) => ({ d: f.d, k: deckt(e, f) ?? 'spiel' }))), zaehler: Partial<Record<Kasten, number>> = {}
   const name = e.name || EVENT_NAMEN[e.art], ende = { event: { am: e.am, name } }
   // zwei Krafttage in der Woche sollen sich unterscheiden
   const kraftZahl = auswahl.filter((k) => k === 'kraft').length
@@ -245,5 +253,13 @@ export const EVENT_NAMEN: Record<EventArt, string> = {
   lauf5: '5-km-Lauf', lauf10: '10-km-Lauf', halb: 'Halbmarathon', marathon: 'Marathon', tri: 'Triathlon', tri70: 'Ironman 70.3', tri140: 'Ironman', hyrox: 'Hyrox', hindernis: 'Hindernislauf', sport: 'Turnier', eigen: 'Mein Event',
 }
 
-/** Der passende Plan zum Ziel. */
-export const planFuer = (w: PlanWunsch, heute: LocalDate): Training[] => (w.ziel?.art === 'event' && w.ziel.event ? eventPlan(w, heute) : buildPlan(w))
+/** Der passende Plan zum Ziel. Feste Trainings stehen, wo sie sind, der Rest kommt drumherum. */
+export function planFuer(w: PlanWunsch, heute: LocalDate): Training[] {
+  const fest = w.fest ?? [], e = w.ziel?.art === 'event' ? w.ziel.event : undefined
+  const eigen = { ...w, days: w.days.filter((d) => !fest.some((f) => f.d === d)), extra: w.extra.filter((x) => !fest.some((f) => f.name === x)) }
+  const plan = !eigen.days.length ? [] : e ? eventPlan(eigen, heute) : buildPlan(eigen)
+  return [...plan, ...fest.map((f): Training => {
+    const bau: Bau = { art: 'spiel', sport: f.name }
+    return { d: f.d, name: f.name, namen: [f.name], art: 'extra', fest: true, min: f.min, dauer: f.min, bau, bloecke: schritte(bau, f.min), ...(e ? { event: { am: e.am, name: e.name || EVENT_NAMEN[e.art] } } : {}) }
+  })].sort((a, b) => a.d - b.d)
+}

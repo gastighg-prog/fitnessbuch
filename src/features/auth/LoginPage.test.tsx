@@ -40,7 +40,7 @@ async function zumKonto() {
   fireEvent.change(schritt().getByLabelText(de.anmeldung.tag), { target: { value: '14' } })
   fireEvent.change(schritt().getByLabelText(de.anmeldung.monatWort), { target: { value: '03' } })
   fireEvent.change(schritt().getByLabelText(de.anmeldung.jahrWort), { target: { value: '2008' } })
-  await weiter(); await weiter(); await weiter(); await weiter(); await userEvent.click(knopf(de.anmeldung.ohneExtras)); await weiter()
+  await weiter(); await weiter(); await userEvent.click(knopf(de.anmeldung.keinSport)); await weiter(); await weiter(); await userEvent.click(knopf(de.anmeldung.ohneExtras)); await weiter()
 }
 
 test('too young: no way forward', async () => {
@@ -99,9 +99,35 @@ test('event: too long a race is locked by age, a sport is asked, a past day does
   await userEvent.click(knopf(de.ziel.fehlt.wann))
   expect(schritt().getByLabelText(de.ziel.datum)).toBeInTheDocument()
   fireEvent.change(schritt().getByLabelText(de.ziel.datum), { target: { value: `${new Date().getFullYear() + 1}-12-01` } }); await weiter()
+  await userEvent.click(knopf(de.anmeldung.keinSport))
   // bei einem Turnier fragt niemand nach der Ausdauer
   expect(schritt().getByRole('button', { name: /^Fitnessstudio/ })).toBeInTheDocument()
   expect(ladeAntworten()).toMatchObject({ ziel: 'event', event: 'sport', sportart: 'Handball' })
+})
+
+test('own sport: needs its days, takes them out of the choice, is enough on its own', async () => {
+  merkeAntworten({ ...FERTIG, alt: false })
+  renderPage()
+  await userEvent.click(knopf(de.anmeldung.los)); await weiter()
+  for (const [n, v] of [[de.anmeldung.tag, '14'], [de.anmeldung.monatWort, '03'], [de.anmeldung.jahrWort, '2008']]) fireEvent.change(schritt().getByLabelText(n), { target: { value: v } })
+  await weiter(); await weiter()
+  await userEvent.click(schritt().getByRole('button', { name: 'Tennis' }))
+  await userEvent.click(knopf(de.anmeldung.fehlt.fest))
+  expect(schritt().getByText(de.anmeldung.festTage('Tennis'))).toBeInTheDocument()
+  for (const d of ['Montag', 'Donnerstag']) await userEvent.click(schritt().getByRole('button', { name: d }))
+  await userEvent.click(schritt().getByRole('button', { name: '60 Min.' }))
+  // zweiter Sport: der Tag vom Tennis ist vergeben
+  await userEvent.click(schritt().getByRole('button', { name: 'Boxen' }))
+  expect(schritt().getByRole('button', { name: 'Montag' })).toBeDisabled()
+  await userEvent.click(schritt().getByRole('button', { name: 'Boxen' }))
+  await weiter()
+  expect(ladeAntworten()).toMatchObject({ fest: [{ name: 'Tennis', d: 0, min: 60 }, { name: 'Tennis', d: 3, min: 60 }], days: [2] })
+  await weiter(); await weiter(); await userEvent.click(knopf(de.anmeldung.ohneExtras))
+  expect(schritt().getByRole('button', { name: 'Montag: Tennis' })).toBeDisabled()
+  expect(schritt().getByText(/^Tennis: Mo, Do\. 1 Training dazu\.$/)).toBeInTheDocument()
+  await userEvent.click(schritt().getByRole('button', { name: 'Mittwoch' }))
+  await weiter()
+  expect(schritt().getByRole('button', { name: de.login.withEmail })).toBeInTheDocument()
 })
 
 test('new account needs 8 characters', async () => {
@@ -174,7 +200,7 @@ test('questions already answered: continues at the account, going back works wit
   merkeAntworten(FERTIG)
   renderPage()
   expect(schritt().getByRole('button', { name: de.login.withEmail })).toBeInTheDocument()
-  for (let i = 0; i < 6; i++) await userEvent.click(knopf(de.common.back))
+  for (let i = 0; i < 7; i++) await userEvent.click(knopf(de.common.back))
   await weiter()
   expect(schritt().getByRole('button', { name: /^Muskeln aufbauen/ })).toBeInTheDocument()
 })

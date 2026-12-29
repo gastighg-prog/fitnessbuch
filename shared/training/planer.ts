@@ -1,4 +1,4 @@
-import type { Art, Ort, PlanWunsch, Stufe, Training, Uebung, ZielArt } from './typen.ts'
+import type { Art, Fest, Ort, PlanWunsch, Stufe, Training, Uebung, ZielArt } from './typen.ts'
 
 /* ---------- Wochenplan ----------
    Grundlage (recherchiert am 25.12.2026):
@@ -6,7 +6,8 @@ import type { Art, Ort, PlanWunsch, Stufe, Training, Uebung, ZielArt } from './t
    - Übungen im Wechsel: Drücken mit Ziehen, Beine mit Oberkörper oder Bauch. Spart Zeit, der Muskel erholt sich (Recommended Routine)
    - große Übungen zuerst, kleine am Schluss; am Anfang 2 Sätze und höchstens 3 Krafttage; nie bis zum Umfallen
    - Ziel "stärker": die ersten beiden Übungen schwerer und mit längerer Pause, am Anfang noch nicht (erst die Technik)
-   - Ziel "fitter": etwa die Hälfte der Tage Ausdauer (WHO: 150 Minuten Ausdauer und zweimal Kraft pro Woche) */
+   - Ziel "fitter": etwa die Hälfte der Tage Ausdauer (WHO: 150 Minuten Ausdauer und zweimal Kraft pro Woche)
+   - eigener Sport an festen Tagen zählt als Ausdauer; schwere Einheiten für dieselben Muskeln liegen möglichst nicht direkt daneben */
 export const GRUPPE:Record<string,string>={h:'push',h2:'push',v:'push',d:'push',tri:'push',seit:'push',pv:'pull',ph:'pull',hin:'pull',arm:'pull',arm2:'pull',trag:'pull',knie:'beine',huefte:'beine',ein:'beine',po:'beine',beug:'beine',waden:'beine',core:'core',core2:'core'};
 export const AUSWAHL:Record<Ort,Record<string,string>>={
   studio:{'Bankdrücken':'h','Kniebeugen':'knie','Kreuzheben':'huefte','Klimmzüge':'pv','Schulterdrücken':'v','Latzug':'pv','Rudern':'ph','Beinpresse':'knie','Dips':'d','Bizepscurls':'arm'},
@@ -52,8 +53,12 @@ function umfang(min:number,stufe:Stufe,ausdauer:number,schwer:boolean){
 }
 const HOECHSTENS={neu:3,etwas:4,viel:6};
 export const MUSKELN:Record<string,string[]>={'Ganzkörper':['push','pull','beine'],'Oberkörper':['push','pull'],'Unterkörper':['beine'],'Beine':['beine'],'Push':['push'],'Pull':['pull'],
-  'Laufen':['beine'],'Radfahren':['beine'],'Fußball':['beine'],'Seilspringen':['beine'],'Schwimmen':['pull'],'Boxen':['push']};
+  'Laufen':['beine'],'Radfahren':['beine'],'Fußball':['beine'],'Seilspringen':['beine'],'Schwimmen':['pull'],'Boxen':['push'],
+  'Tennis':['beine','push'],'Kampfsport':['beine','push'],'Basketball':['beine'],'Handball':['beine','push'],'Volleyball':['beine','push'],'Tanzen':['beine'],'Klettern':['pull']};
 export const EXTRAS=['Laufen','Schwimmen','Radfahren','Fußball','Boxen','Yoga','Seilspringen'];
+/** Auswahl für "Das mache ich schon jede Woche" */
+export const FESTER_SPORT=['Fußball','Tennis','Boxen','Kampfsport','Basketball','Handball','Volleyball','Schwimmen','Tanzen','Klettern'];
+export const festeVon=(plan:Training[]):Fest[]=>plan.filter(t=>t.fest).map(({name,d,min})=>({name,d,min}));
 
 // mögliche Aufteilungen je Zahl der Krafttage; genommen wird die mit der besten Erholung
 const GK='Ganzkörper',OK='Oberkörper',UK='Unterkörper';
@@ -65,16 +70,19 @@ function splits(s:number,stufe:Stufe):string[][]{
 }
 interface Teil{name:string;namen:string[];art:Art;bau?:Bau}
 type Teil2=Teil&{nr:number;mus:string[]};
-function verteile(items:Teil[],tage:number[]):[Teil2[]|null,number]{
+function verteile(items:Teil[],tage:number[],fest:Fest[]):[Teil2[]|null,number]{
   // alle Reihenfolgen prüfen (höchstens 5040) und die mit der besten Erholung nehmen
   const nah:[number,number][]=[];tage.forEach((a,i)=>tage.forEach((b,j)=>{if(i<j&&(b-a===1||b-a===6))nah.push([i,j])}));
-  const strafe=(a:Teil2,b:Teil2)=>(a.name===b.name?3:0)+2*a.mus.filter(m=>b.mus.includes(m)).length;
+  // beim eigenen Sport zählt, was er am meisten fordert (steht vorn); selbst getippte gehen fast immer auf die Beine.
+  // Halb gewertet: zweimal pro Woche jeder Muskel geht vor, erst zwischen zwei Sporttagen wird aufgeteilt
+  const neben=tage.map(d=>fest.filter(f=>[1,6].includes(Math.abs(f.d-d))).map(f=>({name:f.name,mus:(MUSKELN[f.name]??['beine']).slice(0,1)})));
+  const strafe=(a:Pick<Teil2,'name'|'mus'>,b:Teil2)=>(a.name===b.name?3:0)+2*a.mus.filter(m=>b.mus.includes(m)).length;
   let best:Teil2[]|null=null,wert=1e9;
   const lauf=(rest:Teil2[],weg:Teil2[],teil:number):void=>{
     if(teil>=wert)return;
     if(!rest.length){wert=teil;best=weg;return}
     const k=weg.length;
-    rest.forEach((x,i)=>{let w=teil+Math.abs(x.nr-k)*.01;for(const[a,b]of nah)if(b===k)w+=strafe(weg[a],x);lauf(rest.filter((_,q)=>q!==i),[...weg,x],w)})};
+    rest.forEach((x,i)=>{let w=teil+Math.abs(x.nr-k)*.01;for(const[a,b]of nah)if(b===k)w+=strafe(weg[a],x);for(const f of neben[k])w+=strafe(f,x)/2;lauf(rest.filter((_,q)=>q!==i),[...weg,x],w)})};
   lauf(items.map((x,nr)=>({...x,nr,mus:x.namen.flatMap(n=>MUSKELN[n]||[])})),[],0);
   return[best,wert];
 }
@@ -89,10 +97,11 @@ export function saetze(x:string,m:string,haupt:boolean,stufe:Stufe,cali:boolean,
 }
 interface Platz{m:string;x:string|null;oder?:string}
 interface Roh extends Teil2{d:number;min:number;plaetze?:Platz[][]}
-export function buildPlan({mode,fav,extra,days,min,stufe='etwas',ziel}:PlanWunsch):Training[]{
-  const fit=ziel?.art==='fit'&&days.length>1;if(fit&&!extra.length)extra=['Laufen','Radfahren'];
+/** Die eigenen Tage; die festen Trainings fügt planFuer dazu. */
+export function buildPlan({mode,fav,extra,days,min,stufe='etwas',ziel,fest=[]}:PlanWunsch):Training[]{
+  const f=fest.length,fit=ziel?.art==='fit'&&days.length+f>1,ausdauer=Math.max(0,Math.floor((days.length+f)/2)-f);if((fit&&ausdauer||mode==='ohne')&&!extra.length)extra=['Laufen','Radfahren'];
   const tage=[...days].sort((a,b)=>a-b),n=tage.length,e=extra.length,ohne=mode==='ohne',u=umfang(min,stufe,n===1&&e?10:0,ziel?.art==='kraft'&&stufe!=='neu'),nr={neu:0,etwas:1,viel:2}[stufe];
-  let locker=n===7?1:0,x=ohne?n-locker:e===0||n===1?0:fit?Math.floor(n/2):Math.min(e,n<4?1:2),s=n-locker-x;
+  let locker=n+f===7?1:0,x=ohne?n-locker:e===0||n===1?0:fit?Math.min(n-locker,Math.max(ausdauer,1)):Math.min(e,n<4?1:2),s=n-locker-x;
   if(s>HOECHSTENS[stufe]){let rest=s-HOECHSTENS[stufe];s-=rest;if(e){x++;rest--}locker+=rest}
   const items:Teil[]=[];
   for(let i=0;i<x;i++){const n2=e<=x?[extra[i%e]]:extra.filter((_,k)=>k%x===i);items.push({name:n2.join(' oder '),namen:n2,art:'extra'})}
@@ -100,7 +109,7 @@ export function buildPlan({mode,fav,extra,days,min,stufe='etwas',ziel}:PlanWunsc
   let bester:[Teil2[]|null,number]=[null,1e9];
   for(const teile of splits(s,stufe)){
     const folge:Record<string,number>={},kraft=teile.map((name):Teil=>{const v=folge[name]=(folge[name]??-1)+1,l=EINHEIT[name];return{name,namen:[name],art:'kraft',bau:l[v%l.length]}});
-    const neu=verteile([...kraft,...items],tage);if(neu[1]<bester[1]-1)bester=neu;
+    const neu=verteile([...kraft,...items],tage,fest);if(neu[1]<bester[1]-1)bester=neu;
   }
   const plan:Roh[]=bester[0]!.map((t,i)=>({...t,d:tage[i],min:t.art==='locker'?20:t.art==='extra'?Math.min(min,{neu:30,etwas:45,viel:90}[stufe]):min}));
   const std=(m:string)=>{const v=STANDARD[mode][m];return Array.isArray(v)?v[nr]:v}, muster=(f:string)=>AUSWAHL[mode][f], oft:Record<string,number>=Object.fromEntries(fav.map(f=>[f,0]));
@@ -136,14 +145,14 @@ export function bilanz(plan:Training[]){
 }
 /** So viele Minuten reichen, obwohl mehr Zeit da ist; 0 = die Zeit passt */
 export function genugZeit(o:PlanWunsch,plan:Training[]):number{
-  const l=Math.max(...plan.map(t=>t.min));
+  const l=Math.max(...plan.filter(t=>!t.fest).map(t=>t.min));
   return o.min-l<15?0:l;
 }
 /** Welcher Rat zum Plan passt; die Sätze stehen in de.plan.rat */
 export function hinweis(o:PlanWunsch,plan:Training[]):'ohne'|'anfang'|'einTag'|'gut'|'abstand'{
   const kraft=plan.filter(t=>t.art==='kraft').length;
-  if(o.mode==='ohne')return'ohne';
-  if(o.stufe==='neu'&&o.days.length>3+Math.min(o.extra.length,2))return'anfang';
+  if(!kraft)return'ohne';
+  if(o.stufe==='neu'&&plan.filter(t=>!t.fest).length>3+Math.min(o.extra.length,2))return'anfang';
   if(kraft===1)return'einTag';
   return Object.values(bilanz(plan)).every(b=>b[0]>1)?'gut':'abstand';
 }
