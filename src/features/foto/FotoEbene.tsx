@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { usePhotoUrl } from '../../lib/queries/book'
+import { kleinPfad, usePhotoUrl } from '../../lib/queries/book'
 import { STEMPEL, useStempel, useStemple } from '../../lib/queries/stempel'
 import { ruhig } from '../../lib/thema'
 import { useSession } from '../auth/useSession'
@@ -31,7 +31,7 @@ export function FotoEbene() {
 
 function Gross({ post, wer, was, kachel }: Ziel) {
   const uid = useSession().user?.id ?? '', box = useRef<HTMLDivElement>(null), bild = useRef<HTMLImageElement>(null), vorher = useRef(document.activeElement as HTMLElement | null)
-  const hinten = usePhotoUrl(post.backPath), vorne = usePhotoUrl(post.frontPath), [getauscht, setGetauscht] = useState(false), [neu, setNeu] = useState(false)
+  const scharf = usePhotoUrl(post.backPath), vorschau = usePhotoUrl(kleinPfad(post.backPath)), hinten = scharf.data ? scharf : vorschau, vorne = usePhotoUrl(post.frontPath), [getauscht, setGetauscht] = useState(false), [neu, setNeu] = useState(false)
   const [an, setAn] = useState(false), geht = useRef(false)
   const meiner = useStempel().data?.find((s) => s.postId === post.id && s.userId === uid)?.kind, stemple = useStemple(uid)
   const fremd = post.userId !== uid

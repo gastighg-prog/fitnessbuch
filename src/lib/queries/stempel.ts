@@ -18,17 +18,23 @@ export function useStempel() {
   })
 }
 
-/** Stempel setzen, wechseln oder mit null wegnehmen. Wirkt sofort. */
+let kette: Promise<unknown> = Promise.resolve()
+
+/** Stempel setzen, wechseln oder mit null wegnehmen. Wirkt sofort; der Server bekommt eins nach dem anderen, sonst gewinnt bei schnellem Tippen das Falsche. */
 export function useStemple(uid: string) {
   const qc = useQueryClient()
   return async (postId: string, kind: StempelArt | null): Promise<void> => {
     const alle = qc.getQueryData<Stempel[]>(['stempel']) ?? [], meiner = (s: Stempel) => s.postId === postId && s.userId === uid
     const da = alle.some(meiner)
     qc.setQueryData<Stempel[]>(['stempel'], [...alle.filter((s) => !meiner(s)), ...(kind ? [{ postId, userId: uid, kind }] : [])])
-    const t = supabase.from('stamps')
-    const { error } = !kind ? await t.delete().match({ post_id: postId, user_id: uid })
-      : da ? await t.update({ kind }).match({ post_id: postId, user_id: uid })
-        : await t.insert({ post_id: postId, user_id: uid, kind })
+    const lauf = kette.then(async () => {
+      const t = supabase.from('stamps')
+      return !kind ? await t.delete().match({ post_id: postId, user_id: uid })
+        : da ? await t.update({ kind }).match({ post_id: postId, user_id: uid })
+          : await t.insert({ post_id: postId, user_id: uid, kind })
+    })
+    kette = lauf.catch(() => {})
+    const { error } = await lauf
     if (error) { await qc.invalidateQueries({ queryKey: ['stempel'] }); throw error }
     if (kind && !da) void supabase.functions.invoke('mitteilungen', { body: { art: 'stempel', postId } }).catch(() => {})
   }

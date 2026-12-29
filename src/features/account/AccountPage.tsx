@@ -43,14 +43,14 @@ function Heft({ m }: { m: Meine }) {
   return (
     <>
       <section className={`ts${kopf ? '' : ' leer'}`} data-bild={kopf ? 'dunkel' : 'hell'}>
-        {kopf ? <Bild key={kopf.id} post={kopf} /> : <span className="sucher" aria-hidden="true"><i /><i /><i /><i /></span>}
+        {kopf ? <Bild key={kopf.id} post={kopf} gross /> : <span className="sucher" aria-hidden="true"><i /><i /><i /><i /></span>}
         {n > 1 && <button className="rund" id="mischen" aria-label={de.account.anderesCover} onClick={mische}><Linie n="mischen" /></button>}
         <div className="kopfz2">
           <p><span>{name(monat, true)}<br />{de.account.ausgabe(monate.length - i)}</span><button className="rund" aria-label={de.settings.titel} onClick={() => void navigate('/account/einstellungen')}><Linie n="zahnrad" /></button></p>
           <Schrift />
         </div>
         <div className="bt">
-          <h1>{vorname}, <em>{n ? de.account.abgeliefert(n) : m.posts.length ? de.account.nochNichts : de.account.erstesCover}</em></h1>
+          <h1 style={vorname.length > 14 ? { fontSize: 28 } : undefined}>{vorname}, <em>{n ? de.account.abgeliefert(n) : m.posts.length ? de.account.nochNichts : de.account.erstesCover}</em></h1>
           <div className="zeile"><p>{m.posts.length === 0 ? de.account.machErstes : <>{m.serie.wochen > 0 ? de.account.inFolge(m.serie.wochen) : de.account.beste(m.stats.longestStreak)}<br />{de.account.insgesamt(m.stats.total)}</>}</p><div className="strich" aria-hidden="true" /></div>
         </div>
       </section>

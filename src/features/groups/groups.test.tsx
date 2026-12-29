@@ -30,7 +30,7 @@ test('shareLink falls back to clipboard', async () => {
 })
 
 test('expired invite shows message', async () => {
-  rpc.mockResolvedValue({ data: null, error: { message: 'Einladung ungültig oder abgelaufen' } })
+  rpc.mockResolvedValue({ data: null, error: { code: 'P0001', message: 'Einladung ungültig oder abgelaufen' } })
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/einladung/old']}>
@@ -43,7 +43,7 @@ test('expired invite shows message', async () => {
 })
 
 test('full group shows message', async () => {
-  rpc.mockResolvedValue({ data: null, error: { message: 'Gruppe ist voll (max. 10)' } })
+  rpc.mockResolvedValue({ data: null, error: { code: 'P0001', message: 'Gruppe ist voll (max. 10)' } })
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/einladung/x']}>

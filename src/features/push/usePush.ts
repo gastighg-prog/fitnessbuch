@@ -7,6 +7,16 @@ export function urlBase64ToUint8Array(base64: string): Uint8Array {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0))
 }
 
+/** Beim Abmelden: Dieses Handy bekommt keine Mitteilungen mehr. Ohne Netz höchstens zwei Sekunden, dann räumt der Server beim nächsten Mal auf. */
+export async function schalteAus(): Promise<void> {
+  const aus = async () => {
+    const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription()
+    if (!sub) return
+    await Promise.allSettled([supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint), sub.unsubscribe()])
+  }
+  await Promise.race([aus().catch(() => {}), new Promise((r) => setTimeout(r, 2000))])
+}
+
 type Status = 'unsupported' | 'denied' | 'off' | 'on'
 
 /** Öffentlicher Schlüssel des Servers; er steht in den App-Einstellungen, sobald die Mitteilungen eingerichtet sind. */

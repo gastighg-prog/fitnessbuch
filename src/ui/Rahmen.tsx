@@ -21,6 +21,7 @@ import { FotoEbene } from '../features/foto/FotoEbene'
 import { BottomNav } from './BottomNav'
 import { Fehlerfang } from './Fehlerfang'
 import { figurHtml } from './Figur'
+import { NetzHinweis } from './Hinweise'
 import { ClubLeerIcon } from './icons'
 import { useTastatur } from './tastatur'
 import { toast, ToastEbene } from './toast'
@@ -113,6 +114,7 @@ export function Rahmen() {
           <Fehlerfang>{INHALT[b.id]()}</Fehlerfang>
         </main>
       ))}
+      <NetzHinweis />
       <BottomNav bereich={bereich} verdeckt={!frei} kurz={kurz} club={club ? <Wappen color={club.crestColor} icon={club.crestIcon} /> : <ClubLeerIcon />}
         onNochmal={(v) => { if (frei) { phone.current?.querySelector(`#${v}`)?.scrollTo({ top: 0, behavior: 'smooth' }); void qc.invalidateQueries({ queryKey: ['activity'] }) } }} />
       <Fehlerfang key={pfad.split('/')[1]}><Suspense fallback={null}><Outlet /></Suspense></Fehlerfang>

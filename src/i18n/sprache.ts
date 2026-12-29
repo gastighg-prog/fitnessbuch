@@ -1,10 +1,12 @@
 import { erklaerung, type Erklaerung } from './datenschutz'
 import { de, type Texte } from './de'
+import { regeln } from './regeln'
 import { SPRACHEN, type Sprache } from './mitteilungen'
 
 export interface Sprachpaket {
   texte: Texte
   erklaerung: Erklaerung
+  regeln: Erklaerung
   /** je Übung: drei Schritte und der häufige Fehler, getrennt durch | */
   uebungen: Record<string, string>
 }
@@ -31,6 +33,7 @@ export async function starteSprache(s: Sprache = gewaehlt()): Promise<void> {
     const [paket, { inSprache }] = await Promise.all([PAKETE[s](), import('./woerter')])
     Object.assign(de, paket.texte)
     Object.assign(erklaerung, paket.erklaerung)
+    Object.assign(regeln, paket.regeln)
     uebungen = paket.uebungen
     wort = (x) => inSprache(x, s)
     sprache = s

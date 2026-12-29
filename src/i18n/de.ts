@@ -10,7 +10,7 @@ export const de = {
     /** für Datum, Uhrzeit und Zahlen */
     gebiet: 'de-DE', uhr: (zeit: string) => `${zeit} Uhr`,
     save: 'Speichern', cancel: 'Abbrechen', loading: 'Lädt …', error: 'Da ist etwas schiefgelaufen.', back: 'Zurück', next: 'Weiter', ok: 'OK', fertig: 'Fertig', weiterHalten: 'Weiter halten …', retry: 'Noch einmal versuchen',
-    undo: 'Rückgängig', view: 'Ansehen', you: 'Du', and: 'und', offline: 'Keine Verbindung. Schau kurz, ob du Netz hast.',
+    undo: 'Rückgängig', keinNetz: 'Kein Netz. Du siehst den letzten Stand.', serverWeg: 'Unser Server antwortet gerade nicht. Du siehst den letzten Stand.', quer: 'Dreh dein Handy wieder hochkant.', view: 'Ansehen', you: 'Du', and: 'und', offline: 'Keine Verbindung. Schau kurz, ob du Netz hast.',
   },
   login: {
     tagline: 'Kein Foto, kein Training.',
@@ -55,7 +55,7 @@ export const de = {
     eigene: 'Eigene …', schonDa: 'Das steht schon in der Auswahl.',
     anWelchen: 'An welchen Tagen', legstDuLos: 'legst du los?', sieben: 'Sieben Tage? Einen davon machen wir locker.', proWoche: (n: number) => `${n} ${n === 1 ? 'Training' : 'Trainings'} pro Woche`, jederzeit: 'Du kannst das jederzeit ändern.',
     schoenDich: 'Schön,', wiederzusehen: 'dich wiederzusehen.', letzteFrage: 'Letzte Frage:', womit: 'Womit meldest du dich an?', zuletzt: 'Zuletzt benutzt',
-    einverstanden: 'Deinen Namen, deinen Plan und deine Fotos sehen nur Leute aus deinen Clubs und der Admin der App.',
+    einverstanden: 'Deinen Namen, deinen Plan und deine Fotos sehen nur Leute aus deinen Clubs und der Admin der App.', zustimmen: 'Mit deinem Account stimmst du den Nutzungsregeln zu.',
     fehlt: { bday: 'Trag deinen Geburtstag ein', jung: 'Erst ab 13 Jahren', ort: 'Wähl aus, wo du trainierst', fav: 'Wähl eine Übung', extra: 'Wähl eine Sportart', days: 'Wähl einen Tag', mail: 'Trag deine E-Mail ein', pass: 'Trag dein Passwort ein', code: 'Trag den Code ein' },
     allesKlar: 'Alles klar.', wieMail: 'Wie ist deine E-Mail?', undNoch: 'Und noch', einPasswort: 'ein Passwort.', undDein: 'Und dein', passwort: 'Passwort?',
     schauIn: 'Schau in', deineMails: 'deine Mails.', codeAn: 'Dein Code ging an', codeSpam: 'Nichts da? Schau auch im Spam-Ordner.', code: 'Code aus der Mail', bestaetigen: 'Bestätigen',
@@ -105,7 +105,7 @@ export const de = {
     shareText: 'Trainier mit mir auf Proof!',
     kopiert: 'Link kopiert', copied: 'Link kopiert. Schick ihn deinen Freunden.',
     zurApp: 'Zur App',
-    habe: 'Ich habe eine Einladung', einfuegen: 'Einladung einfügen', einfuegenText: 'Kopier den Link, den du bekommen hast, und füg ihn hier ein.', link: 'Link', beitreten: 'Beitreten', fehlt: 'Füg erst den Link ein', keinLink: 'Das ist kein Einladungslink von Proof.',
+    habe: 'Ich habe eine Einladung', bereit: 'Dein Link ist fertig.', einfuegen: 'Einladung einfügen', einfuegenText: 'Kopier den Link, den du bekommen hast, und füg ihn hier ein.', link: 'Link', beitreten: 'Beitreten', fehlt: 'Füg erst den Link ein', keinLink: 'Das ist kein Einladungslink von Proof.',
   },
   groups: {
     title: 'Clubs',
@@ -244,7 +244,7 @@ export const de = {
   nav: { menu: 'Hauptmenü', home: 'Home', plan: 'Plan', post: 'Foto machen', groups: 'Club', account: 'Account' },
   header: { planTraining: 'Training planen', neu: 'Neu anlegen', zu: 'Menü schließen' },
   account: {
-    admin: 'Admin-Bereich', signOut: 'Abmelden', changePhoto: 'Bild ändern',
+    admin: 'Admin-Bereich', signOut: 'Abmelden', changePhoto: 'Bild ändern', keinBild: 'Dieses Bild kann Proof nicht öffnen. Nimm ein anderes, am besten ein JPG oder einen Screenshot.',
     photoFrom: (date: string, title: string) => `Foto vom ${date}: ${title}`,
     ausgabe: (n: number) => `Ausgabe ${n}`, ausgabeVom: (monat: string) => `Ausgabe ${monat}`, anderesCover: 'Anderes Foto auf das Cover', abgeliefert: (n: number) => `${n}-mal abgeliefert.`, nochNichts: 'noch kein Foto.', erstesCover: 'dein erstes Cover wartet.', machErstes: 'Mach heute dein erstes Foto.',
     inFolge: (n: number) => (n === 1 ? '1 Woche geschafft,' : `${n} Wochen in Folge,`), beste: (n: number) => (n > 0 ? `Beste Serie: ${n} ${n === 1 ? 'Woche' : 'Wochen'},` : 'Deine Serie fängt gerade an,'), insgesamt: (n: number) => (n === 1 ? '1 Training insgesamt' : `${n} Trainings insgesamt`),
@@ -253,7 +253,7 @@ export const de = {
     titel: 'Einstellungen', app: 'App', training: 'Training', rechtliches: 'Rechtliches', konto: 'Account', profil: 'Name und Bild', profilUnter: 'Name und Bild ändern', gespeichert: 'Gespeichert.',
     sprache: 'Sprache', aussehen: 'Aussehen', licht: { auto: 'Automatisch', hell: 'Hell', dunkel: 'Dunkel', wort: 'Licht', an: 'an.', aus: 'aus.' }, wieHandy: 'So wie dein Handy', dunklesAussehen: 'Dunkles Aussehen', hellMachen: 'Hell machen', dunkelMachen: 'Dunkel machen',
     mitteilungen: 'Mitteilungen', woWieLange: 'Plan neu zusammenstellen', ort: { studio: 'Gerade: Fitnessstudio', cali: 'Gerade: Calisthenics', beides: 'Gerade: Studio und Calisthenics', ohne: 'Gerade: ohne Krafttraining' },
-    datenschutz: 'Datenschutz', erklaerung: 'Datenschutzerklärung lesen', lernen: 'Unbekannte Sätze merken', lernenUnter: 'Damit der Coach dazulernt. Ohne deinen Namen und nie, wenn es nach Gesundheit klingt. Nach 90 Tagen weg.',
+    datenschutz: 'Datenschutz', erklaerung: 'Datenschutzerklärung lesen', regeln: 'Nutzungsregeln lesen', lernen: 'Unbekannte Sätze merken', lernenUnter: 'Damit der Coach dazulernt. Ohne deinen Namen und nie, wenn es nach Gesundheit klingt. Nach 90 Tagen weg.',
     datenText: [
       'Deinen Namen, dein Bild, deinen Plan und deine Fotos sehen nur Leute, die mit dir in einem Club sind, und der Admin der App.',
       'Was du dem Coach schreibst, versteht er direkt auf deinem Handy. Warum du pausierst oder etwas schonst, wird nicht gespeichert, nur der geänderte Plan.',

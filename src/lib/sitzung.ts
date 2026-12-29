@@ -1,4 +1,5 @@
 import type { Session, User } from '@supabase/supabase-js'
+import { melde } from './netz'
 
 export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321'
 export const SUPABASE_KEY: string = import.meta.env.VITE_SUPABASE_ANON_KEY ?? 'missing-key'
@@ -23,5 +24,10 @@ export function gemerkterNutzer(): User | null {
 export const holeMitNamen: typeof fetch = (input, init) => {
   const wer = new Headers(init?.headers).get('Authorization'), adresse = input instanceof Request ? input.url : String(input)
   if ((!wer || wer === `Bearer ${SUPABASE_KEY}`) && !adresse.includes('/auth/v1/') && gemerkterNutzer()) return Promise.reject(new TypeError('Failed to fetch'))
-  return fetch(input, init)
+  // Hängt das Netz, ohne abzubrechen, käme sonst nie eine Antwort: Fotos dürfen länger dauern, alles andere nicht
+  const ende = AbortSignal.timeout?.(adresse.includes('/storage/v1/object/photos/') ? 90_000 : 20_000)
+  return fetch(input, { ...init, signal: init?.signal ?? ende }).then(
+    (r) => { melde(r.status < 500); return r },
+    (e: Error) => { if (e.name !== 'AbortError') melde(false); throw e },
+  )
 }

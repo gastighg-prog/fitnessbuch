@@ -23,7 +23,7 @@ export function CameraScreen({ withSelfieDefault, onCaptured }: Props) {
 
   useEffect(() => {
     let cancelled = false
-    openBackCamera()
+    const an = () => openBackCamera()
       .then(async (s) => {
         if (cancelled) return stopStream(s)
         stream.current = s
@@ -38,8 +38,17 @@ export function CameraScreen({ withSelfieDefault, onCaptured }: Props) {
         setError(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? de.camera.denied : de.camera.unavailable)
         setPhase('error')
       })
+    void an()
+    // nach einem Anruf oder einer anderen App ist die Kamera manchmal weg und das Bild bliebe schwarz
+    const zurueck = () => {
+      if (document.visibilityState !== 'visible' || !stream.current) return
+      if (stream.current.getVideoTracks()[0]?.readyState === 'ended') { setPhase('starting'); void an() }
+      else void video.current?.play().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', zurueck)
     return () => {
       cancelled = true
+      document.removeEventListener('visibilitychange', zurueck)
       if (stream.current) stopStream(stream.current)
     }
   }, [])

@@ -7,7 +7,10 @@ import { RequireAuth } from './features/auth/RequireAuth'
 import { InvitePage } from './features/groups/InvitePage'
 import { RequireAdmin } from './features/admin/RequireAdmin'
 import { useMeine } from './lib/meine'
+import { erklaerung } from './i18n/datenschutz'
+import { regeln } from './i18n/regeln'
 import { ErklaerungSeite } from './ui/Erklaerung'
+import { Querformat } from './ui/Hinweise'
 import { Rahmen } from './ui/Rahmen'
 
 // ganze Seiten erst laden, wenn jemand sie öffnet
@@ -42,7 +45,8 @@ export function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/auth/fertig" element={<AuthDonePage />} />
         <Route path="/passwort" element={<PasswortPage />} />
-        <Route path="/datenschutz" element={<ErklaerungSeite />} />
+        <Route path="/datenschutz" element={<ErklaerungSeite text={erklaerung} />} />
+        <Route path="/regeln" element={<ErklaerungSeite text={regeln} />} />
         <Route path="/einladung/:token" element={<RequireAuth><InvitePage /></RequireAuth>} />
         <Route element={<RequireAuth><Drinnen /></RequireAuth>}>
           {/* Die vier Bereiche liegen immer im Rahmen */}
@@ -69,6 +73,7 @@ export function AppRoutes() {
           <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         </Route>
       </Routes>
+      <Querformat />
     </Suspense>
   )
 }

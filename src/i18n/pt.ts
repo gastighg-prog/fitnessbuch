@@ -12,7 +12,7 @@ export const texte: Texte = {
   common: {
     gebiet: 'pt-PT', uhr: (zeit) => zeit,
     save: 'Guardar', cancel: 'Cancelar', loading: 'A carregar…', error: 'Algo correu mal.', back: 'Voltar', next: 'Seguinte', ok: 'OK', fertig: 'Pronto', weiterHalten: 'Continua a premir…', retry: 'Tentar outra vez',
-    undo: 'Anular', view: 'Ver', you: 'Tu', and: 'e', offline: 'Sem ligação. Vê se tens internet.',
+    undo: 'Anular', keinNetz: 'Sem ligação. Estás a ver a última versão guardada.', serverWeg: 'O nosso servidor não está a responder. Estás a ver a última versão guardada.', quer: 'Volta a pôr o telemóvel na vertical.', view: 'Ver', you: 'Tu', and: 'e', offline: 'Sem ligação. Vê se tens internet.',
   },
   login: {
     tagline: 'Sem foto não há treino.',
@@ -57,7 +57,7 @@ export const texte: Texte = {
     eigene: 'Outro…', schonDa: 'Isso já está na lista.',
     anWelchen: 'Em que dias', legstDuLos: 'vais treinar?', sieben: 'Sete dias? Um deles fazemos leve.', proWoche: (n) => `${n} ${n === 1 ? 'treino' : 'treinos'} por semana`, jederzeit: 'Podes mudar isto quando quiseres.',
     schoenDich: 'Que bom', wiederzusehen: 'ver-te outra vez.', letzteFrage: 'Última pergunta:', womit: 'como queres entrar?', zuletzt: 'Última vez',
-    einverstanden: 'Só as pessoas dos teus clubes e o admin da app veem o teu nome, o teu plano e as tuas fotos.',
+    einverstanden: 'Só as pessoas dos teus clubes e o admin da app veem o teu nome, o teu plano e as tuas fotos.', zustimmen: 'Ao criares a tua conta, aceitas as regras de utilização.',
     fehlt: { bday: 'Escreve a tua data de nascimento', jung: 'A partir dos 13 anos', ort: 'Escolhe onde treinas', fav: 'Escolhe um exercício', extra: 'Escolhe um desporto', days: 'Escolhe um dia', mail: 'Escreve o teu e-mail', pass: 'Escreve a tua palavra-passe', code: 'Escreve o código' },
     allesKlar: 'Perfeito.', wieMail: 'Qual é o teu e-mail?', undNoch: 'E falta', einPasswort: 'uma palavra-passe.', undDein: 'E a tua', passwort: 'palavra-passe?',
     schauIn: 'Vê no', deineMails: 'teu e-mail.', codeAn: 'Enviámos o teu código para', codeSpam: 'Não chegou nada? Vê também no spam.', code: 'Código do e-mail', bestaetigen: 'Confirmar',
@@ -107,7 +107,7 @@ export const texte: Texte = {
     shareText: 'Treina comigo no Proof!',
     kopiert: 'Link copiado', copied: 'Link copiado. Envia-o aos teus amigos.',
     zurApp: 'Ir para a app',
-    habe: 'Tenho um convite', einfuegen: 'Colar convite', einfuegenText: 'Copia o link que recebeste e cola-o aqui.', link: 'Link', beitreten: 'Entrar', fehlt: 'Cola primeiro o link', keinLink: 'Isto não é um link de convite do Proof.',
+    habe: 'Tenho um convite', bereit: 'O teu link está pronto.', einfuegen: 'Colar convite', einfuegenText: 'Copia o link que recebeste e cola-o aqui.', link: 'Link', beitreten: 'Entrar', fehlt: 'Cola primeiro o link', keinLink: 'Isto não é um link de convite do Proof.',
   },
   groups: {
     title: 'Clubes',
@@ -246,7 +246,7 @@ export const texte: Texte = {
   nav: { menu: 'Menu principal', home: 'Início', plan: 'Plano', post: 'Tirar foto', groups: 'Clube', account: 'Conta' },
   header: { planTraining: 'Planear treino', neu: 'Criar', zu: 'Fechar menu' },
   account: {
-    admin: 'Área de admin', signOut: 'Terminar sessão', changePhoto: 'Mudar foto',
+    admin: 'Área de admin', signOut: 'Terminar sessão', changePhoto: 'Mudar foto', keinBild: 'O Proof não consegue abrir esta imagem. Escolhe outra, de preferência um JPG ou uma captura de ecrã.',
     photoFrom: (date, title) => `Foto de ${date}: ${title}`,
     ausgabe: (n) => `Edição ${n}`, ausgabeVom: (monat) => `Edição de ${klein(monat)}`, anderesCover: 'Pôr outra foto na capa', abgeliefert: (n) => (n === 1 ? 'uma vez cumprido.' : `${n} vezes cumprido.`), nochNichts: 'ainda sem foto.', erstesCover: 'a tua primeira capa está à espera.', machErstes: 'Tira hoje a tua primeira foto.',
     inFolge: (n) => (n === 1 ? '1 semana conseguida,' : `${n} semanas seguidas,`), beste: (n) => (n > 0 ? `Melhor série: ${n} ${n === 1 ? 'semana' : 'semanas'},` : 'A tua série está a começar,'), insgesamt: (n) => (n === 1 ? '1 treino no total' : `${n} treinos no total`),
@@ -255,7 +255,7 @@ export const texte: Texte = {
     titel: 'Definições', app: 'App', training: 'Treino', rechtliches: 'Informação legal', konto: 'Conta', profil: 'Nome e foto', profilUnter: 'Mudar nome e foto', gespeichert: 'Guardado.',
     sprache: 'Idioma', aussehen: 'Aspeto', licht: { auto: 'Automático', hell: 'Claro', dunkel: 'Escuro', wort: 'Luz', an: 'acesa.', aus: 'apagada.' }, wieHandy: 'Igual ao telemóvel', dunklesAussehen: 'Aspeto escuro', hellMachen: 'Mudar para claro', dunkelMachen: 'Mudar para escuro',
     mitteilungen: 'Notificações', woWieLange: 'Refazer o teu plano', ort: { studio: 'Agora: ginásio', cali: 'Agora: calistenia', beides: 'Agora: ginásio e calistenia', ohne: 'Agora: sem treino de força' },
-    datenschutz: 'Privacidade', erklaerung: 'Ler a política de privacidade', lernen: 'Guardar frases desconhecidas', lernenUnter: 'Para o coach aprender. Sem o teu nome e nunca se parecer um tema de saúde. Apagadas ao fim de 90 dias.',
+    datenschutz: 'Privacidade', erklaerung: 'Ler a política de privacidade', regeln: 'Ler as regras de utilização', lernen: 'Guardar frases desconhecidas', lernenUnter: 'Para o coach aprender. Sem o teu nome e nunca se parecer um tema de saúde. Apagadas ao fim de 90 dias.',
     datenText: [
       'Só as pessoas que estão contigo num clube e o admin da app veem o teu nome, a tua foto de perfil, o teu plano e as tuas fotos.',
       'O coach percebe o que lhe escreves diretamente no teu telemóvel. Não guardamos porque fazes uma pausa ou poupas alguma zona, só o plano alterado.',
@@ -407,6 +407,46 @@ export const erklaerung: Erklaerung = {
     ] },
     { titel: 'Se algo mudar', text: [
       'Se houver algo de novo, mudamos este texto e a data lá em cima.',
+    ] },
+  ],
+}
+
+export const regeln: Erklaerung = {
+  titel: 'Regras de utilização',
+  stand: 'Última atualização: 29 de dezembro de 2026',
+  teile: [
+    { titel: 'Em resumo', text: [
+      'O Proof é para ti e para os teus amigos. Joga limpo, publica só o que é teu e ouve o teu corpo quando treinas.',
+      'Ao criares a tua conta, aceitas estas regras.',
+    ] },
+    { titel: 'Quem pode participar', text: [
+      'O Proof é para maiores de 13 anos. Se tens menos de 16, os teus pais têm de concordar.',
+      'A tua conta é só para ti. Não partilhes a tua palavra-passe.',
+    ] },
+    { titel: 'As tuas fotos', text: [
+      'As tuas fotos e os teus textos são teus. Só nos autorizas a guardá-los e a mostrá-los às pessoas dos teus clubes. Isso acaba quando apagas a tua conta.',
+      'Publica só fotos que tiraste ou que podes usar. Se outras pessoas forem bem reconhecíveis, pergunta-lhes primeiro.',
+    ] },
+    { titel: 'O que não é permitido', text: [
+      'Nudez, violência, ódio, bullying, publicidade e tudo o que for ilegal.',
+      'Entrar em contas de outras pessoas, atacar a app ou sobrecarregá-la de propósito.',
+    ] },
+    { titel: 'Denunciar uma foto', text: [
+      'Há no Proof uma foto que é tua, em que apareces sem teres autorizado ou que não respeita estas regras? Escreve para app.proof.support@gmail.com. Diz-nos quem a publicou, em que dia e porque deve sair.',
+      'Vamos vê-la o mais depressa possível e apagá-la se não pertencer aqui. Se achas que apagámos a tua foto por engano, escreve-nos também.',
+      'Quem não respeitar as regras repetidamente perde a conta.',
+    ] },
+    { titel: 'Treino e saúde', text: [
+      'Os planos e as dicas do coach são sugestões e não substituem um médico. Para se algo te doer e, se tiveres queixas ou alguma doença, fala primeiro com um médico.',
+    ] },
+    { titel: 'A app', text: [
+      'O Proof é um projeto privado, gratuito e ainda em testes. A app pode falhar, mudar ou acabar. Damos o nosso melhor, mas não podemos prometer que tudo funcione sempre.',
+      'O nome, o logótipo e a personagem pertencem ao Proof. Por favor, não os uses para outra coisa.',
+      'Os teus direitos previstos na lei valem sempre, diga o que disser aqui.',
+    ] },
+    { titel: 'Sair e alterações', text: [
+      'Podes sair quando quiseres: Conta, Definições, Apagar conta.',
+      'Se mudarmos estas regras, a data no topo também muda. Se for algo importante, avisamos-te na app.',
     ] },
   ],
 }

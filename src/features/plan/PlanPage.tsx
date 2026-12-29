@@ -134,7 +134,7 @@ function Szene({ m, t, termin, foto, mit, onCoach, onLos }: { m: Meine; t: Tag; 
   const [zahl, wort] = uhrzeit(t.t?.min ?? 0)
   return (
     <article className={`szene${foto ? '' : ' leer'}`} ref={box}>
-      {foto && <Bild post={foto} className={fertig ? undefined : 'alt'} alt={fertig ? de.foto.deins : ''} />}
+      {foto && <Bild post={foto} gross={fertig} className={fertig ? undefined : 'alt'} alt={fertig ? de.foto.deins : ''} />}
       {t.t && !fertig && <Sucher>{!foto && <span className="min">{zahl}<small>{wort}</small></span>}</Sucher>}
       {!t.t && !fertig && !termin && <button className="ruhefigur" aria-label={de.coach.reden} onClick={onCoach}><Figur groesse={188} laune="schlaf" /></button>}
       {t.post && fertig && <StempelAuf postId={t.post.id} />}

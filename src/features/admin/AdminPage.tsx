@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { shareLink } from '../../lib/queries/groups'
+import { kleinPfad } from '../../lib/queries/book'
 import { useSettings } from '../../lib/queries/settings'
 import { Knopf } from '../../ui/Knopf'
 import { toast } from '../../ui/toast'
@@ -60,7 +61,7 @@ function PostsPanel() {
     supabase.from('posts').select('id, taken_on, caption, back_path, front_path, created_at, profiles(display_name)').order('created_at', { ascending: false }).limit(50))
   async function del(p: { id: string; back_path: string; front_path: string | null }) {
     if (!window.confirm(de.admin.confirmDelete)) return
-    await supabase.storage.from('photos').remove([p.back_path, ...(p.front_path ? [p.front_path] : [])])
+    await supabase.storage.from('photos').remove([p.back_path, kleinPfad(p.back_path)!, ...(p.front_path ? [p.front_path] : [])])
     await supabase.from('posts').delete().eq('id', p.id)
     await qc.invalidateQueries()
   }

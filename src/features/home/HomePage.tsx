@@ -53,8 +53,8 @@ function Heute({ m }: { m: Meine }) {
   return (
     <div className={`${start ? 'start ' : ''}${fertig ? 'fertig' : ''}`}>
       <section className="hero" aria-label={de.home.today} data-bild={start && !fertig ? 'hell' : 'dunkel'}>
-        {letztes && <Bild post={letztes} className="alt" />}
-        {fertig && jetzt.post && <Bild post={jetzt.post} className="neu" alt={de.foto.deins} />}
+        {letztes && <Bild post={letztes} className="alt" gross />}
+        {fertig && jetzt.post && <Bild post={jetzt.post} gross className="neu" alt={de.foto.deins} />}
         {start && !fertig && <div className="startfigur"><Figur groesse={187} /></div>}
         <Sucher />
         {fertig && jetzt.post && <StempelAuf postId={jetzt.post.id} />}

@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../supabase'
+import { resizeJpeg } from '../image'
+import { alle } from './alle'
 import { toJoker, toPost } from './mappers'
 import { PermanentError, type PendingPost, type SendResult } from '../outbox'
 import type { Joker, LocalDate, Post } from '../../../shared/domain/types.ts'
@@ -14,6 +16,10 @@ export async function sendPost(p: PendingPost): Promise<SendResult> {
     const up2 = await supabase.storage.from('photos').upload(frontPath, p.front, { contentType: 'image/jpeg', upsert: true })
     if (up2.error) throw up2.error
   }
+  // kleine Fassung für alle Listen; lässt sie sich nicht rechnen, tut es das große Bild auch
+  const klein = await resizeJpeg(p.back, 720, 0.72).catch(() => p.back)
+  const up3 = await supabase.storage.from('photos').upload(`${base}/klein.jpg`, klein, { contentType: 'image/jpeg', upsert: true })
+  if (up3.error) throw up3.error
   const { error } = await supabase.from('posts').insert({
     id: p.clientId, client_id: p.clientId, user_id: p.userId, taken_on: p.takenOn,
     plan_session_id: p.planSessionId, for_date: p.forDate, back_path: backPath, front_path: frontPath, caption: p.caption,
@@ -37,14 +43,12 @@ export function useActivity(userIds: string[], from: LocalDate, to: LocalDate) {
     queryKey: ['activity', [...userIds].sort(), from, to],
     queryFn: async (): Promise<{ posts: Post[]; jokers: Joker[] }> => {
       const [posts, jokers] = await Promise.all([
-        supabase.from('posts').select('*').in('user_id', userIds)
+        alle((a, z) => supabase.from('posts').select('*').in('user_id', userIds)
           .or(`and(taken_on.gte.${from},taken_on.lte.${to}),and(for_date.gte.${from},for_date.lte.${to})`)
-          .order('created_at'),
-        supabase.from('jokers').select('*').in('user_id', userIds).gte('for_date', from).lte('for_date', to),
+          .order('created_at').order('id').range(a, z)),
+        alle((a, z) => supabase.from('jokers').select('*').in('user_id', userIds).gte('for_date', from).lte('for_date', to).order('id').range(a, z)),
       ])
-      if (posts.error) throw posts.error
-      if (jokers.error) throw jokers.error
-      return { posts: posts.data.map(toPost), jokers: jokers.data.map(toJoker) }
+      return { posts: posts.map(toPost), jokers: jokers.map(toJoker) }
     },
   })
 }

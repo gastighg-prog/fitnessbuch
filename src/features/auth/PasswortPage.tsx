@@ -8,8 +8,8 @@ import { Knopf, wackle } from '../../ui/Knopf'
 import { useTastatur } from '../../ui/tastatur'
 import { isIosBrowser } from '../push/InstallHint'
 import { isStandalone } from '../../lib/platform'
-import { raeumeAuf } from '../settings/Einstellungen'
-import { errorText } from './fehler'
+import { raeumeAuf } from '../settings/abmelden'
+import { errorText, fehltAmPasswort } from './fehler'
 import { EyeIcon } from './icons'
 import { de } from '../../i18n/de'
 
@@ -59,7 +59,7 @@ export function PasswortPage() {
             <button type="button" aria-label={zeigen ? de.login.hidePassword : de.login.showPassword} onClick={() => setZeigen(!zeigen)}><EyeIcon off={zeigen} /></button>
           </div>
           {fehler && <p className="error" role="alert">{fehler}</p>}
-          {schluessel && <Knopf type="submit" className="haupt" laeuft={busy} fehlt={passwort.length < 8 && de.passwort.nochZeichen(8 - passwort.length)}>{de.common.save}</Knopf>}
+          {schluessel && <Knopf type="submit" className="haupt" laeuft={busy} fehlt={!!fehltAmPasswort(passwort) && de.passwort.nochZeichen(fehltAmPasswort(passwort))}>{de.common.save}</Knopf>}
         </form>
       )}
     </div>

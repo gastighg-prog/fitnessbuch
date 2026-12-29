@@ -29,7 +29,10 @@ export async function drawToJpeg(
   return canvasToBlob(canvas, quality)
 }
 
+/** Die Datei heißt vielleicht wie ein Bild, das Handy kann sie aber nicht öffnen. */
+export class KeinBild extends Error {}
+
 export async function resizeJpeg(blob: Blob, maxEdge = 1600, quality = 0.8): Promise<Blob> {
-  const bmp = await createImageBitmap(blob)
+  const bmp = await createImageBitmap(blob).catch(() => { throw new KeinBild() })
   return drawToJpeg(bmp, bmp.width, bmp.height, { maxEdge, quality })
 }

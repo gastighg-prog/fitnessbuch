@@ -9,7 +9,7 @@ export function InvitePage() {
   const { token } = useParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null), [versuch, setVersuch] = useState(0)
 
   useEffect(() => {
     if (!token) return
@@ -19,17 +19,18 @@ export function InvitePage() {
         await qc.invalidateQueries()
         if (!cancelled) navigate('/', { replace: true })
       })
-      .catch((e: Error) => {
+      .catch((e: { message: string; code?: string }) => {
         if (cancelled) return
-        setError(/voll/i.test(e.message) ? de.invite.full : de.invite.expired)
+        // P0001: die Datenbank hat Nein gesagt; alles andere ist Netz oder Server, und der Link gilt noch
+        setError(e.code !== 'P0001' ? de.common.offline : /voll/i.test(e.message) ? de.invite.full : de.invite.expired)
       })
     return () => { cancelled = true }
-  }, [token, navigate, qc])
+  }, [token, navigate, qc, versuch])
 
   return (
     <main className="phone mitte">
       <Figur groesse={160} laune={error ? 'schlaf' : ''} />
-      {error ? <><p role="alert">{error}</p><button className="leise" onClick={() => void navigate('/', { replace: true })}>{de.invite.zurApp}</button></> : <p role="status">{de.invite.joining}</p>}
+      {error ? <><p role="alert">{error}</p>{error === de.common.offline && <button className="leise" onClick={() => { setError(null); setVersuch(versuch + 1) }}>{de.common.retry}</button>}<button className="leise" onClick={() => void navigate('/', { replace: true })}>{de.invite.zurApp}</button></> : <p role="status">{de.invite.joining}</p>}
     </main>
   )
 }

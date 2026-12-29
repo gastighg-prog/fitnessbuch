@@ -91,7 +91,7 @@ export async function createInvite(groupId: string, userId: string): Promise<str
 
 export async function joinGroup(token: string): Promise<string> {
   const { data, error } = await supabase.rpc('join_group', { token })
-  if (error) throw new Error(error.message)
+  if (error) throw error
   return data as string
 }
 

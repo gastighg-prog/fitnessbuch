@@ -4,7 +4,7 @@ import { AUSWAHL, EXTRAS, genugZeit, hinweis } from '../../../shared/training/pl
 import type { Einheit } from '../../../shared/training/plan.ts'
 import { ruhig } from '../../lib/thema'
 import { today } from '../../lib/today'
-import { ErklaerungKnopf } from '../../ui/Erklaerung'
+import { ErklaerungKnopf, RegelnKnopf } from '../../ui/Erklaerung'
 import { figurHtml } from '../../ui/Figur'
 import { Knopf, wackle } from '../../ui/Knopf'
 import { Rad, ZEIT_RAD, type RadArt } from '../../ui/Rad'
@@ -12,6 +12,7 @@ import { SprachWahl } from '../../ui/SprachWahl'
 import { toast } from '../../ui/toast'
 import { alsVorlieben, alterPruefen, eventAus, jahreAlt, merkeAntworten, merkeCode, mitAusdauer, planAus, vergissCode, wartetAufCode, type Antworten } from './antworten'
 import { dauer } from '../plan/texte'
+import { fehltAmPasswort } from './fehler'
 import { EventGenauer, EventKann, EventWahl, EventWann, ZielWahl } from './ZielFragen'
 import { AppleIcon, EyeIcon, GoogleIcon } from './icons'
 import { de } from '../../i18n/de'
@@ -97,7 +98,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
 
   const bereit: Record<Seite, boolean> = {
     holen: true, start: true, name: !!a.name.trim(), bday: alter === 'ok' || (a.alt && bday.every((x) => !x)), ziel: !!a.ziel, event: !!a.event, genauer: a.event === 'eigen' ? !!a.fokus : !!a.sportart.trim(), wann: !!a.am && a.am > today(), kann: true, ort: !!a.mode, fav: a.fav.length > 0, extra: !ohne || a.extra.length > 0, days: a.days.length > 0, konto: true,
-    mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : passwort.length > 7, code: code.length === STELLEN, fertig: true,
+    mail: /^\S+@\S+\.\S+$/.test(email.trim()), pass: login ? passwort.length > 0 : !fehltAmPasswort(passwort), code: code.length === STELLEN, fertig: true,
   }
 
   const geh = useCallback((nach: Seite, richtung = 1) => {
@@ -249,7 +250,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   }
 
   // steht auf dem grauen Knopf, solange etwas fehlt
-  const fehlt = bereit[s] ? '' : s === 'ziel' || s === 'wann' || s === 'event' ? de.ziel.fehlt[s] : s === 'genauer' ? de.ziel.fehlt[a.event === 'eigen' ? 'fokus' : 'sportart'] : s === 'name' ? de.profile.fehlt : jung ? t.fehlt.jung : s === 'pass' && !login ? de.passwort.nochZeichen(8 - passwort.length) : t.fehlt[s as keyof typeof t.fehlt]
+  const fehlt = bereit[s] ? '' : s === 'ziel' || s === 'wann' || s === 'event' ? de.ziel.fehlt[s] : s === 'genauer' ? de.ziel.fehlt[a.event === 'eigen' ? 'fokus' : 'sportart'] : s === 'name' ? de.profile.fehlt : jung ? t.fehlt.jung : s === 'pass' && !login ? de.passwort.nochZeichen(fehltAmPasswort(passwort)) : t.fehlt[s as keyof typeof t.fehlt]
   const nr = s === 'mail' || s === 'pass' || s === 'code' ? schritte.length : schritte.indexOf(s) + 1, mitBalken = nr > 0 && !login && s !== 'fertig', zuletzt = localStorage.getItem(ZULETZT)
   const e = wettkampf ? eventAus(a) : undefined, urteil = e && pruefe(e, a.days.length)
   const alle = wettkampf ? [a.event && (wort(a.sportart) || de.ziel.events[a.event]), a.am && datum(a.am, { day: 'numeric', month: 'long' }), e && `${tageBis(e, today())} ${de.ziel.tage(tageBis(e, today()))}`].filter((x): x is string => !!x) : [...a.fav, ...a.extra].map((x) => wort(x)), wer = a.name.trim() || de.common.you, felder = Math.max(alle.length, s === 'days' && !wettkampf ? 0 : 3)
@@ -329,8 +330,8 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
         <Knopf className={`way${konto.apple ? '' : ' top'}`} laeuft={bei === 'google'} onClick={() => void anbieter('google')}>{zuletzt === 'google' && <span className="last">{t.zuletzt}</span>}<GoogleIcon />{de.login.continueWith('Google')}</Knopf>
         <button className="way calm" onClick={() => { verlauf.current.push('konto'); geh('mail') }}>{zuletzt === 'mail' && <span className="last">{t.zuletzt}</span>}{de.login.withEmail}</button>
         {fehler && s === 'konto' && <p className="sub bad" role="alert">{fehler}</p>}
-        {!login && <p className="sub">{t.einverstanden}</p>}
-        <ErklaerungKnopf />
+        {!login && <p className="sub">{t.einverstanden} {t.zustimmen}</p>}
+        <p className="zweitexte"><ErklaerungKnopf /><RegelnKnopf /></p>
       </div>)}
       {hatStart && Schritt('mail', <>{t.allesKlar} <em>{t.wieMail}</em></>, <div><label htmlFor="aMail">{de.login.email}</label><input id="aMail" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" placeholder={de.login.emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} /></div>)}
       {hatStart && Schritt('pass', login ? <>{t.undDein} <em>{t.passwort}</em></> : <>{t.undNoch} <em>{t.einPasswort}</em></>, <>

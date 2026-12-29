@@ -13,7 +13,7 @@ const m = vi.hoisted(() => ({
 const mutation = (mutate: unknown) => ({ mutate, mutateAsync: mutate, isPending: false, isError: false })
 vi.mock('../../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../../lib/today', () => ({ today: () => '2026-12-22' }))
-vi.mock('../../lib/queries/book', () => ({ usePhotoUrl: () => ({ data: undefined }) }))
+vi.mock('../../lib/queries/book', async (echt) => ({ ...(await echt<object>()), usePhotoUrl: () => ({ data: undefined }) }))
 vi.mock('../../lib/queries/groupData', () => ({ useGroupData: m.data }))
 vi.mock('../../lib/queries/groups', () => ({
   useMyGroups: m.groups, useCreateGroup: () => mutation(m.create), useUpdateGroup: () => mutation(m.update),

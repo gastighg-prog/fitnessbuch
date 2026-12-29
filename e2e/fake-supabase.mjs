@@ -79,7 +79,8 @@ function tabelle(req, t, u, q, body) {
   if (req.method === 'GET') {
     let l = wahl(t, u, q).map((r) => mitAnhang(t, r))
     for (const o of (q.get('order') ?? '').split(',').filter(Boolean).reverse()) { const [c, r] = o.split('.'); l = l.sort((a, b) => (a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (r === 'desc' ? -1 : 1)) }
-    if (q.get('limit')) l = l.slice(0, +q.get('limit'))
+    // wie der echte Server: nie mehr als 1000 Zeilen auf einmal
+    l = l.slice(+(q.get('offset') ?? 0)).slice(0, Math.min(1000, +(q.get('limit') ?? 1000)))
     if (einzeln && l.length !== 1) throw { status: 406, code: 'PGRST116', message: 'nicht genau eine Zeile', details: `The result contains ${l.length} rows` }
     return einzeln ? l[0] : l
   }
@@ -149,7 +150,10 @@ createServer(async (req, res) => {
       if (req.method === 'POST') return dateien.has(p) ? antwort(200, { signedURL: `/object/sign/photos/${p}?token=x` }) : antwort(400, { statusCode: '404', error: 'not_found', message: 'Object not found' })
       return antwort(200, dateien.get(p), 'image/jpeg')
     }
-    if (pfad === '/storage/v1/object/list/photos') { const { prefix } = json(); return antwort(200, [...dateien.keys()].filter((k) => k.startsWith(prefix + '/')).map((k) => ({ name: k.slice(prefix.length + 1) }))) }
+    if (pfad === '/storage/v1/object/list/photos') { // eine Ebene: Dateien mit Kennung, Ordner ohne
+      const { prefix } = json(), da = new Map([...dateien.keys()].filter((k) => k.startsWith(prefix + '/')).map((k) => { const [name, ...rest] = k.slice(prefix.length + 1).split('/'); return [name, { name, id: rest.length ? null : name }] }))
+      return antwort(200, [...da.values()])
+    }
     if (pfad === '/storage/v1/object/photos' && req.method === 'DELETE') { for (const p of json().prefixes) dateien.delete(p); return antwort(200, []) }
     if (pfad.startsWith('/storage/v1/object/photos/')) {
       const p = decodeURIComponent(pfad.slice(26)), grenze = /boundary=(.*)$/.exec(req.headers['content-type'] ?? '')?.[1]

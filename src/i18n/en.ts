@@ -7,7 +7,7 @@ export const texte: Texte = {
   common: {
     gebiet: 'en-GB', uhr: (zeit) => zeit,
     save: 'Save', cancel: 'Cancel', loading: 'Loading …', error: 'Something went wrong.', back: 'Back', next: 'Next', ok: 'OK', fertig: 'Done', weiterHalten: 'Keep holding …', retry: 'Try again',
-    undo: 'Undo', view: 'View', you: 'You', and: 'and', offline: 'No connection. Check whether you’re online.',
+    undo: 'Undo', keinNetz: 'No connection. You’re seeing the last saved version.', serverWeg: 'Our server isn’t answering right now. You’re seeing the last saved version.', quer: 'Turn your phone upright again.', view: 'View', you: 'You', and: 'and', offline: 'No connection. Check whether you’re online.',
   },
   login: {
     tagline: 'No photo, no workout.',
@@ -52,7 +52,7 @@ export const texte: Texte = {
     eigene: 'Your own …', schonDa: 'That’s already in the list.',
     anWelchen: 'On which days', legstDuLos: 'will you train?', sieben: 'Seven days? We’ll make one of them easy.', proWoche: (n) => `${n} ${n === 1 ? 'workout' : 'workouts'} per week`, jederzeit: 'You can change this at any time.',
     schoenDich: 'Nice', wiederzusehen: 'to see you again.', letzteFrage: 'Last question:', womit: 'How do you want to sign in?', zuletzt: 'Last used',
-    einverstanden: 'Only people in your clubs and the admin of the app can see your name, your plan and your photos.',
+    einverstanden: 'Only people in your clubs and the admin of the app can see your name, your plan and your photos.', zustimmen: 'By creating an account you agree to the terms of use.',
     fehlt: { bday: 'Enter your birthday', jung: 'Ages 13 and up', ort: 'Choose where you train', fav: 'Choose an exercise', extra: 'Choose a sport', days: 'Choose a day', mail: 'Enter your email', pass: 'Enter your password', code: 'Enter the code' },
     allesKlar: 'All right.', wieMail: 'What’s your email?', undNoch: 'And one more thing:', einPasswort: 'a password.', undDein: 'And your', passwort: 'password?',
     schauIn: 'Check', deineMails: 'your inbox.', codeAn: 'We sent your code to', codeSpam: 'Nothing there? Check your spam folder too.', code: 'Code from the email', bestaetigen: 'Confirm',
@@ -102,7 +102,7 @@ export const texte: Texte = {
     shareText: 'Train with me on Proof!',
     kopiert: 'Link copied', copied: 'Link copied. Send it to your friends.',
     zurApp: 'Go to the app',
-    habe: 'I have an invitation', einfuegen: 'Paste invitation', einfuegenText: 'Copy the link you were sent and paste it here.', link: 'Link', beitreten: 'Join', fehlt: 'Paste the link first', keinLink: 'That’s not a Proof invitation link.',
+    habe: 'I have an invitation', bereit: 'Your link is ready.', einfuegen: 'Paste invitation', einfuegenText: 'Copy the link you were sent and paste it here.', link: 'Link', beitreten: 'Join', fehlt: 'Paste the link first', keinLink: 'That’s not a Proof invitation link.',
   },
   groups: {
     title: 'Clubs',
@@ -241,7 +241,7 @@ export const texte: Texte = {
   nav: { menu: 'Main menu', home: 'Home', plan: 'Plan', post: 'Take a photo', groups: 'Club', account: 'Account' },
   header: { planTraining: 'Plan a workout', neu: 'Create new', zu: 'Close menu' },
   account: {
-    admin: 'Admin area', signOut: 'Sign out', changePhoto: 'Change picture',
+    admin: 'Admin area', signOut: 'Sign out', changePhoto: 'Change picture', keinBild: 'Proof can’t open this picture. Pick another one, ideally a JPG or a screenshot.',
     photoFrom: (date, title) => `Photo from ${date}: ${title}`,
     ausgabe: (n) => `Issue ${n}`, ausgabeVom: (monat) => `${monat} issue`, anderesCover: 'Put another photo on the cover', abgeliefert: (n) => (n === 1 ? 'delivered once.' : `delivered ${n} times.`), nochNichts: 'no photo yet.', erstesCover: 'your first cover is waiting.', machErstes: 'Take your first photo today.',
     inFolge: (n) => (n === 1 ? '1 week done,' : `${n} weeks in a row,`), beste: (n) => (n > 0 ? `Best streak: ${n} ${n === 1 ? 'week' : 'weeks'},` : 'Your streak is just starting,'), insgesamt: (n) => (n === 1 ? '1 workout in total' : `${n} workouts in total`),
@@ -250,7 +250,7 @@ export const texte: Texte = {
     titel: 'Settings', app: 'App', training: 'Training', rechtliches: 'Legal', konto: 'Account', profil: 'Name and picture', profilUnter: 'Change name and picture', gespeichert: 'Saved.',
     sprache: 'Language', aussehen: 'Appearance', licht: { auto: 'Automatic', hell: 'Light', dunkel: 'Dark', wort: 'Light', an: 'on.', aus: 'off.' }, wieHandy: 'Same as your phone', dunklesAussehen: 'Dark appearance', hellMachen: 'Switch to light', dunkelMachen: 'Switch to dark',
     mitteilungen: 'Notifications', woWieLange: 'Rebuild your plan', ort: { studio: 'Currently: gym', cali: 'Currently: calisthenics', beides: 'Currently: gym and calisthenics', ohne: 'Currently: no strength training' },
-    datenschutz: 'Privacy', erklaerung: 'Read the privacy policy', lernen: 'Remember unknown sentences', lernenUnter: 'So the coach can learn. Without your name, and never if it sounds like health. Gone after 90 days.',
+    datenschutz: 'Privacy', erklaerung: 'Read the privacy policy', regeln: 'Read the terms of use', lernen: 'Remember unknown sentences', lernenUnter: 'So the coach can learn. Without your name, and never if it sounds like health. Gone after 90 days.',
     datenText: [
       'Only people who are in a club with you, and the admin of the app, can see your name, your picture, your plan and your photos.',
       'The coach understands what you write directly on your phone. Why you’re taking a break or going easy on something isn’t stored, only the changed plan.',
@@ -402,6 +402,46 @@ export const erklaerung: Erklaerung = {
     ] },
     { titel: 'If something changes', text: [
       'If something new is added, we’ll change this text and the date at the top.',
+    ] },
+  ],
+}
+
+export const regeln: Erklaerung = {
+  titel: 'Terms of use',
+  stand: 'Last updated: 29 December 2026',
+  teile: [
+    { titel: 'In short', text: [
+      'Proof is for you and your friends. Play fair, only upload what’s yours, and listen to your body when you train.',
+      'By creating an account you agree to these terms.',
+    ] },
+    { titel: 'Who can join', text: [
+      'Proof is for people aged 13 and over. If you’re under 16, your parents have to agree.',
+      'Your account is just for you. Don’t share your password.',
+    ] },
+    { titel: 'Your photos', text: [
+      'Your photos and texts belong to you. You only allow us to store them and show them to the people in your clubs. That ends when you delete your account.',
+      'Only upload photos you took yourself or are allowed to use. If other people are clearly recognisable, ask them first.',
+    ] },
+    { titel: 'What’s not allowed', text: [
+      'Nudity, violence, hate, bullying, advertising and anything illegal.',
+      'Getting into other people’s accounts, attacking the app or overloading it on purpose.',
+    ] },
+    { titel: 'Reporting a photo', text: [
+      'Is there a photo on Proof that belongs to you, that shows you without your consent or that breaks these terms? Write to app.proof.support@gmail.com. Tell us who uploaded it, on which day and why it should go.',
+      'We’ll look at it as soon as possible and delete it if it doesn’t belong here. If you think we deleted your photo by mistake, write to us too.',
+      'Anyone who keeps breaking the terms loses their account.',
+    ] },
+    { titel: 'Training and health', text: [
+      'Plans and tips from the coach are suggestions and don’t replace a doctor. Stop if something hurts, and ask a doctor first if you have symptoms or a medical condition.',
+    ] },
+    { titel: 'The app', text: [
+      'Proof is a private project, free of charge and still being tested. The app can go down, change or end. We do our best, but we can’t promise that everything will always work.',
+      'The name, logo and character belong to Proof. Please don’t use them for anything else.',
+      'Your legal rights always apply, whatever it says here.',
+    ] },
+    { titel: 'Leaving and changes', text: [
+      'You can leave at any time: Account, Settings, Delete account.',
+      'If we change these terms, the date at the top changes too. If it’s something important, we’ll tell you in the app.',
     ] },
   ],
 }

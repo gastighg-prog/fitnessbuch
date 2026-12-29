@@ -8,6 +8,24 @@ cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
 // jede Unterseite ist dieselbe App, auch ohne Netz
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')))
+
+/** Fotos lädt jedes Handy nur einmal: Der Link ändert sich jede Stunde, das Bild unter diesem Pfad nie. So kosten sie kaum Datenvolumen und sind auch ohne Netz da. */
+const FOTOS = 'proof-fotos', HOECHSTENS = 400
+registerRoute(({ url }) => url.pathname.startsWith('/storage/v1/object/sign/photos/'), async ({ event, request, url }) => {
+  const lager = await caches.open(FOTOS), schluessel = url.origin + url.pathname, da = await lager.match(schluessel)
+  if (da) return da
+  const r = await fetch(request.url, { mode: 'cors', credentials: 'omit' })
+  if (r.ok) {
+    const kopie = r.clone()
+    event.waitUntil((async () => {
+      await lager.put(schluessel, kopie)
+      const alle = await lager.keys()
+      await Promise.all(alle.slice(0, Math.max(0, alle.length - HOECHSTENS)).map((k) => lager.delete(k)))
+    })().catch(() => {})) // Speicher voll: dann eben ohne
+  }
+  return r
+})
+
 self.addEventListener('install', () => { void self.skipWaiting() })
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 
