@@ -190,6 +190,7 @@ export const texte: Texte = {
     titel: 'Séance', start: 'Démarrer', starten: 'Démarrer la séance', weiter: 'Reprendre la séance', unterbrechen: 'Interrompre la séance',
     stand: (n, von) => `${n} séries faites sur ${von}`, satz: (n) => `série ${n}`, satzVon: (n, von) => `Série ${n} sur ${von}`,
     gewicht: 'Poids', sekunden: 'secondes', wiederholungen: 'répétitions', kgExtra: 'kg en plus', einstellen: 'Que veux-tu régler ?', satzGeschafft: 'Série faite', ueberspringen: 'Passer l’exercice',
+    zuSchwer: 'Trop dur ?', soLeichter: 'Pour que ce soit plus facile', oderProbier: 'Ou essaie ça', giltUeberall: 'Valable dès maintenant dans tout ton programme.', nurHeute: 'Remplacé, mais seulement pour aujourd’hui. Pour le garder, il faut du réseau.',
     wechsel: (n) => `En alternance avec : ${n}.`,
     ersterTipp: (ziel, schwer) => `Objectif : ${ziel}. ${schwer ? 'Commence léger, c’est ta première fois.' : 'La technique d’abord.'}`,
     letztesMal: (kg, wdh, mehr, ziel) => `La dernière fois : ${kg} kg, ${wdh} fois.${mehr ? ' Aujourd’hui 2,5 kg de plus.' : ''} Objectif : ${ziel}.`,

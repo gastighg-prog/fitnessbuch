@@ -1,6 +1,7 @@
 import { EVENT_NAMEN, fuerTag, NAMEN, schritte } from '../../shared/training/event.ts'
 import { MNAME, UEBUNG } from '../../shared/training/bewegung.ts'
 import { KATALOG } from '../../shared/training/katalog.ts'
+import { kniff } from '../../shared/training/leichter.ts'
 import { AUSWAHL, buildPlan, EXTRAS, MUSKELN } from '../../shared/training/planer.ts'
 import type { BauArt, Ort, Stufe, Training } from '../../shared/training/typen.ts'
 import { SPORTARTEN } from '../features/auth/ZielFragen'
@@ -30,7 +31,7 @@ function ausDemPlan(): Set<string> {
   for (const tag of ['2026-12-29', '2026-12-30', '2026-12-31']) plaene.push(fuerTag({ ...plaene[0], event }, tag))
   return new Set([
     ...plaene.flatMap((t) => [t.name, ...t.bloecke.flat().flatMap((z) => [z.name, z.wdh, z.tipp ?? ''])]),
-    ...KATALOG.keys(), ...Object.keys(UEBUNG), ...Object.values(MNAME), ...Object.keys(MUSKELN), ...EXTRAS, ...SPORTARTEN, ...Object.values(EVENT_NAMEN), ...Object.values(NAMEN), 'Hyrox-Zirkel', 'Kraft-Zirkel',
+    ...KATALOG.keys(), ...[...KATALOG.keys()].map(kniff), ...Object.keys(UEBUNG), ...Object.values(MNAME), ...Object.keys(MUSKELN), ...EXTRAS, ...SPORTARTEN, ...Object.values(EVENT_NAMEN), ...Object.values(NAMEN), 'Hyrox-Zirkel', 'Kraft-Zirkel',
   ])
 }
 // heißt überall gleich

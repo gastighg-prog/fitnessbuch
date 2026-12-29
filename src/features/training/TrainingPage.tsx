@@ -13,7 +13,7 @@ import { ersteUebung, hatFigur, UebungsFigur } from '../../ui/UebungsFigur'
 import { useSchliessen, Voll } from '../../ui/Voll'
 import { zeigBlatt } from '../plan/blattStore'
 import { dauer } from '../plan/texte'
-import { speichereLauf, starteLauf, type Lauf } from './stand'
+import { speichereLauf, starteLauf, tausche, type Lauf } from './stand'
 import { de } from '../../i18n/de'
 import { wort } from '../../i18n/sprache'
 
@@ -67,7 +67,7 @@ function Modus({ m, t }: { m: Meine; t: Einheit }) {
       <div className="tm-inhalt">
         {ende ? <Fertig saetze={saetze} minuten={minuten} onFoto={() => { speichereLauf(null); void navigate('/post', { replace: true }) }} />
           : lauf.pause ? <Pause key={lauf.i} lauf={lauf} setze={setze} />
-            : schritt.z.g ? <Uebungssatz key={lauf.i} lauf={lauf} protokolle={protokolle.data ?? []} setze={setze} onFertig={weiter} />
+            : schritt.z.g ? <Uebungssatz key={`${lauf.i} ${schritt.z.name}`} lauf={lauf} protokolle={protokolle.data ?? []} setze={setze} onFertig={weiter} />
               : <Abschluss z={schritt.z} s={schritt.s} schritt={t.art === 'kraft' ? null : [lauf.i + 1, lauf.l.length]} onFertig={() => weiter(null)} />}
       </div>
     </>
@@ -93,6 +93,8 @@ function Uebungssatz({ lauf, protokolle, setze, onFertig }: { lauf: Lauf; protok
   const [wahl, setWahl] = useState<'kg' | 'wdh'>(was), rad = wahl === 'kg' ? KG : halt ? SEK : WDH
   const stell = (v: number) => setze((l) => ({ ...l, was: wahl, werte: { ...l.werte, [z.name]: { ...w, [wahl]: v } } }))
   const fertige = lauf.log.filter((q, i): q is Satz => !!q && lauf.l[i].z.name === z.name)
+  const tauschen = (alt: string, neu: Uebung) => setze((l) => tausche(l, alt, neu))
+  const zuSchwer = () => zeigBlatt({ art: 'leichter', name: ersteUebung(z.name), tausche: tauschen })
   const soll = wort(z.wdh).replace(/\.$/, '') // „20 Sek.“ am Satzende hätte sonst zwei Punkte
   const tipp = !vor.letztes ? de.training.ersterTipp(soll, schwer) : vor.letztes.kg ? de.training.letztesMal(kgText(vor.letztes.kg), vor.letztes.wdh, vor.mehr, soll) : de.training.letztesMalOhne(vor.letztes.wdh, halt, soll)
   const paar = lauf.t.bloecke.find((b) => b.length > 1 && b.some((y) => y.name === z.name))?.filter((y) => y.name !== z.name && lauf.l.some((x) => x.z.name === y.name)).map((y) => wort(y.name)).join(', ')
@@ -100,11 +102,16 @@ function Uebungssatz({ lauf, protokolle, setze, onFertig }: { lauf: Lauf; protok
     <>
       <h1>{wort(z.name)} <em>{de.training.satzVon(s, z.saetze)}</em></h1>
       <p className="tm-tipp">{paar && `${de.training.wechsel(paar)} `}{tipp}</p>
-      {hatFigur(z.name) && <button className="tm-bild" aria-label={de.plan.soGeht(wort(z.name))} onClick={() => zeigBlatt({ art: 'technik', name: ersteUebung(z.name) })}><UebungsFigur name={z.name} /></button>}
+      {hatFigur(z.name) && (
+        <div className="tm-bild">
+          <button aria-label={de.plan.soGeht(wort(z.name))} onClick={() => zeigBlatt({ art: 'technik', name: ersteUebung(z.name), tausche: tauschen })}><UebungsFigur name={z.name} /></button>
+          <button className="schwer" onClick={zuSchwer}>{de.training.zuSchwer}</button>
+        </div>
+      )}
       <div className="tm-saetze" aria-hidden="true">
         {Array.from({ length: z.saetze }, (_, k) => {
           const q = fertige[k]
-          return <span key={k} className={q ? 'da' : k === s - 1 ? 'jetzt' : ''}>{q ? (halt ? `${q.wdh} s` : `${q.wdh}×`) : k + 1}{!!q?.kg && <small>{kgText(q.kg)} kg</small>}</span>
+          return <span key={k} className={q ? 'da' : k === s - 1 ? 'jetzt' : ''}>{q ? (q.halt ? `${q.wdh} s` : `${q.wdh}×`) : k + 1}{!!q?.kg && <small>{kgText(q.kg)} kg</small>}</span>
         })}
       </div>
       <div className="tm-werte" role="group" aria-label={de.training.einstellen}>
@@ -116,6 +123,8 @@ function Uebungssatz({ lauf, protokolle, setze, onFertig }: { lauf: Lauf; protok
       <button className="haupt" onClick={() => onFertig({ name: z.name, kg: w.kg, wdh: w.wdh, ...(halt ? { halt } : {}) })}>{de.training.satzGeschafft}</button>
       <div className="tm-klein">
         <button className="textk" style={{ visibility: lauf.i ? undefined : 'hidden' }} onClick={() => setze((l) => ({ ...l, i: l.i - 1, log: l.log.slice(0, l.i - 1), pause: undefined }))}>{de.common.back}</button>
+        {/* kleine Handys: oben ist kein Platz für das Bild */}
+        {hatFigur(z.name) && <button className="textk schwer2" onClick={zuSchwer}>{de.training.zuSchwer}</button>}
         <button className="textk" onClick={() => setze((l) => ({ ...l, l: l.l.filter((y, i) => i < l.i || y.z.name !== z.name) }))}>{de.training.ueberspringen}</button>
       </div>
     </>

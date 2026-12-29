@@ -675,3 +675,13 @@ a.leise{display:inline-flex;align-items:center;text-decoration:none}a.textk{disp
 .reihen .sprachwahl em{justify-self:end}.reihen .sprachwahl:has(select:focus-visible){outline-offset:-2px}
 /* Frage nach den Mitteilungen */
 .mfrage{display:grid;place-items:center;padding:6px 0 18px}.bogen .textk.breit{display:block;width:100%;margin-top:8px}
+/* Zu schwer? */
+.tm-bild{position:relative}.tm-bild>button:first-child{display:block;width:100%;height:100%}
+.tm-bild .schwer{position:absolute;right:8px;bottom:8px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--base);color:var(--ink);font-weight:600;font-size:15px;white-space:nowrap;transition:transform .16s var(--ease)}.tm-bild .schwer:active{transform:scale(.96)}.tm-klein{gap:12px}.tm-klein .schwer2{display:none}
+@container(max-height:64px){.tm-bild .schwer{bottom:0;background:var(--field)}}
+@media(max-height:700px){.tm-bild .schwer{display:none}.tm-klein .schwer2{display:block}}
+.tm-klein .textk{white-space:nowrap}
+@media(max-width:350px){.tm-klein{gap:8px}.tm-klein .textk{font-size:13.5px;letter-spacing:-.01em}}
+@media(max-height:600px){.tm-inhalt h1{font-size:32px;margin-top:14px}.tm-inhalt h1 em{font-size:26px}.tm-saetze{margin-top:10px}.tm-saetze span{height:40px}.tm-bild~.tm-werte{margin-top:8px}.tm-werte button{padding-block:4px}.tm-inhalt .haupt{margin-top:12px;min-height:54px}}
+.kniff{font-size:17px;line-height:1.4;color:var(--ink)}.bogen>div>.kniff+h3{margin-top:22px}
+.leichter{display:grid;gap:10px}.leichter button{display:grid;grid-template-columns:116px 1fr;align-items:center;gap:16px;width:100%;text-align:left;border-radius:20px;background:var(--field);padding-right:16px;transition:transform .16s var(--ease)}.leichter button:active{transform:scale(.98)}.leichter .ueb-bild{height:88px;padding:8px 8px 0}.leichter strong{display:block;font-size:17px;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere;hyphens:auto}.leichter small{display:block;font-size:14px;color:var(--soft);margin-top:2px}

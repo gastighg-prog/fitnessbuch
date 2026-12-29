@@ -59,7 +59,7 @@ export function tauschGeraet(t:Training,{weg=[],nur=null,uebung=null}:GeraetWuns
   return{t:{...t,bloecke,zahl:bloecke.flat().filter(z=>z.g).length},liste};
 }
 /* ---------- Leichter oder schwerer: erst die Übung, sonst die Sätze ---------- */
-const LEITER=[['Erhöhte Liegestütze','Liegestütze','Enge Liegestütze'],['Negative Klimmzüge','Klimmzüge'],['Stütz halten','Dips'],['Squats','Squats mit Pause','Pistol Squats'],['Rudern mit gebeugten Knien','Rudern an der Stange','Rudern mit erhöhten Füßen'],['Glute Bridges','Einbeinige Glute Bridges','Nordic Curls'],['Ausfallschritte','Bulgarische Kniebeugen'],['Crunches','Beinheben']];
+export const LEITER=[['Erhöhte Liegestütze','Liegestütze','Enge Liegestütze'],['Negative Klimmzüge','Klimmzüge'],['Stütz halten','Dips'],['Squats','Squats mit Pause','Pistol Squats'],['Rudern mit gebeugten Knien','Rudern an der Stange','Rudern mit erhöhten Füßen'],['Glute Bridges','Einbeinige Glute Bridges','Nordic Curls'],['Ausfallschritte','Bulgarische Kniebeugen'],['Crunches','Beinheben']];
 export function stufeAendern(t:Training,hoch:boolean,uebung:string|null=null):{t:Training;liste:Wechsel[]}{
   const liste:Wechsel[]=[],da=new Set(t.bloecke.flat().map(z=>z.name));if(t.art!=='kraft')return{t:{...t},liste};
   const bloecke=t.bloecke.map(b=>b.map(z=>{

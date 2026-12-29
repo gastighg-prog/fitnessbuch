@@ -191,6 +191,7 @@ export const de = {
     titel: 'Training', start: 'Starten', starten: 'Training starten', weiter: 'Weiter trainieren', unterbrechen: 'Training unterbrechen',
     stand: (n: number, von: number) => `${n} von ${von} Sätzen geschafft`, satz: (n: number) => `Satz ${n}`, satzVon: (n: number, von: number) => `Satz ${n} von ${von}`,
     gewicht: 'Gewicht', sekunden: 'Sekunden', wiederholungen: 'Wiederholungen', kgExtra: 'kg extra', einstellen: 'Was möchtest du einstellen?', satzGeschafft: 'Satz geschafft', ueberspringen: 'Übung überspringen',
+    zuSchwer: 'Zu schwer?', soLeichter: 'So wird es leichter', oderProbier: 'Oder probier das', giltUeberall: 'Gilt ab jetzt in deinem ganzen Plan.', nurHeute: 'Getauscht, aber nur für heute. Für immer braucht es Netz.',
     wechsel: (n: string) => `Im Wechsel mit: ${n}.`,
     ersterTipp: (ziel: string, schwer: boolean) => `Ziel: ${ziel}. ${schwer ? 'Fang leicht an, das ist dein erstes Mal.' : 'Saubere Technik geht vor.'}`,
     letztesMal: (kg: string, wdh: number, mehr: boolean, ziel: string) => `Letztes Mal: ${kg} kg, ${wdh}-mal.${mehr ? ' Heute 2,5 kg mehr.' : ''} Ziel: ${ziel}.`,

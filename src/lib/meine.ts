@@ -5,7 +5,7 @@ import { serie, wochentage, type Tag } from '../../shared/domain/tage.ts'
 import { ownStats } from '../../shared/domain/stats.ts'
 import { addDays, weekStart } from '../../shared/domain/week.ts'
 import type { Joker, LocalDate, PlanSession, Post } from '../../shared/domain/types.ts'
-import { abWann, dauerplan, ersetzeTage, nimmDazu, nurDieseWoche, planFenster, tauscheTage, wendeAn, type Einheit, type PlanAenderung, type TagWechsel } from '../../shared/training/plan.ts'
+import { abWann, dauerplan, ersetzeTage, ersetzeUeberall, nimmDazu, nurDieseWoche, planFenster, tauscheTage, wendeAn, type Einheit, type PlanAenderung, type TagWechsel } from '../../shared/training/plan.ts'
 import { ladePlaene, usePlansOf } from './queries/plan'
 import { useActivity } from './queries/posts'
 import { speichereVorlieben, STANDARD_VORLIEBEN, useVorlieben, type Vorlieben } from './queries/vorlieben'
@@ -112,6 +112,8 @@ export function planHandlung(qc: QueryClient, m: Pick<Meine, 'uid' | 'heute' | '
     vorlieben: vor,
     /** einzelne Trainings: im Dauerplan für immer, im vorübergehenden Plan bis zu dessen Ende */
     tage: (wechsel: TagWechsel[]) => schreibe(qc, uid, (e) => ersetzeTage(e, ab, wechsel)),
+    /** jedes Training, das noch kommt */
+    ueberall: (fn: (t: Einheit) => Einheit) => schreibe(qc, uid, (e) => ersetzeUeberall(e, ab, fn)),
     /** neues Training; `ende` nur, um etwas Gelöschtes genau so zurückzuholen */
     dazu: (neu: Einheit, ende: LocalDate | null = m.sonder?.bis ?? null) => schreibe(qc, uid, (e) => nimmDazu(e, ab, ende, neu)),
     tausche: (von: number, nach: number) => schreibe(qc, uid, (e) => tauscheTage(e, ab, m.sonder?.bis ?? null, von, nach)),

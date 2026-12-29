@@ -20,6 +20,7 @@ import { ersteUebung, hatFigur, UebungsFigur, UebungsKarte } from '../../ui/Uebu
 import { klappe, wischZeile } from '../../ui/ziehen'
 import { speichereLauf } from '../training/stand'
 import { useBlatt, zeigBlatt } from './blattStore'
+import { Leichter } from './Leichter'
 import { dauer, kurz } from './texte'
 import { Uebungsliste } from './Uebungsliste'
 import { de } from '../../i18n/de'
@@ -29,10 +30,11 @@ import { sprache, wort } from '../../i18n/sprache'
 export function TrainingsBlatt() {
   const ziel = useBlatt(), { m } = useMeine(), handlung = usePlanHandlung(m)
   const zu = useCallback(() => zeigBlatt(null), [])
-  const titel = !ziel ? '' : ziel.art === 'neu' ? de.header.planTraining : ziel.art === 'technik' ? wort(ziel.name) : de.plan.trainingAendern
+  const titel = !ziel ? '' : ziel.art === 'neu' ? de.header.planTraining : ziel.art === 'technik' ? wort(ziel.name) : ziel.art === 'leichter' ? de.training.zuSchwer : de.plan.trainingAendern
   return (
-    <Blatt offen={!!ziel && (ziel.art === 'technik' || !!m)} onZu={zu} titel={titel} hoch={ziel?.art === 'technik'}>
-      {ziel?.art === 'technik' && <><UebungsKarte name={ziel.name} /><button className="leise breit" onClick={zu}>{de.book.close}</button></>}
+    <Blatt offen={!!ziel && (ziel.art === 'technik' || !!m)} onZu={zu} titel={titel} hoch={ziel?.art === 'technik' || ziel?.art === 'leichter'}>
+      {ziel?.art === 'technik' && <><UebungsKarte name={ziel.name} />{m && <button className="leise zart breit" onClick={() => zeigBlatt({ ...ziel, art: 'leichter' })}>{de.training.zuSchwer}</button>}<button className="leise breit" onClick={zu}>{de.book.close}</button></>}
+      {ziel?.art === 'leichter' && m && handlung && <Leichter name={ziel.name} m={m} handlung={handlung} tausche={ziel.tausche} />}
       {ziel?.art === 'neu' && m && handlung && <Neu key={`neu${ziel.d}`} m={m} handlung={handlung} d={ziel.d} />}
       {ziel?.art === 'aendern' && m && handlung && <Aendern m={m} handlung={handlung} start={ziel.t} />}
     </Blatt>
