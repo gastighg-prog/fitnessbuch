@@ -14,13 +14,14 @@ import { EyeIcon } from './icons'
 import { de } from '../../i18n/de'
 
 /**
- * Ziel des Links aus der Mail (supabase/templates/passwort.html) und aus dem Admin-Bereich: /passwort#<Schlüssel>. Erst der Knopf löst den Schlüssel ein,
+ * Kommt man mit dem Code aus der Mail hierher, ist man schon bestätigt (LoginPage). Sonst Ziel des Links aus derselben Mail
+ * (supabase/templates/passwort.html) und aus dem Admin-Bereich: /passwort#<Schlüssel>. Erst der Knopf löst den Schlüssel ein,
  * sonst wäre er schon verbraucht, wenn WhatsApp oder das Postfach für die Vorschau nachsieht.
  */
 export function PasswortPage() {
-  const schluessel = useLocation().hash.slice(1), navigate = useNavigate(), qc = useQueryClient(), phone = useRef<HTMLDivElement>(null)
+  const { hash, state } = useLocation(), bestaetigt = state as { mail: string; from: string } | null, schluessel = hash.slice(1), darf = !!schluessel || !!bestaetigt, navigate = useNavigate(), qc = useQueryClient(), phone = useRef<HTMLDivElement>(null)
   const [passwort, setPasswort] = useState(''), [zeigen, setZeigen] = useState(false), [busy, setBusy] = useState(false)
-  const [fehler, setFehler] = useState(schluessel ? '' : de.passwort.abgelaufen), [fertig, setFertig] = useState(false), mail = useRef<string | null>(null)
+  const [fehler, setFehler] = useState(darf ? '' : de.passwort.abgelaufen), [fertig, setFertig] = useState(false), mail = useRef<string | null>(bestaetigt?.mail ?? null)
   useTastatur(phone)
   useEffect(() => { if (fehler && !busy) wackle(phone.current?.querySelector('.mitauge')) }, [fehler, busy])
 
@@ -48,18 +49,18 @@ export function PasswortPage() {
       {fertig ? (
         <>
           <div role="status"><h1>{de.passwort.fertig}</h1><p>{de.passwort.anmelden(mail.current ?? '')}</p>{isIosBrowser(navigator.userAgent, isStandalone()) && <p>{de.passwort.symbol}</p>}</div>
-          <button className="haupt" onClick={() => void navigate('/', { replace: true })}>{de.anmeldung.oeffnen}</button>
+          <button className="haupt" onClick={() => void navigate(bestaetigt?.from ?? '/', { replace: true })}>{de.anmeldung.oeffnen}</button>
         </>
       ) : (
         <form onSubmit={(e) => void speichere(e)}>
           <h1>{de.passwort.titel}</h1>
           <label className="beschriftung" htmlFor="nPass">{de.login.passwordHint}</label>
           <div className="mitauge">
-            <input className="feld" id="nPass" type={zeigen ? 'text' : 'password'} autoComplete="new-password" minLength={8} required disabled={!schluessel} value={passwort} onChange={(e) => setPasswort(e.target.value)} />
+            <input className="feld" id="nPass" type={zeigen ? 'text' : 'password'} autoComplete="new-password" minLength={8} required disabled={!darf} value={passwort} onChange={(e) => setPasswort(e.target.value)} />
             <button type="button" aria-label={zeigen ? de.login.hidePassword : de.login.showPassword} onClick={() => setZeigen(!zeigen)}><EyeIcon off={zeigen} /></button>
           </div>
           {fehler && <p className="error" role="alert">{fehler}</p>}
-          {schluessel && <Knopf type="submit" className="haupt" laeuft={busy} fehlt={!!fehltAmPasswort(passwort) && de.passwort.nochZeichen(fehltAmPasswort(passwort))}>{de.common.save}</Knopf>}
+          {darf && <Knopf type="submit" className="haupt" laeuft={busy} fehlt={!!fehltAmPasswort(passwort) && de.passwort.nochZeichen(fehltAmPasswort(passwort))}>{de.common.save}</Knopf>}
         </form>
       )}
     </div>

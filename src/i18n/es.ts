@@ -38,7 +38,7 @@ export const texte: Texte = {
     abgebrochen: 'No se ha completado el inicio de sesión. Inténtalo de nuevo o usa el correo.',
     nurImBrowser: 'Google todavía no funciona en la app de iPhone. Usa «Seguir con el correo». Si tu cuenta es de Google, toca allí «¿Has olvidado tu contraseña?» y crea una.',
     mailFehlt: 'Ahora mismo no podemos enviar correos. Es culpa nuestra. Usa Google mientras tanto o inténtalo más tarde.',
-    forgot: '¿Has olvidado tu contraseña?', linkAn: (mail) => `Si hay una cuenta con ${mail}, enseguida tendrás un enlace en tu correo. Vale una hora. ¿No llega? Mira también en el spam.`, linkNochmal: 'Enviar el enlace otra vez', linkIn: (s) => `Nuevo enlace en ${s} s`,
+    forgot: '¿Has olvidado tu contraseña?', codeWenn: (mail) => `Si hay una cuenta con ${mail}, tu código llegará enseguida.`,
   },
   anmeldung: {
     hey: '¡Ey, hola!', heyText: 'Unas preguntas rápidas y tendrás tu plan de entrenamiento.', los: 'Vamos', oderDrehen: 'O gira el disco',

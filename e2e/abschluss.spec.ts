@@ -269,7 +269,7 @@ test('Einladen, wenn das Teilen-Menü nicht aufgeht: der Link liegt in der Zwisc
   await expect(p.getByText('Link kopiert. Schick ihn deinen Freunden.')).toBeVisible()
 })
 
-test('Passwort vergessen: der Link kommt von selbst per Mail und gilt einmal', async ({ browser, page: p }) => {
+test('Passwort vergessen: Code aus der Mail oder der Link daraus, beides gilt einmal', async ({ browser, page: p }) => {
   const mia = await konto({ email: 'mia@test.de', password: 'vergessen', name: 'Mia' }); await lege({ training_prefs: [{ user_id: mia.user.id, data: {} }] })
   const anmelden = async (s: Page, passwort?: string) => {
     await s.goto('/login'); await s.getByRole('button', { name: 'Anmelden' }).click(); await s.getByRole('button', { name: 'Weiter mit E-Mail' }).click()
@@ -278,17 +278,38 @@ test('Passwort vergessen: der Link kommt von selbst per Mail und gilt einmal', a
   }
   await anmelden(p)
   await p.getByRole('button', { name: 'Passwort vergessen?' }).click()
-  await expect(p.getByText(/^Gibt es mit mia@test\.de einen Account, ist gleich ein Link in deinen Mails/)).toBeVisible()
-  // nicht gleich noch eine Mail
-  await expect(p.getByRole('button', { name: /^Neuer Link in \d+ s$/ })).toBeDisabled()
-  const mails = (await aufrufe()) as { name: string; link: string }[]
-  expect(mails.map((m) => m.name)).toEqual(['recover'])
+  await expect(p.getByText(/^Gibt es mit mia@test\.de einen Account, ist dein Code gleich da/)).toBeVisible()
+  // nicht gleich noch eine Mail, auch nicht über den Umweg zurück
+  await expect(p.getByRole('button', { name: /^Neuer Code in \d+ s$/ })).toBeDisabled()
+  await p.getByRole('button', { name: 'Zurück' }).click(); await p.getByRole('button', { name: 'Passwort vergessen?' }).click()
+  const mails = async () => ((await aufrufe()) as { name: string; link: string }[]).filter((m) => m.name === 'recover')
+  expect(await mails()).toHaveLength(1)
+
+  // das iPhone hat die App beendet, während man in den Mails war
+  await p.reload()
+  const code = p.getByLabel('Code aus der Mail')
+  await expect(code).toBeVisible(); await expect(p.getByText(/^Schritt/)).toHaveCount(0)
+  await code.fill('111111')
+  await expect(p.getByRole('alert')).toBeVisible()
+  await code.fill('123456')
+  await expect(p.getByRole('heading', { name: 'Neues Passwort' })).toBeVisible()
+  await p.getByLabel('Mindestens 8 Zeichen').fill('ausDemCode1'); await p.getByRole('button', { name: 'Speichern' }).click()
+  await expect(p.getByText('Dein Passwort ist gespeichert.')).toBeVisible()
+  await p.getByRole('button', { name: 'Proof öffnen' }).click()
+  await expect(p.locator('#home h1')).toBeVisible()
+
+  // zweites Mal, am Computer über den Link aus der Mail
+  const c = await (await browser.newContext()).newPage()
+  await anmelden(c, 'ausDemCode1'); await expect(c.locator('#home h1')).toBeVisible(); await c.context().clearCookies(); await c.evaluate(() => localStorage.clear())
+  await anmelden(c); await c.getByRole('button', { name: 'Passwort vergessen?' }).click(); await expect.poll(async () => (await mails()).length).toBe(2)
 
   // so steht er in supabase/templates/passwort.html
   const b = await (await browser.newContext()).newPage()
-  await b.goto(`/passwort#${mails[0].link}`)
+  await b.goto(`/passwort#${(await mails())[1].link}`)
   await b.getByLabel('Mindestens 8 Zeichen').fill('nochmalNeu1'); await b.getByRole('button', { name: 'Speichern' }).click()
   await expect(b.getByText('Dein Passwort ist gespeichert.')).toBeVisible()
-  await anmelden(p, 'nochmalNeu1')
-  await expect(p.locator('#home h1')).toBeVisible()
+  // der Code von derselben Mail ist damit verbraucht, das neue Passwort gilt
+  await c.getByLabel('Code aus der Mail').fill('123456'); await expect(c.getByRole('alert')).toBeVisible()
+  await c.evaluate(() => localStorage.clear()); await anmelden(c, 'nochmalNeu1')
+  await expect(c.locator('#home h1')).toBeVisible()
 })

@@ -109,7 +109,7 @@ h2{font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.03em}
 .termin .dabei{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.termin .dabei>*{flex:none}
 .termin .leise{background:#121314;color:#fff;padding:0 20px}.termin .ja{background:#e4e7ea;color:#121314}
 .termin .wer{display:flex;align-items:center;min-height:44px;color:inherit}.termin .av{width:30px;height:30px;box-shadow:0 0 0 2px #fdfdfc;background:#d3d7db;font-size:13px}.termin .av+.av{margin-left:-9px;transition:margin .3s var(--ease)}.termin .wer.auf .av+.av{margin-left:4px}
-.werliste{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s var(--ease)}.werliste.auf{grid-template-rows:1fr;transition-duration:.3s}.termin .werliste p{overflow:hidden;min-height:0;margin:0;line-height:1.4}
+.werliste{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s var(--ease)}.werliste.auf{grid-template-rows:1fr;transition-duration:.3s}.termin .werliste p{overflow:hidden;min-height:0;margin:0;line-height:1.4}.termin .werliste.auf p{padding-top:8px}
 .liste li{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:0 12px;padding:12px 0}
 .liste li+li{border-top:1px solid var(--line)}
 .liste .platz{font-weight:800;font-size:18px;letter-spacing:-.04em;color:var(--soft)}

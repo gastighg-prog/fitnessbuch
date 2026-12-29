@@ -31,7 +31,7 @@ export interface Konto {
   mitAnbieter: (weg: Weg) => Promise<string | null>
   /** Fehlertext oder null; bei "gibt es schon" wechselt der Ablauf zur Anmeldung, bei "code" fragt er nach dem Code aus der Mail */
   mitMail: (art: 'anmelden' | 'neu', email: string, passwort: string) => Promise<{ text: string; gibtEs?: boolean; code?: boolean } | null>
-  mitCode: (email: string, code: string, passwort: string) => Promise<string | null>
+  mitCode: (email: string, code: string, passwort: string, neuesPasswort: boolean) => Promise<string | null>
   neuerCode: (email: string) => Promise<string | null>
   /** schickt den Link für ein neues Passwort per Mail */
   vergessen: (email: string) => Promise<string | null>
@@ -82,14 +82,14 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   const [a, setA] = useState(start), [bday, setBday] = useState(['', '', '']), [gesendet, setGesendet] = useState(() => (konto && !konto.fehler ? wartetAufCode() : null)), [email, setEmail] = useState(gesendet?.mail ?? ''), [code, setCode] = useState(''), [passwort, setPasswort] = useState(''), [zeigen, setZeigen] = useState(false)
   // Alle Fragen schon beantwortet, aber noch kein Konto: gleich dort weitermachen, statt von vorn zu fragen
   const bekannt = !!konto && start.alt && !!start.name && !!start.ziel && !!start.mode && start.days.length > 0
-  const [login, setLogin] = useState(!!konto?.fehler && !bekannt), [fehler, setFehler] = useState(konto?.fehler ?? ''), [busy, setBusy] = useState(false), [bei, setBei] = useState<Weg | null>(null), [kopiert, setKopiert] = useState(false)
+  const [login, setLogin] = useState((!!konto?.fehler && !bekannt) || !!gesendet?.neu), [fehler, setFehler] = useState(konto?.fehler ?? ''), [busy, setBusy] = useState(false), [bei, setBei] = useState<Weg | null>(null), [kopiert, setKopiert] = useState(false)
   const ohne = a.mode === 'ohne', wettkampf = a.ziel === 'event', ausdauer = mitAusdauer(a), genauer = a.event === 'sport' || a.event === 'eigen'
   const schritte = useMemo<Seite[]>(() => [
     ...(fragen.includes('name') ? ['name' as const] : []), ...(fragen.includes('bday') ? ['bday' as const] : []),
     ...(fragen.includes('plan') ? ['ziel' as const, ...(wettkampf ? ['event' as const, ...(genauer ? ['genauer' as const] : []), 'wann' as const, ...(ausdauer ? ['kann' as const] : [])] : []), 'ort' as const, ...(wettkampf ? [] : [...(ohne ? [] : ['fav' as const]), 'extra' as const]), 'days' as const] : []), ...(konto ? ['konto' as const] : []),
   ], [fragen, ohne, konto, wettkampf, ausdauer, genauer])
   const [s, setS] = useState<Seite>(!konto ? schritte[0] ?? 'fertig' : gesendet ? 'code' : bekannt || konto.fehler ? 'konto' : konto.holen ? 'holen' : 'start')
-  const verlauf = useRef<Seite[]>([...(bekannt ? ['start' as const, ...schritte.slice(0, -1)] : konto?.fehler || gesendet ? ['start' as const] : []), ...(gesendet ? ['konto' as const, 'mail' as const] : [])]), nurLogin = useRef(login)
+  const verlauf = useRef<Seite[]>([...(bekannt ? ['start' as const, ...schritte.slice(0, -1)] : konto?.fehler || gesendet ? ['start' as const] : []), ...(gesendet ? ['konto' as const, 'mail' as const, ...(gesendet.neu ? ['pass' as const] : [])] : [])]), nurLogin = useRef(login)
   const box = useRef<HTMLDivElement>(null), scheibe = useRef<HTMLDivElement>(null), nummer = useRef<HTMLDivElement>(null), dreh = useRef({ ang: -8, vel: 300 }), davor = useRef<Seite | null>(null)
   const alter = alterPruefen(bday), jung = s === 'bday' && alter === 'jung'
   const v = useMemo(() => alsVorlieben(a), [a]), plan = useMemo(() => (s === 'fertig' ? planAus(v, alterPlan) : []), [s, v, alterPlan])
@@ -197,7 +197,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     if (s === 'fertig') { setBusy(true); try { await onFertig(a, plan) } finally { setBusy(false) } return }
     if (s === 'code') return pruefeCode(code)
     // zurückgegangen und wieder hier: der Code an diese Adresse gilt noch
-    if (s === 'pass' && !login && gesendet?.mail === email.trim()) { verlauf.current.push(s); return geh('code') }
+    if (s === 'pass' && !login && !gesendet?.neu && gesendet?.mail === email.trim()) { verlauf.current.push(s); return geh('code') }
     if (s === 'pass') {
       setBusy(true)
       const f = await konto!.mitMail(login ? 'anmelden' : 'neu', email.trim(), passwort)
@@ -215,7 +215,7 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
   weiterRef.current = () => void weiter()
   async function pruefeCode(w: string) {
     setBusy(true); setFehler('')
-    const f = await konto!.mitCode(email.trim(), w, passwort)
+    const f = await konto!.mitCode(email.trim(), w, passwort, !!gesendet?.neu)
     setBusy(false)
     if (!f) { vergissCode(); localStorage.setItem(ZULETZT, 'mail'); return }
     setFehler(f); wackle(box.current?.querySelector('.ziffern'))
@@ -228,11 +228,26 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
     if (w.length === STELLEN) void pruefeCode(w)
   }
   async function nochmal() {
+    const neu = !!gesendet?.neu
     setBusy(true); setFehler('')
-    const f = await konto!.neuerCode(email.trim())
+    const f = await konto![neu ? 'vergessen' : 'neuerCode'](email.trim())
     setBusy(false)
     if (f) { setFehler(f); wackle(abschnitt('code')); return }
-    setGesendet(merkeCode(email.trim())); setCode(''); toast(t.codeNeu)
+    setGesendet(merkeCode(email.trim(), neu)); setCode(''); toast(t.codeNeu)
+  }
+  /** Passwort vergessen: ein Tipp, und der Code ist unterwegs. Ob es den Account gibt, verrät die App nicht. */
+  async function vergessen() {
+    const mail = email.trim()
+    // eben erst geschickt: der Code gilt noch, eine zweite Mail gäbe es ohnehin nicht
+    if (!gesendet?.neu || gesendet.mail !== mail || Date.now() - gesendet.am > PAUSE * 1000) {
+      setBusy(true); setFehler('')
+      const f = await konto!.vergessen(mail)
+      setBusy(false)
+      if (f) { setFehler(f); wackle(abschnitt('pass')); return }
+      setGesendet(merkeCode(mail, true)); setCode('')
+    }
+    verlauf.current.push(s)
+    geh('code')
   }
   function zurueck() {
     const p = verlauf.current.pop()
@@ -341,9 +356,9 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
           <input id="aPass" type={zeigen ? 'text' : 'password'} autoComplete={login ? 'current-password' : 'new-password'} enterKeyHint="done" value={passwort} onChange={(e) => { setPasswort(e.target.value); setFehler('') }} />
           <button type="button" aria-label={zeigen ? de.login.hidePassword : de.login.showPassword} onClick={() => setZeigen(!zeigen)}><EyeIcon off={zeigen} /></button></div>
         {fehler && s === 'pass' && <p className="sub bad" role="alert">{fehler}</p>}
-        {login && s === 'pass' && <Vergessen key={email.trim()} mail={email.trim()} schicke={konto.vergessen} />}</>)}
+        {login && s === 'pass' && <button type="button" className="nochmal" disabled={busy} onClick={() => void vergessen()}>{de.login.forgot}</button>}</>)}
       {hatStart && Schritt('code', <>{t.schauIn} <em>{t.deineMails}</em></>, <>
-        <p className="sub">{t.codeAn} <b>{email.trim()}</b>.{!fehler && ` ${t.codeSpam}`}</p>
+        <p className="sub">{gesendet?.neu ? de.login.codeWenn(email.trim()) : <>{t.codeAn} <b>{email.trim()}</b>.</>}{!fehler && ` ${t.codeSpam}`}</p>
         <div><Ziffern wert={code} falsch={!!fehler && code.length === STELLEN} onWert={tippeCode} /></div>
         {fehler && s === 'code' && <p className="sub bad" role="alert">{fehler}</p>}
         {s === 'code' && gesendet && <Nochmal key={gesendet.am} ab={gesendet.am + PAUSE * 1000} aus={busy} text={[t.codeNochmal, t.codeIn]} tun={() => void nochmal()} />}</>)}
@@ -373,25 +388,6 @@ function Ziffern({ wert, falsch, onWert }: { wert: string; falsch: boolean; onWe
         onSelect={({ currentTarget: f }) => { if (f.selectionStart !== f.value.length) f.setSelectionRange(f.value.length, f.value.length) }} />
       {Array.from({ length: STELLEN }, (_, i) => <i key={i} aria-hidden="true" className={i === wert.length ? 'an' : undefined}>{wert[i] && <b>{wert[i]}</b>}</i>)}
     </div>
-  )
-}
-
-/** Passwort vergessen: ein Tipp, und der Link ist unterwegs. Ob es den Account gibt, verrät die App nicht. */
-function Vergessen({ mail, schicke }: { mail: string; schicke: (mail: string) => Promise<string | null> }) {
-  const [am, setAm] = useState(0), [laeuft, setLaeuft] = useState(false), [fehler, setFehler] = useState('')
-  async function los() {
-    setLaeuft(true); setFehler('')
-    const f = await schicke(mail).catch(() => de.common.error)
-    setLaeuft(false)
-    if (f) setFehler(f)
-    else setAm(Date.now())
-  }
-  return (
-    <>
-      {fehler ? <p className="sub bad" role="alert">{fehler}</p> : am > 0 && <p className="sub" role="status">{de.login.linkAn(mail)}</p>}
-      {am ? <Nochmal key={am} ab={am + PAUSE * 1000} aus={laeuft} text={[de.login.linkNochmal, de.login.linkIn]} tun={() => void los()} />
-        : <button type="button" className="nochmal" disabled={laeuft} onClick={() => void los()}>{de.login.forgot}</button>}
-    </>
   )
 }
 

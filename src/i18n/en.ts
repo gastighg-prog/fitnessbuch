@@ -36,7 +36,7 @@ export const texte: Texte = {
     abgebrochen: 'Signing in wasn’t completed. Try again or use email.',
     nurImBrowser: 'Google doesn’t work in the iPhone app yet. Use “Continue with email”. If your account uses Google, tap “Forgot your password?” there and set one.',
     mailFehlt: 'We can’t send emails right now. That’s our fault. Use Google for now or try again later.',
-    forgot: 'Forgot your password?', linkAn: (mail) => `If there’s an account for ${mail}, a link will be in your inbox in a moment. It’s valid for one hour. Nothing there? Check your spam too.`, linkNochmal: 'Send the link again', linkIn: (s) => `New link in ${s} s`,
+    forgot: 'Forgot your password?', codeWenn: (mail) => `If there’s an account for ${mail}, your code will be there in a moment.`,
   },
   anmeldung: {
     hey: 'Oh, hey!', heyText: 'A few quick questions, then your training plan is ready.', los: 'Let’s go', oderDrehen: 'Or spin the plate',

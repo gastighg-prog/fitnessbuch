@@ -38,7 +38,7 @@ export const texte: Texte = {
     abgebrochen: 'La connexion n’est pas allée au bout. Réessaie ou utilise l’e-mail.',
     nurImBrowser: 'Google ne marche pas encore dans l’app iPhone. Choisis « Continuer avec l’e-mail ». Si ton compte passe par Google, appuie là-bas sur « Mot de passe oublié ? » pour en créer un.',
     mailFehlt: 'Nous ne pouvons pas envoyer d’e-mails pour le moment. C’est de notre faute. Utilise Google en attendant ou réessaie plus tard.',
-    forgot: 'Mot de passe oublié ?', linkAn: (mail) => `S’il existe un compte avec ${mail}, un lien arrive tout de suite dans tes e-mails. Il est valable une heure. Rien reçu ? Regarde aussi dans les spams.`, linkNochmal: 'Renvoyer le lien', linkIn: (s) => `Nouveau lien dans ${s} s`,
+    forgot: 'Mot de passe oublié ?', codeWenn: (mail) => `S’il existe un compte avec ${mail}, ton code arrive tout de suite.`,
   },
   anmeldung: {
     hey: 'Oh, salut !', heyText: 'Quelques questions rapides, et ton programme est prêt.', los: 'C’est parti', oderDrehen: 'Ou fais tourner le disque',

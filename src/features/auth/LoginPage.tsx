@@ -29,7 +29,7 @@ const neuerCode = async (email: string) => {
 
 /** Neue Leute beantworten erst ein paar Fragen und legen dann das Konto an; alle anderen tippen oben auf Anmelden. */
 export function LoginPage() {
-  const { user } = useSession(), location = useLocation(), phone = useRef<HTMLDivElement>(null), apple = useAppleAn()
+  const { user } = useSession(), location = useLocation(), phone = useRef<HTMLDivElement>(null), neuesFuer = useRef(''), apple = useAppleAn()
   const { from = '/', abbruch = false } = (location.state ?? {}) as { from?: string; abbruch?: boolean }
   useTastatur(phone)
 
@@ -67,7 +67,14 @@ export function LoginPage() {
       // Gibt es die Adresse schon, sagt Supabase das nur über die leere Liste und schickt keine Mail
       return data.user?.identities?.length === 0 ? { text: de.login.fehler.user_already_exists, gibtEs: true } : { text: '', code: true }
     },
-    async mitCode(email, token, password) {
+    async mitCode(email, token, password, neuesPasswort) {
+      if (neuesPasswort) {
+        // vorher merken: sobald der Code stimmt, ist man angemeldet und diese Seite schon weg
+        neuesFuer.current = email
+        const { error } = await supabase.auth.verifyOtp({ type: 'recovery', email, token })
+        if (error) neuesFuer.current = ''
+        return error ? errorText(error) : null
+      }
       const { error } = await supabase.auth.verifyOtp({ type: 'email', email, token })
       if (error) return errorText(error)
       // Bei einer zweiten Registrierung behält Supabase das erste Passwort, vielleicht von jemand anderem. Gelten soll das von eben.
@@ -85,7 +92,7 @@ export function LoginPage() {
     },
   }), [from, apple, abbruch])
 
-  if (user) return <Navigate to={from} replace />
+  if (user) return neuesFuer.current ? <Navigate to="/passwort" state={{ mail: neuesFuer.current, from }} replace /> : <Navigate to={from} replace />
   return (
     <div className="phone" id="phone" ref={phone}>
       <Ablauf start={ladeAntworten()} fragen={FRAGEN} konto={konto} fertigText="" onFertig={async () => {}} />

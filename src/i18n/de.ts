@@ -39,7 +39,7 @@ export const de = {
     abgebrochen: 'Die Anmeldung wurde nicht fertig. Versuch es noch einmal oder nimm E-Mail.',
     nurImBrowser: 'Google klappt in der iPhone-App noch nicht. Nimm „Weiter mit E-Mail“. Läuft dein Account über Google, tipp dort auf „Passwort vergessen?“ und leg eins fest.',
     mailFehlt: 'Wir können gerade keine Mails verschicken. Das liegt an uns. Nimm so lange Google oder versuch es später noch einmal.',
-    forgot: 'Passwort vergessen?', linkAn: (mail: string) => `Gibt es mit ${mail} einen Account, ist gleich ein Link in deinen Mails. Er gilt eine Stunde. Nichts da? Schau auch im Spam.`, linkNochmal: 'Link noch einmal schicken', linkIn: (s: number) => `Neuer Link in ${s} s`,
+    forgot: 'Passwort vergessen?', codeWenn: (mail: string) => `Gibt es mit ${mail} einen Account, ist dein Code gleich da.`,
   },
   anmeldung: {
     hey: 'Oh, hey!', heyText: 'Ein paar kurze Fragen, dann steht dein Trainingsplan.', los: 'Los geht’s', oderDrehen: 'Oder dreh die Scheibe',
