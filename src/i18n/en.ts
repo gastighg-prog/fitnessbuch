@@ -341,7 +341,7 @@ export const uebungen: Record<string, string> = {
 
 export const erklaerung: Erklaerung = {
   titel: 'Privacy policy',
-  stand: 'Last updated: 29 December 2026 ',
+  stand: 'Last updated: 29 December 2026',
   teile: [
     { titel: 'In short', text: [
       'Proof only stores what the app needs. There are no ads and no tracking, and we don’t sell any data.',

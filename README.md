@@ -39,6 +39,7 @@ npm run dev                        # http://localhost:5173
 npm test               # Regeln und Oberfläche (Vitest)
 npm run test:db        # Zugriffsregeln der Datenbank (pgTAP)
 npm run e2e            # Durchklick-Tests (braucht nur Chrome; anderer Browser über CHROME_PATH)
+                       # schneller in Teilen gleichzeitig: FAKE_PORT=54431 APP_PORT=5310 npx playwright test --shard=1/3, jeder Teil mit eigenen Anschlüssen
 npm run check:functions  # Edge Functions gegen lokales Supabase (SERVICE_ROLE_KEY, ANON_KEY als Umgebungsvariablen)
 ```
 

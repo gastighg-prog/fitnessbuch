@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthDonePage } from './features/auth/AuthDonePage'
 import { Einrichten } from './features/auth/Einrichten'
 import { LoginPage } from './features/auth/LoginPage'
@@ -72,6 +72,8 @@ export function AppRoutes() {
           </Route>
           <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         </Route>
+        {/* vertippte oder alte Adresse: lieber Home als eine leere Seite */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Querformat />
     </Suspense>

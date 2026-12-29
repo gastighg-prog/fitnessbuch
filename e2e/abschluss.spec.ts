@@ -208,3 +208,9 @@ test('Nutzungsregeln: vor dem Account zu lesen, mit dem Weg, ein Foto zu melden'
   await p.getByRole('button', { name: 'Nutzungsregeln' }).click()
   await expect(p.getByRole('dialog', { name: 'Nutzungsregeln' })).toBeVisible()
 })
+
+test('vertippte Adresse: Home statt einer leeren Seite', async ({ page: p }) => {
+  const s = await konto({ email: 'a@test.de', password: 'x', name: 'Mia' }); await lege({ training_prefs: [{ user_id: s.user.id, data: {} }] }); await angemeldet(p, s)
+  await p.goto('/gibt/es/nicht')
+  await expect(p.locator('#home h1')).toBeVisible()
+})
