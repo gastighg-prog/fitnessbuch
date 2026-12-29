@@ -79,6 +79,10 @@ export function LoginPage() {
       return null
     },
     neuerCode,
+    async vergessen(email) {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/passwort` })
+      return error ? errorText(error) : null
+    },
   }), [from, apple, abbruch])
 
   if (user) return <Navigate to={from} replace />

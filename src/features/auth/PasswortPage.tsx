@@ -14,8 +14,8 @@ import { EyeIcon } from './icons'
 import { de } from '../../i18n/de'
 
 /**
- * Ziel des Links aus dem Admin-Bereich: /passwort#<Schlüssel>. Erst der Knopf löst den Schlüssel ein,
- * sonst wäre er schon verbraucht, wenn WhatsApp für die Vorschau nachsieht.
+ * Ziel des Links aus der Mail (supabase/templates/passwort.html) und aus dem Admin-Bereich: /passwort#<Schlüssel>. Erst der Knopf löst den Schlüssel ein,
+ * sonst wäre er schon verbraucht, wenn WhatsApp oder das Postfach für die Vorschau nachsieht.
  */
 export function PasswortPage() {
   const schluessel = useLocation().hash.slice(1), navigate = useNavigate(), qc = useQueryClient(), phone = useRef<HTMLDivElement>(null)

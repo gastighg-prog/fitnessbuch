@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { datei, DB, db, GEBAUT, konto, lege, leeren, tag, wochentag } from './hilfe.mjs'
+import { aufrufe, datei, DB, db, GEBAUT, konto, lege, leeren, tag, wochentag } from './hilfe.mjs'
 
 // Was echte Leute anstellen: schlechtes Netz, Serverausfall, altes Handy, zweiter Account auf demselben Gerät, wildes Tippen.
 const heute = tag(0)
@@ -267,4 +267,28 @@ test('Einladen, wenn das Teilen-Menü nicht aufgeht: der Link liegt in der Zwisc
   await p.locator('#club').getByRole('button', { name: 'Einladen' }).click()
   await p.locator('.toast').getByRole('button', { name: 'Einladen' }).click()
   await expect(p.getByText('Link kopiert. Schick ihn deinen Freunden.')).toBeVisible()
+})
+
+test('Passwort vergessen: der Link kommt von selbst per Mail und gilt einmal', async ({ browser, page: p }) => {
+  const mia = await konto({ email: 'mia@test.de', password: 'vergessen', name: 'Mia' }); await lege({ training_prefs: [{ user_id: mia.user.id, data: {} }] })
+  const anmelden = async (s: Page, passwort?: string) => {
+    await s.goto('/login'); await s.getByRole('button', { name: 'Anmelden' }).click(); await s.getByRole('button', { name: 'Weiter mit E-Mail' }).click()
+    await s.locator('#aMail').fill('mia@test.de'); await s.keyboard.press('Enter')
+    if (passwort) { await s.locator('#aPass').fill(passwort); await s.keyboard.press('Enter') }
+  }
+  await anmelden(p)
+  await p.getByRole('button', { name: 'Passwort vergessen?' }).click()
+  await expect(p.getByText(/^Gibt es mit mia@test\.de einen Account, ist gleich ein Link in deinen Mails/)).toBeVisible()
+  // nicht gleich noch eine Mail
+  await expect(p.getByRole('button', { name: /^Neuer Link in \d+ s$/ })).toBeDisabled()
+  const mails = (await aufrufe()) as { name: string; link: string }[]
+  expect(mails.map((m) => m.name)).toEqual(['recover'])
+
+  // so steht er in supabase/templates/passwort.html
+  const b = await (await browser.newContext()).newPage()
+  await b.goto(`/passwort#${mails[0].link}`)
+  await b.getByLabel('Mindestens 8 Zeichen').fill('nochmalNeu1'); await b.getByRole('button', { name: 'Speichern' }).click()
+  await expect(b.getByText('Dein Passwort ist gespeichert.')).toBeVisible()
+  await anmelden(p, 'nochmalNeu1')
+  await expect(p.locator('#home h1')).toBeVisible()
 })

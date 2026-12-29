@@ -33,6 +33,8 @@ export interface Konto {
   mitMail: (art: 'anmelden' | 'neu', email: string, passwort: string) => Promise<{ text: string; gibtEs?: boolean; code?: boolean } | null>
   mitCode: (email: string, code: string, passwort: string) => Promise<string | null>
   neuerCode: (email: string) => Promise<string | null>
+  /** schickt den Link für ein neues Passwort per Mail */
+  vergessen: (email: string) => Promise<string | null>
 }
 interface Props {
   start: Antworten
@@ -339,12 +341,12 @@ export function Ablauf({ start, fragen, konto, fertigText, onFertig, raus, alter
           <input id="aPass" type={zeigen ? 'text' : 'password'} autoComplete={login ? 'current-password' : 'new-password'} enterKeyHint="done" value={passwort} onChange={(e) => { setPasswort(e.target.value); setFehler('') }} />
           <button type="button" aria-label={zeigen ? de.login.hidePassword : de.login.showPassword} onClick={() => setZeigen(!zeigen)}><EyeIcon off={zeigen} /></button></div>
         {fehler && s === 'pass' && <p className="sub bad" role="alert">{fehler}</p>}
-        {login && <p className="sub">{de.login.forgot}</p>}</>)}
+        {login && s === 'pass' && <Vergessen key={email.trim()} mail={email.trim()} schicke={konto.vergessen} />}</>)}
       {hatStart && Schritt('code', <>{t.schauIn} <em>{t.deineMails}</em></>, <>
         <p className="sub">{t.codeAn} <b>{email.trim()}</b>.{!fehler && ` ${t.codeSpam}`}</p>
         <div><Ziffern wert={code} falsch={!!fehler && code.length === STELLEN} onWert={tippeCode} /></div>
         {fehler && s === 'code' && <p className="sub bad" role="alert">{fehler}</p>}
-        {s === 'code' && gesendet && <Nochmal key={gesendet.am} ab={gesendet.am + PAUSE * 1000} aus={busy} tun={() => void nochmal()} />}</>)}
+        {s === 'code' && gesendet && <Nochmal key={gesendet.am} ab={gesendet.am + PAUSE * 1000} aus={busy} text={[t.codeNochmal, t.codeIn]} tun={() => void nochmal()} />}</>)}
       {Schritt('fertig', <>{t.duBist(a.name.trim())} <em>{s === 'fertig' ? typVon(a) : ''}</em></>, <>
         <p className="sub">{e ? `${e.name || wort(EVENT_NAMEN[e.art])}: ${de.ziel.nochTage(tageBis(e, today()))}` : t.fertigText}</p>
         <ul className="plan">
@@ -374,15 +376,34 @@ function Ziffern({ wert, falsch, onWert }: { wert: string; falsch: boolean; onWe
   )
 }
 
-/** Neuer Code erst nach der Pause, bis dahin zählt der Knopf herunter. */
-function Nochmal({ ab, aus, tun }: { ab: number; aus: boolean; tun: () => void }) {
+/** Passwort vergessen: ein Tipp, und der Link ist unterwegs. Ob es den Account gibt, verrät die App nicht. */
+function Vergessen({ mail, schicke }: { mail: string; schicke: (mail: string) => Promise<string | null> }) {
+  const [am, setAm] = useState(0), [laeuft, setLaeuft] = useState(false), [fehler, setFehler] = useState('')
+  async function los() {
+    setLaeuft(true); setFehler('')
+    const f = await schicke(mail).catch(() => de.common.error)
+    setLaeuft(false)
+    if (f) setFehler(f)
+    else setAm(Date.now())
+  }
+  return (
+    <>
+      {fehler ? <p className="sub bad" role="alert">{fehler}</p> : am > 0 && <p className="sub" role="status">{de.login.linkAn(mail)}</p>}
+      {am ? <Nochmal key={am} ab={am + PAUSE * 1000} aus={laeuft} text={[de.login.linkNochmal, de.login.linkIn]} tun={() => void los()} />
+        : <button type="button" className="nochmal" disabled={laeuft} onClick={() => void los()}>{de.login.forgot}</button>}
+    </>
+  )
+}
+
+/** Neue Mail erst nach der Pause, bis dahin zählt der Knopf herunter. */
+function Nochmal({ ab, aus, text, tun }: { ab: number; aus: boolean; text: [string, (sekunden: number) => string]; tun: () => void }) {
   const [jetzt, setJetzt] = useState(Date.now), rest = Math.ceil((ab - jetzt) / 1000)
   useEffect(() => {
     if (rest <= 0) return
     const uhr = setInterval(() => setJetzt(Date.now()), 1000)
     return () => clearInterval(uhr)
   }, [rest <= 0]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <button type="button" className="nochmal" disabled={aus || rest > 0} onClick={tun}>{rest > 0 ? t.codeIn(rest) : t.codeNochmal}</button>
+  return <button type="button" className="nochmal" disabled={aus || rest > 0} onClick={tun}>{rest > 0 ? text[1](rest) : text[0]}</button>
 }
 
 function Tagesplan({ t: x, onOffen }: { t: Einheit; onOffen: () => void }) {

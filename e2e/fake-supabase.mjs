@@ -137,6 +137,8 @@ createServer(async (req, res) => {
       return antwort(200, sitzung(k))
     }
     if (pfad === '/auth/v1/resend') return antwort(200, {})
+    // der Link stünde in der Mail; die Tests lesen ihn aus den Aufrufen
+    if (pfad === '/auth/v1/recover') { const k = konten.get(json().email); if (k) k.link = id(); aufrufe.push({ name: 'recover', an: json().email, link: k?.link ?? null }); return antwort(200, {}) }
     if (pfad === '/auth/v1/verify' && json().token) { const k = konten.get(json().email); if (!k?.code || k.code !== json().token) return antwort(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }); delete k.code; return antwort(200, sitzung(k)) }
     if (pfad === '/auth/v1/verify') { const k = [...konten.values()].find((x) => x.link && x.link === json().token_hash); if (!k) return antwort(403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' }); delete k.link; return antwort(200, sitzung(k)) }
     if (pfad === '/auth/v1/user' && req.method === 'PUT') { const k = [...konten.values()].find((x) => x.id === u); if (!k) return antwort(401, {}); k.password = json().password; return antwort(200, nutzer(k)) }

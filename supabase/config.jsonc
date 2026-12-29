@@ -290,6 +290,10 @@
         "confirmation": {
           "subject": "{{ .Token }} ist dein Proof-Code",
           "content_path": "./supabase/templates/code.html"
+        },
+        "recovery": {
+          "subject": "Dein neues Passwort für Proof",
+          "content_path": "./supabase/templates/passwort.html"
         }
       },
 

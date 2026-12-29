@@ -13,6 +13,29 @@ alter table public.posts add constraint posts_eigene_fotos check (
   back_path like user_id::text || '/%' and length(back_path) <= 120
   and (front_path is null or (front_path like user_id::text || '/%' and length(front_path) <= 120)));
 
+-- Fotos ohne Netz: bis zu drei Tage später, damit ein Wochenende im Funkloch keins kostet (vorher: nur gestern)
+create or replace function public.check_post() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s public.plan_sessions;
+begin
+  if auth.uid() is null then return new; end if;
+  if new.taken_on > berlin_today() or new.taken_on < berlin_today() - 3 then
+    raise exception 'Foto ist zu alt';
+  end if;
+  if new.plan_session_id is not null then
+    select * into s from plan_sessions where id = new.plan_session_id;
+    if s.user_id is distinct from new.user_id then raise exception 'Einheit gehört nicht dir'; end if;
+    if date_trunc('week', new.for_date) <> date_trunc('week', new.taken_on) then
+      raise exception 'Ausweichtermin nur in derselben Woche';
+    end if;
+    if extract(isodow from new.for_date)::int <> s.weekday
+       or s.valid_from > new.for_date or (s.valid_to is not null and s.valid_to < new.for_date) then
+      raise exception 'Einheit ist an diesem Tag nicht geplant';
+    end if;
+  end if;
+  return new;
+end $$;
+
 -- Fehlermeldungen darf jeder schreiben, auch vor der Anmeldung: deshalb kurz, unter eigenem Namen und nicht beliebig viele
 alter table public.error_log add constraint error_log_laenge check (
   length(message) <= 2000 and length(coalesce(stack, '')) <= 8000 and length(coalesce(user_agent, '')) <= 1000 and length(coalesce(url, '')) <= 2000);
