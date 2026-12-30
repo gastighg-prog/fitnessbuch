@@ -190,6 +190,7 @@ export const texte: Texte = {
     titel: 'Entrenamiento', start: 'Empezar', starten: 'Empezar entrenamiento', weiter: 'Seguir entrenando', unterbrechen: 'Pausar entrenamiento',
     stand: (n, von) => `${n} de ${von} series hechas`, satz: (n) => `serie ${n}`, satzVon: (n, von) => `Serie ${n} de ${von}`,
     gewicht: 'Peso', sekunden: 'segundos', wiederholungen: 'repeticiones', kgExtra: 'kg extra', einstellen: '¿Qué quieres ajustar?', satzGeschafft: 'Serie hecha', ueberspringen: 'Saltar ejercicio',
+    zuSchwer: '¿Demasiado difícil?', soLeichter: 'Así es más fácil', oderProbier: 'O prueba esto', giltUeberall: 'Vale desde ahora en todo tu plan.', nurHeute: 'Cambiado, pero solo por hoy. Para dejarlo fijo necesitas conexión.',
     wechsel: (n) => `Alternando con: ${n}.`,
     ersterTipp: (ziel, schwer) => `Objetivo: ${ziel}. ${schwer ? 'Empieza ligero, es tu primera vez.' : 'La técnica es lo primero.'}`,
     letztesMal: (kg, wdh, mehr, ziel) => `La última vez: ${kg} kg, ${wdh} ${wdh === 1 ? 'repetición' : 'repeticiones'}.${mehr ? ' Hoy 2,5 kg más.' : ''} Objetivo: ${ziel}.`,

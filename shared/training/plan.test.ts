@@ -2,7 +2,7 @@
 import type { PlanSession } from '../domain/types.ts'
 import { addDays, weekStart } from '../domain/week.ts'
 import { buildPlan } from './planer.ts'
-import { abWann, dauerplan, ersetzeTage, nimmDazu, nurDieseWoche, planFenster, tauscheTage, wendeAn, wochenplan, type Einheit, type NeueZeile } from './plan.ts'
+import { abWann, dauerplan, ersetzeTage, ersetzeUeberall, gleich, nimmDazu, nurDieseWoche, planFenster, tauscheTage, wendeAn, wochenplan, type Einheit, type NeueZeile } from './plan.ts'
 
 const MO = '2026-12-21', FR = '2026-12-25', SO = '2026-12-27'
 let nr = 0
@@ -162,4 +162,16 @@ test('hin und zurück tauschen hinterlässt keine Reste', () => {
   const p = start(), q = anwenden(p, tauscheTage(p, FR, null, 4, 6))
   expect(tauscheTage(p, FR, null, 2, 3)).toMatchObject({ close: [], remove: [], rows: [] })
   expect(kurz(wochenplan(anwenden(q, tauscheTage(q, FR, null, 6, 4)), NAECHSTE))).toBe(kurz(wochenplan(p, NAECHSTE)))
+})
+
+test('überall ändern: normaler und vorübergehender Plan, Vergangenes bleibt, Rückgängig stellt alles wieder her', () => {
+  const p = start(), urlaub = anwenden(p, planFenster(p, FR, SO, rest(wochenplan(p, MO), 4).map((t) => ({ ...t, min: 20 }))))
+  const vorher: [Einheit, Einheit][] = [], a = ersetzeUeberall(urlaub, FR, (t) => { if (t.d === 0) return t; const n = { ...t, min: t.min + 1 }; vorher.push([n, t]); return n })
+  const q = anwenden(urlaub, a)
+  expect(wochenplan(q, MO).map((t) => t.min)).toEqual([45, 45, 21, 21])
+  expect(wochenplan(q, addDays(MO, 7)).map((t) => t.min)).toEqual([45, 46, 46, 46])
+  expect(dauerplan(q)).toHaveLength(4)
+  const z = anwenden(q, ersetzeUeberall(q, FR, (t) => vorher.find(([n]) => gleich(n, t))?.[1] ?? t))
+  for (const w of [MO, addDays(MO, 7)]) expect(kurz(wochenplan(z, w))).toBe(kurz(wochenplan(urlaub, w)))
+  expect(ersetzeUeberall(p, FR, (t) => t)).toMatchObject({ close: [], remove: [], rows: [] })
 })

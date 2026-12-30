@@ -188,6 +188,7 @@ export const texte: Texte = {
     titel: 'Workout', start: 'Start', starten: 'Start workout', weiter: 'Continue workout', unterbrechen: 'Pause workout',
     stand: (n, von) => `${n} of ${von} sets done`, satz: (n) => `set ${n}`, satzVon: (n, von) => `Set ${n} of ${von}`,
     gewicht: 'Weight', sekunden: 'seconds', wiederholungen: 'reps', kgExtra: 'kg extra', einstellen: 'What do you want to adjust?', satzGeschafft: 'Set done', ueberspringen: 'Skip exercise',
+    zuSchwer: 'Too hard?', soLeichter: 'Make it easier', oderProbier: 'Or try this', giltUeberall: 'Applies to your whole plan from now on.', nurHeute: 'Swapped, but only for today. To keep it, you need a connection.',
     wechsel: (n) => `Alternating with: ${n}.`,
     ersterTipp: (ziel, schwer) => `Goal: ${ziel}. ${schwer ? 'Start light, it’s your first time.' : 'Good form comes first.'}`,
     letztesMal: (kg, wdh, mehr, ziel) => `Last time: ${kg} kg, ${wdh} reps.${mehr ? ' 2.5 kg more today.' : ''} Goal: ${ziel}.`,

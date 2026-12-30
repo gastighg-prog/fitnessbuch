@@ -1,7 +1,7 @@
 // @vitest-environment node
 import saetze from '../../../shared/training/saetze.json'
 import type { PlanSession, Post } from '../../../shared/domain/types.ts'
-import { ersetzeTage, nimmDazu, nurDieseWoche, planFenster, tauscheTage, dauerplan, wendeAn, wochenplan, type Einheit, type PlanAenderung } from '../../../shared/training/plan.ts'
+import { ersetzeTage, ersetzeUeberall, nimmDazu, nurDieseWoche, planFenster, tauscheTage, dauerplan, wendeAn, wochenplan, type Einheit, type PlanAenderung } from '../../../shared/training/plan.ts'
 import { buildPlan } from '../../../shared/training/planer.ts'
 import { lerneAus } from '../../../shared/training/verstehen.ts'
 import { addDays } from '../../../shared/domain/week.ts'
@@ -28,7 +28,7 @@ function mensch(o: { heute?: string; fertig?: boolean; joker?: number; tage?: nu
     const ab = m().fertig ? addDays(heute, 1) : heute
     const vor = (t: Partial<Vorlieben>) => { v = { ...v, ...t }; return Promise.resolve() }
     return {
-      ab, vorlieben: vor, tage: (w) => schreib(ersetzeTage(plans, ab, w)), dazu: (t, ende = null) => schreib(nimmDazu(plans, ab, ende, t)), tausche: (v1, n) => schreib(tauscheTage(plans, ab, null, v1, n)), woche: (neu, von = ab) => schreib(nurDieseWoche(plans, von < ab ? von : ab, neu)),
+      ab, vorlieben: vor, tage: (w) => schreib(ersetzeTage(plans, ab, w)), ueberall: (fn) => schreib(ersetzeUeberall(plans, ab, fn)), dazu: (t, ende = null) => schreib(nimmDazu(plans, ab, ende, t)), tausche: (v1, n) => schreib(tauscheTage(plans, ab, null, v1, n)), woche: (neu, von = ab) => schreib(nurDieseWoche(plans, von < ab ? von : ab, neu)),
       bisTag: async (name, bis, neu, offen = false) => { await schreib(planFenster(plans, ab, bis, neu)); await vor({ sonder: { name, bis, offen } }); return true },
       immer: async (neu, t = {}) => { await schreib(planFenster(plans, ab, null, neu)); await vor({ ...t, sonder: null }); return true },
       beenden: async () => { const bis = m().sonder?.bis; if (bis) await schreib(planFenster(plans, ab, bis, dauerplan(plans))); await vor({ sonder: null }); return true },

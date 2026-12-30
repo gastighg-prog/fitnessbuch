@@ -93,6 +93,22 @@ export function ersetzeTage(eigene: PlanSession[], ab: LocalDate, wechsel: TagWe
   return r
 }
 
+export const gleich = (a: Einheit, b: Einheit): boolean => kennung(a) === kennung(b)
+
+/** Ändert jedes Training, das ab `ab` noch vorkommt, im normalen und in einem vorübergehenden Plan. `fn` gibt dasselbe Training zurück, wenn es bleiben soll. */
+export function ersetzeUeberall(eigene: PlanSession[], ab: LocalDate, fn: (t: Einheit) => Einheit): PlanAenderung {
+  const r: PlanAenderung = { close: [], closeOn: addDays(ab, -1), remove: [], rows: [] }
+  for (const s of eigene) {
+    const von = s.validFrom > ab ? s.validFrom : ab
+    if ((s.validTo !== null && s.validTo < von) || !trifft(s, von, s.validTo)) continue
+    const alt = alsEinheit(s), neu = fn(alt)
+    if (neu === alt) continue
+    const teil = planFenster([s], von, s.validTo, [neu])
+    r.close.push(...teil.close); r.remove.push(...teil.remove); r.rows.push(...teil.rows)
+  }
+  return r
+}
+
 /**
  * Baut jeden Abschnitt zwischen `ab` und `bis` um, in dem durchgehend derselbe Plan gilt (Rest dieser Woche, Urlaub, danach …).
  * Nötig, wenn ein Training den Wochentag wechselt oder dazukommt: sonst träfe es in einem späteren Abschnitt auf ein anderes.
